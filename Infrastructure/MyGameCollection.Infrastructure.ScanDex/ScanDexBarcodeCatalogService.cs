@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.Options;
@@ -35,7 +36,8 @@ internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptio
 
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(settings.ApiBaseUrl, "create"))
         {
-            Content = JsonContent.Create(ToCreate(match))
+            // ScanDex reads /create's parameters from a form body only: it ignores a JSON one.
+            Content = new FormUrlEncodedContent(ToCreateForm(match))
         };
 
         await SendAsync<object?>(request, "add the barcode", async response =>
@@ -86,7 +88,7 @@ internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptio
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
             throw new CatalogUnavailableException("ScanDex is receiving too many requests right now. Try again in a moment.");
 
-        // ScanDex explains a refusal (e.g. a malformed barcode) in a "message".
+        // ScanDex explains a refusal (e.g. a missing parameter) in an "error".
         var reason = await ReadMessageAsync(response, cancellationToken);
         throw new CatalogUnavailableException(reason is null
             ? $"ScanDex could not {action} (HTTP {(int)response.StatusCode})."
@@ -98,7 +100,8 @@ internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptio
         try
         {
             var error = await response.Content.ReadFromJsonAsync<ScanDexError>(cancellationToken);
-            return string.IsNullOrWhiteSpace(error?.Message) ? null : error.Message.Trim();
+            var reason = error?.Error ?? error?.Message;
+            return string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or NotSupportedException or InvalidOperationException)
         {
@@ -121,11 +124,14 @@ internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptio
         };
     }
 
-    internal static ScanDexCreate ToCreate(NewBarcodeMatchDto match) => new(
-        IgdbId: match.CatalogGameId,
-        PlatformId: match.CatalogPlatformId,
-        Platform: match.PlatformName,
-        Name: match.GameName,
-        // ScanDex takes the barcode as a number; a UPC and its EAN with a leading zero are the same barcode to it.
-        Value: long.Parse(match.Barcode.Value, System.Globalization.CultureInfo.InvariantCulture));
+    /// <summary>The form fields of ScanDex's /create.</summary>
+    internal static IEnumerable<KeyValuePair<string, string>> ToCreateForm(NewBarcodeMatchDto match) =>
+    [
+        new("igdb_id", match.CatalogGameId.ToString(CultureInfo.InvariantCulture)),
+        new("platform_id", match.CatalogPlatformId.ToString(CultureInfo.InvariantCulture)),
+        new("platform", match.PlatformName),
+        new("name", match.GameName),
+        // The digits as printed: ScanDex checks their count, so leading zeros must stay.
+        new("value", match.Barcode.Value)
+    ];
 }

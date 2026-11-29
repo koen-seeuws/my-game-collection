@@ -158,16 +158,16 @@ public class BarcodeLookupTests
         handler.Request!.Method.Should().Be(HttpMethod.Post);
         handler.Request.RequestUri.Should().Be("https://scandex.gamery.app/api/v2/create");
         handler.Request.Headers.GetValues("Authorization").Should().Equal("secret-token");
-        handler.Body.Should().Be(
-            """{"igdb_id":26758,"platform_id":130,"platform":"Nintendo Switch","name":"Super Mario Odyssey","value":45496590741}""");
+        handler.Request.Content!.Headers.ContentType!.MediaType.Should().Be("application/x-www-form-urlencoded");
+        handler.Body.Should().Be("igdb_id=26758&platform_id=130&platform=Nintendo+Switch&name=Super+Mario+Odyssey&value=0045496590741");
     }
 
     [Fact]
     public async Task ScanDex_ReportsWhyItRefusedANewMatch() =>
         await FluentActions.Awaiting(() => ScanDex(new StubHandler(HttpStatusCode.UnprocessableEntity,
-                    """{ "message": "The value field must be between 8 and 14 digits." }"""))
+                    """{ "error": "The parameter 'value' must be between 8 and 14 characters long." }"""))
                 .SubmitAsync(NewMatch(Barcode.Parse("12345678"))))
-            .Should().ThrowAsync<CatalogUnavailableException>().WithMessage("*between 8 and 14 digits*");
+            .Should().ThrowAsync<CatalogUnavailableException>().WithMessage("*'value' must be between 8 and 14 characters long*");
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
