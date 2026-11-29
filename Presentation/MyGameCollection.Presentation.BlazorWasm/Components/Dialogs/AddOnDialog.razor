@@ -1,6 +1,4 @@
 @using System.Globalization
-@using MyGameCollection.Application.Abstractions.Services.GameCatalog
-@using MyGameCollection.Application.Abstractions.Services
 @inject CatalogApiService CatalogApi
 @implements IDisposable
 
@@ -14,7 +12,7 @@
         else if (_catalogAddOns.Count > 0)
         {
             <MudPaper Outlined="true" Class="pa-3 mb-4">
-                <MudAutocomplete T="CatalogAddOnDto" Value="_pickedAddOn" ValueChanged="ApplyCatalogAddOn"
+                <MudAutocomplete T="CatalogAddOnResponse" Value="_pickedAddOn" ValueChanged="ApplyCatalogAddOn"
                                  SearchFunc="FilterCatalogAddOnsAsync" ToStringFunc="a => a?.Name" MaxItems="null"
                                  Label="@($"Pick from IGDB ({DisplayNames.AddOns(_catalogAddOns.Count)} known)")"
                                  Variant="Variant.Outlined" Margin="Margin.Dense" OpenOnFocus="true" Clearable="true"
@@ -43,7 +41,7 @@
         }
         else
         {
-            <CatalogLookup TItem="CatalogAddOnDto" Label="Find the add-on on IGDB" SearchFunc="SearchCatalogAsync"
+            <CatalogLookup TItem="CatalogAddOnResponse" Label="Find the add-on on IGDB" SearchFunc="SearchCatalogAsync"
                            ItemName="a => a.Name" InitialSearch="@(string.IsNullOrEmpty(Model.Title) ? GameTitle : Model.Title)"
                            AutoFocus="false" OnSelected="ApplyCatalogAddOn">
                 <ItemTemplate Context="addOn">
@@ -169,9 +167,9 @@
     private static string CurrencySymbol => CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
 
     /// <summary>The add-ons IGDB knows of the game; empty when it knows none, or the game is not from IGDB.</summary>
-    private IReadOnlyList<CatalogAddOnDto> _catalogAddOns = [];
+    private IReadOnlyList<CatalogAddOnResponse> _catalogAddOns = [];
 
-    private CatalogAddOnDto? _pickedAddOn;
+    private CatalogAddOnResponse? _pickedAddOn;
     private bool _catalogLoading;
 
     protected override async Task OnInitializedAsync()
@@ -195,15 +193,15 @@
         }
     }
 
-    private Task<IEnumerable<CatalogAddOnDto>> FilterCatalogAddOnsAsync(string? search, CancellationToken _) =>
+    private Task<IEnumerable<CatalogAddOnResponse>> FilterCatalogAddOnsAsync(string? search, CancellationToken _) =>
         Task.FromResult(string.IsNullOrWhiteSpace(search)
             ? _catalogAddOns
             : _catalogAddOns.Where(a => a.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
 
-    private Task<IReadOnlyList<CatalogAddOnDto>> SearchCatalogAsync(string search, CancellationToken ct) =>
+    private Task<IReadOnlyList<CatalogAddOnResponse>> SearchCatalogAsync(string search, CancellationToken ct) =>
         CatalogApi.SearchAddOnsAsync(search, ct);
 
-    private void ApplyCatalogAddOn(CatalogAddOnDto? addOn)
+    private void ApplyCatalogAddOn(CatalogAddOnResponse? addOn)
     {
         _pickedAddOn = addOn;
         if (addOn is null)

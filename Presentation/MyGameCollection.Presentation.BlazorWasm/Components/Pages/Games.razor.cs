@@ -1,10 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Commands.AcquireGame;
-using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
-using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
-using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Presentation.BlazorWasm.Components.Dialogs;
 using MyGameCollection.Presentation.BlazorWasm.Models;
 using MyGameCollection.Presentation.BlazorWasm.Security;
@@ -20,7 +15,7 @@ public partial class Games : IDisposable
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
-    private IReadOnlyList<GameDto> _games = [];
+    private IReadOnlyList<GameResponse> _games = [];
     private IReadOnlyList<string> _platformsInUse = [];
     private bool _loading;
 
@@ -66,18 +61,18 @@ public partial class Games : IDisposable
         if (await ShowGameDialogAsync("Add game", new GameFormModel { Status = CollectionStatus.Owned }) is not { } model)
             return;
 
-        await ExecuteAsync(() => GamesApi.AddGameAsync(model.ToAddCommand()), $"'{model.Title}' added.");
+        await ExecuteAsync(() => GamesApi.AddGameAsync(model.ToAddRequest()), $"'{model.Title}' added.");
     }
 
-    private async Task OpenGameAsync(GameDto game)
+    private async Task OpenGameAsync(GameResponse game)
     {
         if (await ShowGameDialogAsync(game.Title, GameFormModel.From(game), game) is not { } model)
             return;
 
-        await ExecuteAsync(() => GamesApi.UpdateGameAsync(model.ToUpdateCommand(game.Key)), $"'{model.Title}' updated.");
+        await ExecuteAsync(() => GamesApi.UpdateGameAsync(game.Key, model.ToUpdateRequest()), $"'{model.Title}' updated.");
     }
 
-    private async Task DeleteGameAsync(GameDto game)
+    private async Task DeleteGameAsync(GameResponse game)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
             $"Are you sure you want to delete '{game.Title}'?", yesText: "Delete", cancelText: "Cancel") == true;
@@ -86,7 +81,7 @@ public partial class Games : IDisposable
             await ExecuteAsync(() => GamesApi.DeleteGameAsync(game.Key), $"'{game.Title}' deleted.");
     }
 
-    private async Task AcquireGameAsync(GameDto game)
+    private async Task AcquireGameAsync(GameResponse game)
     {
         var parameters = new DialogParameters<AcquireDialog> 
         {
@@ -99,9 +94,8 @@ public partial class Games : IDisposable
         if (await dialog.Result is not { Canceled: false, Data: AcquireFormModel model })
             return;
 
-        await ExecuteAsync(() => GamesApi.AcquireGameAsync(new AcquireGameCommand
+        await ExecuteAsync(() => GamesApi.AcquireGameAsync(game.Key, new AcquireItemRequest
         {
-            Key = game.Key,
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
@@ -109,7 +103,7 @@ public partial class Games : IDisposable
     }
 
     /// <summary>Shows the game form; an <paramref name="existing"/> game opens read-only, with its add-ons.</summary>
-    private async Task<GameFormModel?> ShowGameDialogAsync(string title, GameFormModel model, GameDto? existing = null)
+    private async Task<GameFormModel?> ShowGameDialogAsync(string title, GameFormModel model, GameResponse? existing = null)
     {
         var parameters = new DialogParameters
         {
@@ -192,7 +186,7 @@ public partial class Games : IDisposable
         _ => "Any players"
     };
 
-    private static bool MatchesPlayers(GameDto game, PlayerFilter filter) => game.Players is { } players && filter switch
+    private static bool MatchesPlayers(GameResponse game, PlayerFilter filter) => game.Players is { } players && filter switch
     {
         PlayerFilter.Couch => players.HasLocalMultiplayer,
         PlayerFilter.CouchCoop => players.CouchCoop,
@@ -218,7 +212,7 @@ public partial class Games : IDisposable
         _ => "Any play status"
     };
 
-    private static bool MatchesPlay(GameDto game, PlayFilter filter) => filter switch
+    private static bool MatchesPlay(GameResponse game, PlayFilter filter) => filter switch
     {
         PlayFilter.Backlog => game.PlayStatus == PlayStatus.NotStarted,
         PlayFilter.Playing => game.PlayStatus == PlayStatus.Playing,
@@ -232,7 +226,7 @@ public partial class Games : IDisposable
     private GameSort _sort = GameSort.Title;
     private bool _groupByPlatform;
 
-    private IEnumerable<GameDto> VisibleGames
+    private IEnumerable<GameResponse> VisibleGames
     {
         get
         {
@@ -261,7 +255,7 @@ public partial class Games : IDisposable
         }
     }
 
-    private bool MatchesSearch(GameDto game) =>
+    private bool MatchesSearch(GameResponse game) =>
         string.IsNullOrWhiteSpace(_search)
         || game.Title.Contains(_search, StringComparison.OrdinalIgnoreCase)
         || game.Platform.Contains(_search, StringComparison.OrdinalIgnoreCase)

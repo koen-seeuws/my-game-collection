@@ -1,8 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
-using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Presentation.BlazorWasm.Components.Dialogs;
 using MyGameCollection.Presentation.BlazorWasm.Models;
 using MyGameCollection.Presentation.BlazorWasm.Security;
@@ -22,7 +19,7 @@ public partial class Dashboard : IDisposable
     // The chart shows the biggest platforms; the rest are added up as "Other".
     private const int MaxChartSlices = 7;
 
-    private CollectionSummaryDto? _summary;
+    private CollectionSummaryResponse? _summary;
     private string[] _chartLabels = [];
     private double[] _chartValues = [];
     private List<ChartSeries<double>> _chartSeries = [];
@@ -114,7 +111,7 @@ public partial class Dashboard : IDisposable
                 new GameFormModel { Status = CollectionStatus.Owned }) is not { } model)
             return;
 
-        await ExecuteAsync(() => GamesApi.AddGameAsync(model.ToAddCommand()), $"'{model.Title}' added.");
+        await ExecuteAsync(() => GamesApi.AddGameAsync(model.ToAddRequest()), $"'{model.Title}' added.");
     }
 
     private async Task AddConsoleAsync()
@@ -123,7 +120,7 @@ public partial class Dashboard : IDisposable
                 new ConsoleFormModel { Status = CollectionStatus.Owned }) is not { } model)
             return;
 
-        await ExecuteAsync(() => ConsolesApi.AddConsoleAsync(model.ToAddCommand()), $"'{model.Name}' added.");
+        await ExecuteAsync(() => ConsolesApi.AddConsoleAsync(model.ToAddRequest()), $"'{model.Name}' added.");
     }
 
     private async Task<TModel?> ShowFormDialogAsync<TDialog, TModel>(string title, TModel model)

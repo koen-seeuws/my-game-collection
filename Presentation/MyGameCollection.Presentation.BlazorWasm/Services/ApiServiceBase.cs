@@ -3,8 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Components;
-using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Services;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
 
@@ -14,7 +12,7 @@ namespace MyGameCollection.Presentation.BlazorWasm.Services;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>400: <see cref="CommandValidationException"/> when the reply lists errors, otherwise <see cref="ArgumentException"/>.</item>
+/// <item>400: <see cref="ApiValidationException"/> when the reply lists errors, otherwise <see cref="ArgumentException"/>.</item>
 /// <item>401: the login cookie expired; the user is sent to the sign-in page.</item>
 /// <item>403: <see cref="UnauthorizedAccessException"/>.</item>
 /// <item>404: <see cref="KeyNotFoundException"/>.</item>
@@ -127,7 +125,7 @@ public abstract class ApiServiceBase
 
         return response.StatusCode switch
         {
-            HttpStatusCode.BadRequest when errors.Count > 0 => new CommandValidationException(errors),
+            HttpStatusCode.BadRequest when errors.Count > 0 => new ApiValidationException(errors),
             HttpStatusCode.BadRequest => new ArgumentException(message),
             HttpStatusCode.Forbidden => new UnauthorizedAccessException(message),
             HttpStatusCode.NotFound => new KeyNotFoundException(message),
@@ -172,10 +170,4 @@ public abstract class ApiServiceBase
         var returnUrl = "/" + _navigation.ToBaseRelativePath(_navigation.Uri);
         _navigation.NavigateTo($"account/login?returnUrl={Uri.EscapeDataString(returnUrl)}", forceLoad: true);
     }
-}
-
-/// <summary>The API replied with an error that is not one of the use cases' own (e.g. 500 Internal Server Error).</summary>
-public sealed class ApiException(string message, HttpStatusCode statusCode) : Exception(message)
-{
-    public HttpStatusCode StatusCode { get; } = statusCode;
 }

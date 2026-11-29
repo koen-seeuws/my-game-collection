@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
+using MyGameCollection.Application.Abstractions;
+using MyGameCollection.Presentation.Contracts.Collection;
+using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
@@ -19,6 +21,6 @@ public sealed class CollectionController : ControllerBase
     }
 
     [HttpGet("summary")]
-    public Task<CollectionSummaryDto> GetMyCollectionSummary(CancellationToken cancellationToken) =>
-        _dispatcher.QueryAsync(new GetMyCollectionSummaryQuery(), cancellationToken);
+    public async Task<CollectionSummaryResponse> GetMyCollectionSummary(CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetMyCollectionSummaryQuery(), cancellationToken)).ToResponse();
 }

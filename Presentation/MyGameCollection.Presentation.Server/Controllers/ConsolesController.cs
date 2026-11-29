@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Commands.AcquireConsole;
-using MyGameCollection.Application.Abstractions.Commands.AddConsole;
 using MyGameCollection.Application.Abstractions.Commands.DeleteConsole;
-using MyGameCollection.Application.Abstractions.Commands.UpdateConsole;
 using MyGameCollection.Application.Abstractions.Queries.FindConsoleByBarcode;
 using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
-using MyGameCollection.Application.Abstractions.Services.GameCatalog;
+using MyGameCollection.Application.Abstractions;
+using MyGameCollection.Presentation.Contracts.Catalog;
+using MyGameCollection.Presentation.Contracts.Consoles;
+using MyGameCollection.Presentation.Contracts;
+using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
@@ -25,20 +25,20 @@ public sealed class ConsolesController : ControllerBase
     }
 
     [HttpGet]
-    public Task<IEnumerable<ConsoleDto>> GetMyConsoles(CancellationToken cancellationToken) =>
-        _dispatcher.QueryAsync(new GetMyConsolesQuery(), cancellationToken);
+    public async Task<IReadOnlyList<ConsoleResponse>> GetMyConsoles(CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetMyConsolesQuery(), cancellationToken)).Select(console => console.ToResponse()).ToList();
 
     [HttpPost]
-    public async Task<IActionResult> AddConsole(AddConsoleCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> AddConsole(AddConsoleRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(command, cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
         return NoContent();
     }
 
     [HttpPut("{key:guid}")]
-    public async Task<IActionResult> UpdateConsole(Guid key, UpdateConsoleCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateConsole(Guid key, UpdateConsoleRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(command with { Key = key }, cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(key), cancellationToken);
         return NoContent();
     }
 
@@ -50,14 +50,14 @@ public sealed class ConsolesController : ControllerBase
     }
 
     [HttpPost("{key:guid}/acquire")]
-    public async Task<IActionResult> AcquireConsole(Guid key, AcquireConsoleCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> AcquireConsole(Guid key, AcquireItemRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(command with { Key = key }, cancellationToken);
+        await _dispatcher.SendAsync(request.ToAcquireConsoleCommand(key), cancellationToken);
         return NoContent();
     }
 
     /// <summary>The catalog console a game's barcode belongs to; 204 No Content when the barcode is unknown.</summary>
     [HttpGet("barcodes/{barcode}")]
-    public Task<CatalogConsoleDto?> FindConsoleByBarcode(string barcode, CancellationToken cancellationToken) =>
-        _dispatcher.QueryAsync(new FindConsoleByBarcodeQuery { Barcode = barcode }, cancellationToken);
+    public async Task<CatalogConsoleResponse?> FindConsoleByBarcode(string barcode, CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new FindConsoleByBarcodeQuery { Barcode = barcode }, cancellationToken))?.ToResponse();
 }

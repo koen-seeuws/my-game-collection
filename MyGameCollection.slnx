@@ -16,6 +16,7 @@
   </Folder>
   <Folder Name="/4. Presentation/">
     <Project Path="Presentation/MyGameCollection.Presentation.BlazorWasm/MyGameCollection.Presentation.BlazorWasm.csproj" />
+    <Project Path="Presentation/MyGameCollection.Presentation.Contracts/MyGameCollection.Presentation.Contracts.csproj" />
     <Project Path="Presentation/MyGameCollection.Presentation.Server/MyGameCollection.Presentation.Server.csproj" />
   </Folder>
   <Folder Name="/5. Tests/">

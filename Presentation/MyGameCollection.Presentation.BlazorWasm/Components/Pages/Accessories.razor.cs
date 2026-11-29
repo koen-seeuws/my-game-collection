@@ -1,10 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Commands.AcquireAccessory;
-using MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
-using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
-using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Presentation.BlazorWasm.Components.Dialogs;
 using MyGameCollection.Presentation.BlazorWasm.Models;
 using MyGameCollection.Presentation.BlazorWasm.Security;
@@ -20,10 +15,10 @@ public partial class Accessories : IDisposable
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
-    private IReadOnlyList<AccessoryDto> _accessories = [];
+    private IReadOnlyList<AccessoryResponse> _accessories = [];
 
     /// <summary>The user's consoles, whose names are suggested first as the system an accessory works with.</summary>
-    private IReadOnlyList<ConsoleDto> _consoles = [];
+    private IReadOnlyList<ConsoleResponse> _consoles = [];
 
     private bool _loading;
 
@@ -77,18 +72,18 @@ public partial class Accessories : IDisposable
         if (await ShowAccessoryDialogAsync("Add accessory", new AccessoryFormModel { Status = CollectionStatus.Owned }) is not { } model)
             return;
 
-        await ExecuteAsync(() => AccessoriesApi.AddAccessoryAsync(model.ToAddCommand()), $"'{model.Name}' added.");
+        await ExecuteAsync(() => AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), $"'{model.Name}' added.");
     }
 
-    private async Task OpenAccessoryAsync(AccessoryDto accessory)
+    private async Task OpenAccessoryAsync(AccessoryResponse accessory)
     {
         if (await ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory), readOnly: true) is not { } model)
             return;
 
-        await ExecuteAsync(() => AccessoriesApi.UpdateAccessoryAsync(model.ToUpdateCommand(accessory.Key)), $"'{model.Name}' updated.");
+        await ExecuteAsync(() => AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
     }
 
-    private async Task DeleteAccessoryAsync(AccessoryDto accessory)
+    private async Task DeleteAccessoryAsync(AccessoryResponse accessory)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
             $"Are you sure you want to delete '{accessory.Name}'?", yesText: "Delete", cancelText: "Cancel") == true;
@@ -97,7 +92,7 @@ public partial class Accessories : IDisposable
             await ExecuteAsync(() => AccessoriesApi.DeleteAccessoryAsync(accessory.Key), $"'{accessory.Name}' deleted.");
     }
 
-    private async Task AcquireAccessoryAsync(AccessoryDto accessory)
+    private async Task AcquireAccessoryAsync(AccessoryResponse accessory)
     {
         var parameters = new DialogParameters<AcquireDialog> { { d => d.ItemName, accessory.Name } };
         var dialog = await DialogService.ShowAsync<AcquireDialog>("Got it!", parameters,
@@ -106,9 +101,8 @@ public partial class Accessories : IDisposable
         if (await dialog.Result is not { Canceled: false, Data: AcquireFormModel model })
             return;
 
-        await ExecuteAsync(() => AccessoriesApi.AcquireAccessoryAsync(new AcquireAccessoryCommand
+        await ExecuteAsync(() => AccessoriesApi.AcquireAccessoryAsync(accessory.Key, new AcquireItemRequest
         {
-            Key = accessory.Key,
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
@@ -166,7 +160,7 @@ public partial class Accessories : IDisposable
     private string? _platformFilter;
     private AccessorySort _sort = AccessorySort.Platform;
 
-    private IEnumerable<AccessoryDto> VisibleAccessories
+    private IEnumerable<AccessoryResponse> VisibleAccessories
     {
         get
         {
@@ -190,11 +184,11 @@ public partial class Accessories : IDisposable
         }
     }
 
-    private static string Subtitle(AccessoryDto accessory) =>
+    private static string Subtitle(AccessoryResponse accessory) =>
         string.Join(" · ", new[] { accessory.Platform ?? "Any system", accessory.Manufacturer }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 
-    private bool MatchesSearch(AccessoryDto accessory) =>
+    private bool MatchesSearch(AccessoryResponse accessory) =>
         string.IsNullOrWhiteSpace(_search)
         || new[] { accessory.Name, accessory.Platform, accessory.Manufacturer, accessory.Model, accessory.Colour, accessory.Notes }
             .Any(text => text?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false);

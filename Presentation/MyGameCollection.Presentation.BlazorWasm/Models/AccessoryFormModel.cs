@@ -1,8 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
-using MyGameCollection.Application.Abstractions.Commands.UpdateAccessory;
-using MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
-using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Models;
 
@@ -50,7 +46,7 @@ public sealed class AccessoryFormModel
     [Url(ErrorMessage = "Enter a full http(s) URL."), StringLength(500)]
     public string? ThumbnailUrl { get; set; }
 
-    public static AccessoryFormModel From(AccessoryDto accessory) => new()
+    public static AccessoryFormModel From(AccessoryResponse accessory) => new()
     {
         Name = accessory.Name,
         Type = accessory.Type,
@@ -70,7 +66,7 @@ public sealed class AccessoryFormModel
         ThumbnailUrl = accessory.ThumbnailUrl
     };
 
-    public AddAccessoryCommand ToAddCommand() => new()
+    public AddAccessoryRequest ToAddRequest() => new()
     {
         Name = Name,
         Type = Type,
@@ -90,9 +86,8 @@ public sealed class AccessoryFormModel
         ThumbnailUrl = ThumbnailUrl
     };
 
-    public UpdateAccessoryCommand ToUpdateCommand(Guid key) => new()
+    public UpdateAccessoryRequest ToUpdateRequest() => new()
     {
-        Key = key,
         Name = Name,
         Type = Type,
         Platform = Platform,

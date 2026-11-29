@@ -1,8 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using MyGameCollection.Application.Abstractions.Commands.AddGame;
-using MyGameCollection.Application.Abstractions.Commands.UpdateGame;
-using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
-using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Models;
 
@@ -61,18 +57,25 @@ public sealed class GameFormModel : ReleaseDateFormModel
     public bool SplitScreen { get; set; }
 
     /// <summary>The player fields as one value; the multiplayer details only count while multiplayer is ticked.</summary>
-    public PlayerModes? Players
+    public PlayerModesDto? Players
     {
-        get => new PlayerModes
+        get
         {
-            SinglePlayer = SinglePlayer,
-            Multiplayer = Multiplayer,
-            MaxLocalPlayers = Multiplayer ? MaxLocalPlayers : null,
-            MaxOnlinePlayers = Multiplayer ? MaxOnlinePlayers : null,
-            CouchCoop = Multiplayer && CouchCoop,
-            OnlineCoop = Multiplayer && OnlineCoop,
-            SplitScreen = Multiplayer && SplitScreen
-        }.Normalised();
+            var players = new PlayerModesDto
+            {
+                SinglePlayer = SinglePlayer,
+                Multiplayer = Multiplayer,
+                MaxLocalPlayers = Multiplayer ? MaxLocalPlayers : null,
+                MaxOnlinePlayers = Multiplayer ? MaxOnlinePlayers : null,
+                CouchCoop = Multiplayer && CouchCoop,
+                OnlineCoop = Multiplayer && OnlineCoop,
+                SplitScreen = Multiplayer && SplitScreen
+            };
+            // Nothing known is no player modes at all; any way to play together counts as multiplayer.
+            return players == new PlayerModesDto()
+                ? null
+                : players with { Multiplayer = players.Multiplayer || players.HasLocalMultiplayer || players.HasOnlineMultiplayer };
+        }
         set
         {
             SinglePlayer = value?.SinglePlayer ?? false;
@@ -110,7 +113,7 @@ public sealed class GameFormModel : ReleaseDateFormModel
     [Url(ErrorMessage = "Enter a full http(s) URL."), StringLength(500)]
     public string? ThumbnailUrl { get; set; }
 
-    public static GameFormModel From(GameDto game) => new()
+    public static GameFormModel From(GameResponse game) => new()
     {
         Title = game.Title,
         Platform = game.Platform,
@@ -138,7 +141,7 @@ public sealed class GameFormModel : ReleaseDateFormModel
         ThumbnailUrl = game.ThumbnailUrl
     };
 
-    public AddGameCommand ToAddCommand() => new()
+    public AddGameRequest ToAddRequest() => new()
     {
         Title = Title,
         Platform = Platform,
@@ -166,9 +169,8 @@ public sealed class GameFormModel : ReleaseDateFormModel
         ThumbnailUrl = ThumbnailUrl
     };
 
-    public UpdateGameCommand ToUpdateCommand(Guid key) => new()
+    public UpdateGameRequest ToUpdateRequest() => new()
     {
-        Key = key,
         Title = Title,
         Platform = Platform,
         Edition = Edition,

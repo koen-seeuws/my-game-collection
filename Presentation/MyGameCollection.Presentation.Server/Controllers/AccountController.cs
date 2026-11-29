@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.GetCurrentUser;
+using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Infrastructure.Identity;
+using MyGameCollection.Presentation.Contracts.Account;
+using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
@@ -22,8 +24,8 @@ public sealed class AccountController : ControllerBase
 
     /// <summary>Who is signed in; 401 Unauthorized when nobody is.</summary>
     [HttpGet("me")]
-    public Task<CurrentUserDto> GetCurrentUser(CancellationToken cancellationToken) =>
-        _dispatcher.QueryAsync(new GetCurrentUserQuery(), cancellationToken);
+    public async Task<CurrentUserResponse> GetCurrentUser(CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetCurrentUserQuery(), cancellationToken)).ToResponse();
 
     /// <summary>Removes the login cookie.</summary>
     /// <remarks>Not a use case: the cookie belongs to the web host, so this calls Identity's sign-in manager directly.</remarks>

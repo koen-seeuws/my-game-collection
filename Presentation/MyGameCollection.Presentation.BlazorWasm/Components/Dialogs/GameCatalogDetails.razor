@@ -1,7 +1,5 @@
 @* What IGDB knows of a game right now (rating, time to beat, summary, screenshots), loaded when its details open.
    Left out when the game was not picked from IGDB, or IGDB cannot be reached. *@
-@using MyGameCollection.Application.Abstractions.Queries.GetGameCatalogDetails
-@using MyGameCollection.Application.Abstractions.Services
 @inject CatalogApiService CatalogApi
 @implements IDisposable
 
@@ -68,7 +66,7 @@ else if (_details is { } details && HasAnything(details))
 
     private long? _loadedId;
     private bool _loading;
-    private GameCatalogDetailsDto? _details;
+    private CatalogGameDetailsResponse? _details;
     private CancellationTokenSource? _cts;
 
     protected override async Task OnParametersSetAsync()
@@ -108,7 +106,7 @@ else if (_details is { } details && HasAnything(details))
         }
     }
 
-    private static bool HasAnything(GameCatalogDetailsDto details) =>
+    private static bool HasAnything(CatalogGameDetailsResponse details) =>
         details.Rating is not null || details.TimeToBeat is not null || details.Summary is not null
         || details.Screenshots.Count > 0;
 

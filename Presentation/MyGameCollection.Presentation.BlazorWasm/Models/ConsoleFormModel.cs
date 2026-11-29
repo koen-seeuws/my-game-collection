@@ -1,8 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using MyGameCollection.Application.Abstractions.Commands.AddConsole;
-using MyGameCollection.Application.Abstractions.Commands.UpdateConsole;
-using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
-using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Models;
 
@@ -44,7 +40,7 @@ public sealed class ConsoleFormModel : ReleaseDateFormModel
     [Url(ErrorMessage = "Enter a full http(s) URL."), StringLength(500)]
     public string? ThumbnailUrl { get; set; }
 
-    public static ConsoleFormModel From(ConsoleDto console) => new()
+    public static ConsoleFormModel From(ConsoleResponse console) => new()
     {
         Name = console.Name,
         Manufacturer = console.Manufacturer,
@@ -63,7 +59,7 @@ public sealed class ConsoleFormModel : ReleaseDateFormModel
         CatalogId = console.CatalogId
     };
 
-    public AddConsoleCommand ToAddCommand() => new()
+    public AddConsoleRequest ToAddRequest() => new()
     {
         Name = Name,
         Manufacturer = Manufacturer,
@@ -82,9 +78,8 @@ public sealed class ConsoleFormModel : ReleaseDateFormModel
         CatalogId = CatalogId
     };
 
-    public UpdateConsoleCommand ToUpdateCommand(Guid key) => new()
+    public UpdateConsoleRequest ToUpdateRequest() => new()
     {
-        Key = key,
         Name = Name,
         Manufacturer = Manufacturer,
         Model = Model,

@@ -1,7 +1,4 @@
 @using System.Globalization
-@using MyGameCollection.Application.Abstractions.Services.GameCatalog
-@using MyGameCollection.Application.Abstractions.Services
-@using MyGameCollection.Application.Abstractions.Commands.SubmitGameBarcode
 @inject CatalogApiService CatalogApi
 @inject GamesApiService GamesApi
 @implements IDisposable
@@ -14,7 +11,7 @@
         }
         else
         {
-            <CatalogLookup TItem="CatalogGameDto" Label="Find the game on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
+            <CatalogLookup TItem="CatalogGameResponse" Label="Find the game on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
                            ItemName="g => g.Name" InitialSearch="@Model.Title" AutoFocus="string.IsNullOrEmpty(Model.Title)" OnSelected="ApplyCatalogGame"
                            OnBarcodeUnmatched="RememberUnmatchedBarcode">
                 <ItemTemplate Context="game">
@@ -357,7 +354,7 @@
     public Guid? GameKey { get; set; }
 
     [Parameter]
-    public IReadOnlyList<MyGameCollection.Application.Abstractions.Queries.GetMyGames.AddOnDto> AddOns { get; set; } = [];
+    public IReadOnlyList<AddOnResponse> AddOns { get; set; } = [];
 
     /// <summary>Raised after an add-on was added, changed or deleted, so the page behind can reload.</summary>
     [Parameter]
@@ -379,13 +376,13 @@
 
     private static string CurrencySymbol => CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
 
-    private Task<IReadOnlyList<CatalogGameDto>> SearchCatalogAsync(string search, CancellationToken ct) =>
+    private Task<IReadOnlyList<CatalogGameResponse>> SearchCatalogAsync(string search, CancellationToken ct) =>
         CatalogApi.SearchGamesAsync(search, ct);
 
     /// <summary>The platform on the box of the game last found by barcode, in IGDB's naming; used once, by the next pick.</summary>
     private string? _barcodePlatform;
 
-    private async Task<CatalogGameDto?> FindByBarcodeAsync(string barcode, CancellationToken ct)
+    private async Task<CatalogGameResponse?> FindByBarcodeAsync(string barcode, CancellationToken ct)
     {
         _unmatchedBarcode = null;
         _submitResult = null;
@@ -395,20 +392,20 @@
     }
 
     /// <summary>The game last picked from IGDB, whose editions are offered in the edition picker.</summary>
-    private CatalogGameDto? _catalogGame;
+    private CatalogGameResponse? _catalogGame;
 
-    private IReadOnlyList<CatalogGameEditionDto> _catalogEditions = [];
-    private CatalogGameEditionDto? _catalogEdition;
+    private IReadOnlyList<CatalogGameEditionResponse> _catalogEditions = [];
+    private CatalogGameEditionResponse? _catalogEdition;
     private bool _editionsLoading;
     private CancellationTokenSource? _editionsCts;
 
-    private async Task ApplyCatalogGame(CatalogGameDto game)
+    private async Task ApplyCatalogGame(CatalogGameResponse game)
     {
         ApplyCatalogGameDetails(game);
         await LoadEditionsAsync(game);
     }
 
-    private void ApplyCatalogGameDetails(CatalogGameDto game)
+    private void ApplyCatalogGameDetails(CatalogGameResponse game)
     {
         _catalogGame = game;
         _catalogEditions = [];
@@ -426,7 +423,7 @@
     }
 
     /// <summary>What describes the game itself, whatever the copy: series, type, genres and companies.</summary>
-    private void ApplyCatalogDescription(CatalogGameDto game)
+    private void ApplyCatalogDescription(CatalogGameResponse game)
     {
         Model.Series = game.Series ?? Model.Series;
         Model.Type = game.Type ?? Model.Type;
@@ -439,7 +436,7 @@
         }
     }
 
-    private void SetCatalogPlatforms(CatalogGameDto game)
+    private void SetCatalogPlatforms(CatalogGameResponse game)
     {
         _catalogPlatforms = game.Platforms
             .Select(p => KnownPlatforms.Match(Platforms, p.Name, p.Abbreviation))
@@ -500,8 +497,8 @@
     }
 
     /// <summary>The picked catalog game's platforms by their name in this collection, for their player modes.</summary>
-    private IReadOnlyDictionary<string, CatalogPlatformDto> _catalogPlatformDetails =
-        new Dictionary<string, CatalogPlatformDto>();
+    private IReadOnlyDictionary<string, CatalogPlatformResponse> _catalogPlatformDetails =
+        new Dictionary<string, CatalogPlatformResponse>();
 
     /// <summary>Where the player details came from, shown under them.</summary>
     private string? _playersSource;
@@ -560,7 +557,7 @@
             : "Filled in from IGDB.";
     }
 
-    private async Task LoadEditionsAsync(CatalogGameDto game)
+    private async Task LoadEditionsAsync(CatalogGameResponse game)
     {
         _editionsCts?.Cancel();
         _editionsCts?.Dispose();
@@ -588,7 +585,7 @@
         }
     }
 
-    private void ApplyCatalogEdition(CatalogGameEditionDto edition)
+    private void ApplyCatalogEdition(CatalogGameEditionResponse edition)
     {
         _catalogEdition = edition;
         Model.Edition = edition.Edition;
@@ -648,7 +645,7 @@
     }
 
     /// <summary>The IGDB platform of the picked game the chosen platform stands for; empty when it was not released on it.</summary>
-    private CatalogPlatformDto? SubmittablePlatform() =>
+    private CatalogPlatformResponse? SubmittablePlatform() =>
         _catalogPlatformDetails.GetValueOrDefault(Model.Platform ?? string.Empty) is { Id: not null } platform ? platform : null;
 
     private async Task SubmitBarcodeAsync()
@@ -659,7 +656,7 @@
         _submitting = true;
         try
         {
-            await GamesApi.SubmitGameBarcodeAsync(new SubmitGameBarcodeCommand
+            await GamesApi.SubmitGameBarcodeAsync(new SubmitGameBarcodeRequest
             {
                 Barcode = barcode, CatalogGameId = game.Id, CatalogPlatformId = platformId
             });

@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Commands.AcquireAddOn;
-using MyGameCollection.Application.Abstractions.Commands.AddAddOn;
 using MyGameCollection.Application.Abstractions.Commands.DeleteAddOn;
-using MyGameCollection.Application.Abstractions.Commands.UpdateAddOn;
+using MyGameCollection.Application.Abstractions;
+using MyGameCollection.Presentation.Contracts.AddOns;
+using MyGameCollection.Presentation.Contracts;
+using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
@@ -23,16 +23,16 @@ public sealed class AddOnsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddAddOn(AddAddOnCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> AddAddOn(AddAddOnRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(command, cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
         return NoContent();
     }
 
     [HttpPut("{key:guid}")]
-    public async Task<IActionResult> UpdateAddOn(Guid key, UpdateAddOnCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateAddOn(Guid key, UpdateAddOnRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(command with { Key = key }, cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(key), cancellationToken);
         return NoContent();
     }
 
@@ -44,9 +44,9 @@ public sealed class AddOnsController : ControllerBase
     }
 
     [HttpPost("{key:guid}/acquire")]
-    public async Task<IActionResult> AcquireAddOn(Guid key, AcquireAddOnCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> AcquireAddOn(Guid key, AcquireItemRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(command with { Key = key }, cancellationToken);
+        await _dispatcher.SendAsync(request.ToAcquireAddOnCommand(key), cancellationToken);
         return NoContent();
     }
 }

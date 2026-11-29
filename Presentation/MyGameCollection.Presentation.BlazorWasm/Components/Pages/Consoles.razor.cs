@@ -1,10 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Commands.AcquireConsole;
-using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
-using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
-using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Presentation.BlazorWasm.Components.Dialogs;
 using MyGameCollection.Presentation.BlazorWasm.Models;
 using MyGameCollection.Presentation.BlazorWasm.Security;
@@ -20,10 +15,10 @@ public partial class Consoles : IDisposable
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
-    private IReadOnlyList<ConsoleDto> _consoles = [];
+    private IReadOnlyList<ConsoleResponse> _consoles = [];
 
     /// <summary>The user's games, needed to count the owned games per console.</summary>
-    private IReadOnlyList<GameDto> _games = [];
+    private IReadOnlyList<GameResponse> _games = [];
 
     private bool _loading;
 
@@ -70,18 +65,18 @@ public partial class Consoles : IDisposable
         if (await ShowConsoleDialogAsync("Add console", new ConsoleFormModel { Status = CollectionStatus.Owned }) is not { } model)
             return;
 
-        await ExecuteAsync(() => ConsolesApi.AddConsoleAsync(model.ToAddCommand()), $"'{model.Name}' added.");
+        await ExecuteAsync(() => ConsolesApi.AddConsoleAsync(model.ToAddRequest()), $"'{model.Name}' added.");
     }
 
-    private async Task OpenConsoleAsync(ConsoleDto console)
+    private async Task OpenConsoleAsync(ConsoleResponse console)
     {
         if (await ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console), readOnly: true) is not { } model)
             return;
 
-        await ExecuteAsync(() => ConsolesApi.UpdateConsoleAsync(model.ToUpdateCommand(console.Key)), $"'{model.Name}' updated.");
+        await ExecuteAsync(() => ConsolesApi.UpdateConsoleAsync(console.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
     }
 
-    private async Task DeleteConsoleAsync(ConsoleDto console)
+    private async Task DeleteConsoleAsync(ConsoleResponse console)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
             $"Are you sure you want to delete '{console.Name}'?", yesText: "Delete", cancelText: "Cancel") == true;
@@ -90,7 +85,7 @@ public partial class Consoles : IDisposable
             await ExecuteAsync(() => ConsolesApi.DeleteConsoleAsync(console.Key), $"'{console.Name}' deleted.");
     }
 
-    private async Task AcquireConsoleAsync(ConsoleDto console)
+    private async Task AcquireConsoleAsync(ConsoleResponse console)
     {
         var parameters = new DialogParameters<AcquireDialog> { { d => d.ItemName, console.Name } };
         var dialog = await DialogService.ShowAsync<AcquireDialog>("Got it!", parameters,
@@ -99,9 +94,8 @@ public partial class Consoles : IDisposable
         if (await dialog.Result is not { Canceled: false, Data: AcquireFormModel model })
             return;
 
-        await ExecuteAsync(() => ConsolesApi.AcquireConsoleAsync(new AcquireConsoleCommand
+        await ExecuteAsync(() => ConsolesApi.AcquireConsoleAsync(console.Key, new AcquireItemRequest
         {
-            Key = console.Key,
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
@@ -153,7 +147,7 @@ public partial class Consoles : IDisposable
     private CollectionStatus? _statusFilter;
     private ConsoleSort _sort = ConsoleSort.Manufacturer;
 
-    private IEnumerable<ConsoleDto> VisibleConsoles
+    private IEnumerable<ConsoleResponse> VisibleConsoles
     {
         get
         {
@@ -171,16 +165,16 @@ public partial class Consoles : IDisposable
         }
     }
 
-    private static string Subtitle(ConsoleDto console) =>
+    private static string Subtitle(ConsoleResponse console) =>
         string.Join(" · ", new[] { console.Manufacturer, console.Model }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 
     /// <summary>The number of owned games for this system (matched on platform name).</summary>
-    private int GameCount(ConsoleDto console) =>
+    private int GameCount(ConsoleResponse console) =>
         _games.Count(g => g.Status == CollectionStatus.Owned
                          && string.Equals(g.Platform, console.Name, StringComparison.OrdinalIgnoreCase));
 
-    private bool MatchesSearch(ConsoleDto console) =>
+    private bool MatchesSearch(ConsoleResponse console) =>
         string.IsNullOrWhiteSpace(_search)
         || console.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
         || console.Manufacturer.Contains(_search, StringComparison.OrdinalIgnoreCase)

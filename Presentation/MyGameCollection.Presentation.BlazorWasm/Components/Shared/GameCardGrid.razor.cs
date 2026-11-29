@@ -1,18 +1,17 @@
 using Microsoft.AspNetCore.Components;
-using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Components.Shared;
 
 public partial class GameCardGrid
 {
-    [Parameter, EditorRequired] public IEnumerable<GameDto> Games { get; set; } = [];
+    [Parameter, EditorRequired] public IEnumerable<GameResponse> Games { get; set; } = [];
 
-    [Parameter] public EventCallback<GameDto> OnOpen { get; set; }
-    [Parameter] public EventCallback<GameDto> OnDelete { get; set; }
-    [Parameter] public EventCallback<GameDto> OnAcquire { get; set; }
+    [Parameter] public EventCallback<GameResponse> OnOpen { get; set; }
+    [Parameter] public EventCallback<GameResponse> OnDelete { get; set; }
+    [Parameter] public EventCallback<GameResponse> OnAcquire { get; set; }
 
     /// <summary>"Platform · Edition · Year", leaving out what is unknown.</summary>
-    public static string Subtitle(GameDto game) =>
+    public static string Subtitle(GameResponse game) =>
         string.Join(" · ", new[] { game.Platform, game.Edition, game.ReleaseDate?.Year.ToString() }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 }

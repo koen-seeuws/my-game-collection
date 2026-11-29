@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Models;
 

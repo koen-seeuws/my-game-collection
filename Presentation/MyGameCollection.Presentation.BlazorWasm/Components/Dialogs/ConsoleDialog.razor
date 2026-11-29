@@ -1,5 +1,4 @@
 @using System.Globalization
-@using MyGameCollection.Application.Abstractions.Services.GameCatalog
 @inject CatalogApiService CatalogApi
 @inject ConsolesApiService ConsolesApi
 
@@ -11,7 +10,7 @@
         }
         else
         {
-            <CatalogLookup TItem="CatalogConsoleDto" Label="Find the console on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
+            <CatalogLookup TItem="CatalogConsoleResponse" Label="Find the console on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
                            ItemName="c => c.Name" InitialSearch="@Model.Name" AutoFocus="string.IsNullOrEmpty(Model.Name)" OnSelected="ApplyCatalogConsole">
                 <ItemTemplate Context="console">
                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
@@ -175,18 +174,18 @@
 
     private static string CurrencySymbol => CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
 
-    private Task<IReadOnlyList<CatalogConsoleDto>> SearchCatalogAsync(string search, CancellationToken ct) =>
+    private Task<IReadOnlyList<CatalogConsoleResponse>> SearchCatalogAsync(string search, CancellationToken ct) =>
         CatalogApi.SearchConsolesAsync(search, ct);
 
-    private Task<CatalogConsoleDto?> FindByBarcodeAsync(string barcode, CancellationToken ct) =>
+    private Task<CatalogConsoleResponse?> FindByBarcodeAsync(string barcode, CancellationToken ct) =>
         ConsolesApi.FindConsoleByBarcodeAsync(barcode, ct);
 
     /// <summary>The console last picked from IGDB, whose models are offered in the model picker.</summary>
-    private CatalogConsoleDto? _catalogConsole;
+    private CatalogConsoleResponse? _catalogConsole;
 
-    private CatalogConsoleVersionDto? _catalogVersion;
+    private CatalogConsoleVersionResponse? _catalogVersion;
 
-    private void ApplyCatalogConsole(CatalogConsoleDto console)
+    private void ApplyCatalogConsole(CatalogConsoleResponse console)
     {
         _catalogConsole = console;
         _catalogVersion = null;
@@ -202,7 +201,7 @@
             ApplyCatalogVersion(only);
     }
 
-    private void ApplyCatalogVersion(CatalogConsoleVersionDto version)
+    private void ApplyCatalogVersion(CatalogConsoleVersionResponse version)
     {
         // Text the previously picked model filled in is replaced; text the user typed is kept.
         var previousFill = _catalogVersion is { } previous ? ModelName(previous.Name) : null;

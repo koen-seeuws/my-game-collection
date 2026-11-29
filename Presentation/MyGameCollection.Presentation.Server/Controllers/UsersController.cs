@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.GetUsers;
+using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Infrastructure.Identity;
+using MyGameCollection.Presentation.Contracts.Users;
+using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
@@ -20,6 +22,6 @@ public sealed class UsersController : ControllerBase
     }
 
     [HttpGet]
-    public Task<IReadOnlyList<UserDto>> GetUsers(CancellationToken cancellationToken) =>
-        _dispatcher.QueryAsync(new GetUsersQuery(), cancellationToken);
+    public async Task<IReadOnlyList<UserResponse>> GetUsers(CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetUsersQuery(), cancellationToken)).Select(user => user.ToResponse()).ToList();
 }

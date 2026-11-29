@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Models;
 
@@ -19,9 +18,9 @@ public abstract class ReleaseDateFormModel : IValidatableObject
     public int? ReleaseDay { get; set; }
 
     /// <summary>The fields as one release date; empty without a year.</summary>
-    public ReleaseDate? ReleaseDate
+    public ReleaseDateDto? ReleaseDate
     {
-        get => ReleaseYear is { } year ? new ReleaseDate(year, ReleaseMonth, ReleaseDay) : null;
+        get => ReleaseYear is { } year ? new ReleaseDateDto(year, ReleaseMonth, ReleaseDay) : null;
         set => (ReleaseYear, ReleaseMonth, ReleaseDay) = (value?.Year, value?.Month, value?.Day);
     }
 
@@ -30,7 +29,14 @@ public abstract class ReleaseDateFormModel : IValidatableObject
     {
         if (ReleaseYear is null && (ReleaseMonth is not null || ReleaseDay is not null))
             yield return new ValidationResult("Enter the release year as well.", [nameof(ReleaseYear)]);
-        else if (ReleaseDate?.Problem is { } problem && ReleaseYear is >= CollectionItemLimits.MinReleaseYear and <= CollectionItemLimits.MaxReleaseYear)
+        else if (ReleaseDateProblem is { } problem && ReleaseYear is >= CollectionItemLimits.MinReleaseYear and <= CollectionItemLimits.MaxReleaseYear)
             yield return new ValidationResult(problem, [ReleaseMonth is null ? nameof(ReleaseMonth) : nameof(ReleaseDay)]);
     }
+
+    /// <summary>Why the fields don't make a release date (the same check as the server's); empty when they do.</summary>
+    private string? ReleaseDateProblem => ReleaseDate is not { } date ? null
+        : date.Month is < 1 or > 12 ? "The release month must be between 1 and 12."
+        : date.Day is not null && date.Month is null ? "Enter the release month as well as the day."
+        : date.Day is < 1 || date.Day > DateTime.DaysInMonth(date.Year, date.Month ?? 1) ? "That day does not exist in the release month."
+        : null;
 }

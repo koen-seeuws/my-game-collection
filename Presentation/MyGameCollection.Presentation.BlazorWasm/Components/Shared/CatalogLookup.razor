@@ -1,6 +1,4 @@
 @typeparam TItem
-@using MyGameCollection.Application.Abstractions.Services
-@using MyGameCollection.Application.Abstractions.Services.Barcodes
 @implements IDisposable
 
 @* Lives outside the item form, so pressing Enter here searches instead of saving the form. *@
@@ -163,18 +161,18 @@
 
         try
         {
-            if (!Barcode.TryParse(scanned, out var barcode))
+            if (!BarcodeInput.TryNormalize(scanned, out var barcode))
             {
                 _message = (Severity.Warning, $"'{scanned}' is not a game barcode. Scan the EAN or UPC barcode on the box.");
                 return;
             }
 
-            if (await BarcodeFunc(barcode.Value.Value, ct) is not { } item)
+            if (await BarcodeFunc(barcode, ct) is not { } item)
             {
                 _message = OnBarcodeUnmatched.HasDelegate
                     ? (Severity.Info, $"No match for barcode {barcode} yet. Search by name and pick the game: you can then add the barcode to ScanDex.")
                     : (Severity.Info, $"No match for barcode {barcode} yet. Search by name, or fill in the form yourself.");
-                await OnBarcodeUnmatched.InvokeAsync(barcode.Value.Value);
+                await OnBarcodeUnmatched.InvokeAsync(barcode);
                 return;
             }
 

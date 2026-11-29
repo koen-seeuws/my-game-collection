@@ -1,4 +1,3 @@
-using MyGameCollection.Application.Abstractions.Queries.GetCurrentUser;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Security;
 
@@ -18,7 +17,7 @@ public sealed class CurrentUser
     /// <summary>Raised when the user signs in or out.</summary>
     public event Action? Changed;
 
-    internal void Set(CurrentUserDto? user)
+    internal void Set(CurrentUserResponse? user)
     {
         if (user?.UserId == UserId && user?.DisplayName == DisplayName && (user?.IsAdmin ?? false) == IsAdmin)
             return;

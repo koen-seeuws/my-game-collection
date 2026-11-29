@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using MyGameCollection.Application.Abstractions.Queries.GetCurrentUser;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
 
@@ -7,8 +6,8 @@ namespace MyGameCollection.Presentation.BlazorWasm.Services;
 public sealed class AccountApiService(HttpClient http, NavigationManager navigation) : ApiServiceBase(http, navigation)
 {
     /// <summary>Who is signed in; <c>null</c> when nobody is.</summary>
-    public Task<CurrentUserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default) =>
-        GetOrDefaultWhenSignedOutAsync<CurrentUserDto>("api/account/me", cancellationToken);
+    public Task<CurrentUserResponse?> GetCurrentUserAsync(CancellationToken cancellationToken = default) =>
+        GetOrDefaultWhenSignedOutAsync<CurrentUserResponse>("api/account/me", cancellationToken);
 
     /// <summary>Removes the login cookie.</summary>
     public Task LogoutAsync(CancellationToken cancellationToken = default) =>

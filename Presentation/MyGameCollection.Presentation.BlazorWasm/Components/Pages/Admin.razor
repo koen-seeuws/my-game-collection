@@ -1,8 +1,5 @@
 @page "/admin"
 @attribute [Authorize(Roles = Roles.Admin)]
-@using MyGameCollection.Application.Abstractions.Commands.CreateInvite
-@using MyGameCollection.Application.Abstractions.Queries.GetInvites
-@using MyGameCollection.Application.Abstractions.Queries.GetUsers
 @inject InvitesApiService InvitesApi
 @inject UsersApiService UsersApi
 @inject NavigationManager Navigation
@@ -23,7 +20,7 @@
                 it works once, to create one account.
             </MudText>
             <MudTextField @bind-Value="_note" Label="Who is it for? (optional)" Variant="Variant.Outlined"
-                          MaxLength="CreateInviteCommand.MaxNoteLength" Immediate="true" Class="mb-3" />
+                          MaxLength="CreateInviteRequest.MaxNoteLength" Immediate="true" Class="mb-3" />
             <MudSelect T="int" @bind-Value="_validDays" Label="Valid for" Variant="Variant.Outlined" Class="mb-3">
                 <MudSelectItem Value="1">1 day</MudSelectItem>
                 <MudSelectItem Value="7">7 days</MudSelectItem>
@@ -129,8 +126,8 @@
 </MudGrid>
 
 @code {
-    private IReadOnlyList<InviteDto> _invites = [];
-    private IReadOnlyList<UserDto> _users = [];
+    private IReadOnlyList<InviteResponse> _invites = [];
+    private IReadOnlyList<UserResponse> _users = [];
     private string? _note;
     private int _validDays = 7;
     private string? _createdLink;
@@ -156,7 +153,7 @@
         _busy = true;
         try
         {
-            var invite = await InvitesApi.CreateInviteAsync(new CreateInviteCommand
+            var invite = await InvitesApi.CreateInviteAsync(new CreateInviteRequest
             {
                 Note = _note,
                 ValidFor = TimeSpan.FromDays(_validDays)
@@ -193,7 +190,7 @@
         }
     }
 
-    private async Task RevokeAsync(InviteDto invite)
+    private async Task RevokeAsync(InviteResponse invite)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync("Revoke invite",
             $"Revoke the invite{(invite.Note is null ? "" : $" for '{invite.Note}'")}? Its link will stop working.",

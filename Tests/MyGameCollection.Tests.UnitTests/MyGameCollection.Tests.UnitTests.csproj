@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.IGDB\MyGameCollection.Infrastructure.IGDB.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.ScanDex\MyGameCollection.Infrastructure.ScanDex.csproj" />
     <ProjectReference Include="..\..\Presentation\MyGameCollection.Presentation.BlazorWasm\MyGameCollection.Presentation.BlazorWasm.csproj" />
+    <ProjectReference Include="..\..\Presentation\MyGameCollection.Presentation.Contracts\MyGameCollection.Presentation.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

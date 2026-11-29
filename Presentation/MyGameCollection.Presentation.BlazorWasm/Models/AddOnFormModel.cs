@@ -1,8 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using MyGameCollection.Application.Abstractions.Commands.AddAddOn;
-using MyGameCollection.Application.Abstractions.Commands.UpdateAddOn;
-using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
-using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Models;
 
@@ -39,7 +35,7 @@ public sealed class AddOnFormModel : ReleaseDateFormModel
     /// <summary>Only physical add-ons have a box and wear.</summary>
     public bool IsPhysical => Format == GameFormat.Physical;
 
-    public static AddOnFormModel From(AddOnDto addOn) => new()
+    public static AddOnFormModel From(AddOnResponse addOn) => new()
     {
         Title = addOn.Title,
         Type = addOn.Type,
@@ -56,7 +52,7 @@ public sealed class AddOnFormModel : ReleaseDateFormModel
         ThumbnailUrl = addOn.ThumbnailUrl
     };
 
-    public AddAddOnCommand ToAddCommand(Guid gameKey) => new()
+    public AddAddOnRequest ToAddRequest(Guid gameKey) => new()
     {
         GameKey = gameKey,
         Title = Title,
@@ -74,9 +70,8 @@ public sealed class AddOnFormModel : ReleaseDateFormModel
         ThumbnailUrl = ThumbnailUrl
     };
 
-    public UpdateAddOnCommand ToUpdateCommand(Guid key) => new()
+    public UpdateAddOnRequest ToUpdateRequest() => new()
     {
-        Key = key,
         Title = Title,
         Type = Type,
         CatalogId = CatalogId,

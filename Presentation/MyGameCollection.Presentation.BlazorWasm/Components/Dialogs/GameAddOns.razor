@@ -1,7 +1,3 @@
-@using MyGameCollection.Application.Abstractions
-@using MyGameCollection.Application.Abstractions.Commands.AcquireAddOn
-@using MyGameCollection.Application.Abstractions.Commands.DeleteAddOn
-@using MyGameCollection.Application.Abstractions.Queries.GetMyGames
 @inject GamesApiService GamesApi
 @inject AddOnsApiService AddOnsApi
 @inject IDialogService DialogService
@@ -76,28 +72,28 @@
     [Parameter] public long? GameCatalogId { get; set; }
 
     /// <summary>The add-ons as the game was loaded; kept up to date here after each change.</summary>
-    [Parameter] public IReadOnlyList<AddOnDto> AddOns { get; set; } = [];
+    [Parameter] public IReadOnlyList<AddOnResponse> AddOns { get; set; } = [];
 
     /// <summary>Raised after an add-on was added, changed or deleted, so the page can reload.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    private IReadOnlyList<AddOnDto> _addOns = [];
+    private IReadOnlyList<AddOnResponse> _addOns = [];
 
     protected override void OnInitialized() => _addOns = AddOns;
 
     private async Task AddAsync()
     {
         if (await ShowDialogAsync($"Add-on for {GameTitle}", new AddOnFormModel()) is { } model)
-            await ExecuteAsync(() => AddOnsApi.AddAddOnAsync(model.ToAddCommand(GameKey)), $"'{model.Title}' added to {GameTitle}.");
+            await ExecuteAsync(() => AddOnsApi.AddAddOnAsync(model.ToAddRequest(GameKey)), $"'{model.Title}' added to {GameTitle}.");
     }
 
-    private async Task EditAsync(AddOnDto addOn)
+    private async Task EditAsync(AddOnResponse addOn)
     {
         if (await ShowDialogAsync(addOn.Title, AddOnFormModel.From(addOn)) is { } model)
-            await ExecuteAsync(() => AddOnsApi.UpdateAddOnAsync(model.ToUpdateCommand(addOn.Key)), $"'{model.Title}' updated.");
+            await ExecuteAsync(() => AddOnsApi.UpdateAddOnAsync(addOn.Key, model.ToUpdateRequest()), $"'{model.Title}' updated.");
     }
 
-    private async Task DeleteAsync(AddOnDto addOn)
+    private async Task DeleteAsync(AddOnResponse addOn)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
             $"Are you sure you want to delete '{addOn.Title}'?", yesText: "Delete", cancelText: "Cancel") == true;
@@ -106,7 +102,7 @@
             await ExecuteAsync(() => AddOnsApi.DeleteAddOnAsync(addOn.Key), $"'{addOn.Title}' deleted.");
     }
 
-    private async Task AcquireAsync(AddOnDto addOn)
+    private async Task AcquireAsync(AddOnResponse addOn)
     {
         var parameters = new DialogParameters<AcquireDialog>
         {
@@ -119,9 +115,8 @@
         if (await dialog.Result is not { Canceled: false, Data: AcquireFormModel model })
             return;
 
-        await ExecuteAsync(() => AddOnsApi.AcquireAddOnAsync(new AcquireAddOnCommand
+        await ExecuteAsync(() => AddOnsApi.AcquireAddOnAsync(addOn.Key, new AcquireItemRequest
         {
-            Key = addOn.Key,
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin

@@ -1,4 +1,3 @@
-@using MyGameCollection.Application.Abstractions.Queries.GetMyGames
 @* The few tags on a game's card: how far it was played, a format other than physical, and its add-ons. *@
 @if (Game.PlayStatus is not null || Game.Format != GameFormat.Physical || Game.AddOns.Count > 0)
 {
@@ -25,5 +24,5 @@
 }
 
 @code {
-    [Parameter, EditorRequired] public GameDto Game { get; set; } = default!;
+    [Parameter, EditorRequired] public GameResponse Game { get; set; } = default!;
 }

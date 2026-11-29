@@ -1,4 +1,3 @@
-@using MyGameCollection.Application.Abstractions.Queries.GetMyGames
 @* A game's details, read-only, shown when opening it before choosing to edit.
    Grouped like the game form, so everything that was filled in can be found again. *@
 <div class="item-details">
@@ -130,7 +129,7 @@
     /// <summary>The game's key, to manage its add-ons. Empty for a game that is not saved yet.</summary>
     [Parameter] public Guid? GameKey { get; set; }
 
-    [Parameter] public IReadOnlyList<AddOnDto> AddOns { get; set; } = [];
+    [Parameter] public IReadOnlyList<AddOnResponse> AddOns { get; set; } = [];
 
     /// <summary>Raised after an add-on was added, changed or deleted.</summary>
     [Parameter] public EventCallback OnAddOnsChanged { get; set; }

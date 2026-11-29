@@ -1,5 +1,4 @@
 using System.Globalization;
-using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Models;
 
@@ -136,15 +135,15 @@ public static class DisplayNames
     public static string Accessories(int count) => count == 1 ? "1 accessory" : $"{count} accessories";
 
     /// <summary>"Couch co-op · 4P": playing together on one console, for a game card.</summary>
-    public static string LocalPlayersLabel(PlayerModes players) =>
+    public static string LocalPlayersLabel(PlayerModesDto players) =>
         (players.CouchCoop ? "Couch co-op" : "Couch") + PlayerCount(players.MaxLocalPlayers);
 
     /// <summary>"Online · 8P": playing together online, for a game card.</summary>
-    public static string OnlinePlayersLabel(PlayerModes players) =>
+    public static string OnlinePlayersLabel(PlayerModesDto players) =>
         (players.OnlineCoop ? "Online co-op" : "Online") + PlayerCount(players.MaxOnlinePlayers);
 
     /// <summary>"Up to 4 players on one console, co-op, split screen".</summary>
-    public static string LocalPlayersDescription(PlayerModes players) =>
+    public static string LocalPlayersDescription(PlayerModesDto players) =>
         string.Join(", ", new[]
         {
             players.MaxLocalPlayers is { } max ? $"Up to {max} players on one console" : "Multiplayer on one console",
@@ -153,7 +152,7 @@ public static class DisplayNames
         }.Where(part => part is not null));
 
     /// <summary>"Up to 8 players online, co-op".</summary>
-    public static string OnlinePlayersDescription(PlayerModes players) =>
+    public static string OnlinePlayersDescription(PlayerModesDto players) =>
         (players.MaxOnlinePlayers is { } max ? $"Up to {max} players online" : "Multiplayer online")
         + (players.OnlineCoop ? ", co-op" : "");
 

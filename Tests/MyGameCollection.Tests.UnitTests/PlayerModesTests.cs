@@ -4,6 +4,7 @@ using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Infrastructure.IGDB;
 using MyGameCollection.Presentation.BlazorWasm.Models;
+using PlayerModesDto = MyGameCollection.Presentation.Contracts.PlayerModesDto;
 using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
@@ -153,11 +154,29 @@ public class PlayerModesTests
     [Fact]
     public void GameForm_LeavesOutMultiplayerDetailsWhenMultiplayerIsUnticked()
     {
-        var form = new GameFormModel { Title = "Overcooked! 2", Platform = "Nintendo Switch", Players = CouchCoopForFour };
+        var form = new GameFormModel
+        {
+            Title = "Overcooked! 2",
+            Platform = "Nintendo Switch",
+            Players = new PlayerModesDto { SinglePlayer = true, MaxLocalPlayers = 4, CouchCoop = true, SplitScreen = true }
+        };
 
         form.Multiplayer = false;
 
-        form.Players.Should().Be(new PlayerModes { SinglePlayer = true });
+        form.Players.Should().Be(new PlayerModesDto { SinglePlayer = true });
+    }
+
+    [Fact]
+    public void GameForm_CountsAnyWayToPlayTogetherAsMultiplayer()
+    {
+        var form = new GameFormModel { Title = "Overcooked! 2", Platform = "Nintendo Switch" };
+
+        form.Players.Should().BeNull();
+
+        form.Multiplayer = true;
+        form.CouchCoop = true;
+
+        form.Players.Should().Be(new PlayerModesDto { Multiplayer = true, CouchCoop = true });
     }
 
     private static IgdbGame IgdbGame(long[]? gameModes, params IgdbMultiplayerMode[] modes) =>

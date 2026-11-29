@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Commands.CreateInvite;
 using MyGameCollection.Application.Abstractions.Commands.RevokeInvite;
 using MyGameCollection.Application.Abstractions.Queries.GetInvites;
+using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Infrastructure.Identity;
+using MyGameCollection.Presentation.Contracts.Invites;
+using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
@@ -22,12 +23,12 @@ public sealed class InvitesController : ControllerBase
     }
 
     [HttpGet]
-    public Task<IReadOnlyList<InviteDto>> GetInvites(CancellationToken cancellationToken) =>
-        _dispatcher.QueryAsync(new GetInvitesQuery(), cancellationToken);
+    public async Task<IReadOnlyList<InviteResponse>> GetInvites(CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetInvitesQuery(), cancellationToken)).Select(invite => invite.ToResponse()).ToList();
 
     [HttpPost]
-    public Task<CreatedInviteDto> CreateInvite(CreateInviteCommand command, CancellationToken cancellationToken) =>
-        _dispatcher.SendAsync(command, cancellationToken);
+    public async Task<CreatedInviteResponse> CreateInvite(CreateInviteRequest request, CancellationToken cancellationToken) =>
+        (await _dispatcher.SendAsync(request.ToCommand(), cancellationToken)).ToResponse();
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> RevokeInvite(int id, CancellationToken cancellationToken)

@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Commands.AcquireAccessory;
-using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 using MyGameCollection.Application.Abstractions.Commands.DeleteAccessory;
-using MyGameCollection.Application.Abstractions.Commands.UpdateAccessory;
 using MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
+using MyGameCollection.Application.Abstractions;
+using MyGameCollection.Presentation.Contracts.Accessories;
+using MyGameCollection.Presentation.Contracts;
+using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
@@ -23,20 +23,20 @@ public sealed class AccessoriesController : ControllerBase
     }
 
     [HttpGet]
-    public Task<IEnumerable<AccessoryDto>> GetMyAccessories(CancellationToken cancellationToken) =>
-        _dispatcher.QueryAsync(new GetMyAccessoriesQuery(), cancellationToken);
+    public async Task<IReadOnlyList<AccessoryResponse>> GetMyAccessories(CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetMyAccessoriesQuery(), cancellationToken)).Select(accessory => accessory.ToResponse()).ToList();
 
     [HttpPost]
-    public async Task<IActionResult> AddAccessory(AddAccessoryCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> AddAccessory(AddAccessoryRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(command, cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
         return NoContent();
     }
 
     [HttpPut("{key:guid}")]
-    public async Task<IActionResult> UpdateAccessory(Guid key, UpdateAccessoryCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateAccessory(Guid key, UpdateAccessoryRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(command with { Key = key }, cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(key), cancellationToken);
         return NoContent();
     }
 
@@ -48,9 +48,9 @@ public sealed class AccessoriesController : ControllerBase
     }
 
     [HttpPost("{key:guid}/acquire")]
-    public async Task<IActionResult> AcquireAccessory(Guid key, AcquireAccessoryCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> AcquireAccessory(Guid key, AcquireItemRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(command with { Key = key }, cancellationToken);
+        await _dispatcher.SendAsync(request.ToAcquireAccessoryCommand(key), cancellationToken);
         return NoContent();
     }
 }

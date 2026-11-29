@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Application\MyGameCollection.Application.Abstractions\MyGameCollection.Application.Abstractions.csproj" />
+    <ProjectReference Include="..\MyGameCollection.Presentation.Contracts\MyGameCollection.Presentation.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
