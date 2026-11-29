@@ -7,7 +7,7 @@ namespace MyGameCollection.Infrastructure.ScanDex;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the ScanDex barcode lookup, configured from the "ScanDex" section (AccessToken, kept in
+    /// Registers the ScanDex barcode lookup and submission, configured from the "ScanDex" section (AccessToken, kept in
     /// user-secrets or environment variables).
     /// </summary>
     public static IServiceCollection AddScanDexServices(this IServiceCollection services, IConfiguration configuration)

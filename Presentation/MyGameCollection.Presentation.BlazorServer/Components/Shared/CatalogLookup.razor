@@ -72,6 +72,10 @@
     [Parameter]
     public Func<string, CancellationToken, Task<TItem?>>? BarcodeFunc { get; set; }
 
+    /// <summary>Raised with a scanned barcode the barcode database has no match for, so the match can be added.</summary>
+    [Parameter]
+    public EventCallback<string> OnBarcodeUnmatched { get; set; }
+
     [Parameter]
     public string Label { get; set; } = "Look up on IGDB";
 
@@ -167,7 +171,10 @@
 
             if (await BarcodeFunc(barcode.Value.Value, ct) is not { } item)
             {
-                _message = (Severity.Info, $"No match for barcode {barcode} yet. Search by name, or fill in the form yourself.");
+                _message = OnBarcodeUnmatched.HasDelegate
+                    ? (Severity.Info, $"No match for barcode {barcode} yet. Search by name and pick the game: you can then add the barcode to ScanDex.")
+                    : (Severity.Info, $"No match for barcode {barcode} yet. Search by name, or fill in the form yourself.");
+                await OnBarcodeUnmatched.InvokeAsync(barcode.Value.Value);
                 return;
             }
 

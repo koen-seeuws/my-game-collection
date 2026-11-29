@@ -19,3 +19,8 @@ internal sealed record ScanDexIgdbMetadata(
 internal sealed record ScanDexPlatform(
     [property: JsonPropertyName("id")] long? Id,
     [property: JsonPropertyName("name")] string? Name);
+
+/// <summary>Why ScanDex refused a request: an "error" (e.g. a missing parameter), or a "message" (an unknown barcode).</summary>
+internal sealed record ScanDexError(
+    [property: JsonPropertyName("error")] string? Error,
+    [property: JsonPropertyName("message")] string? Message);
