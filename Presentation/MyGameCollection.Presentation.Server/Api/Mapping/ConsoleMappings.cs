@@ -58,7 +58,7 @@ internal static class ConsoleMappings
         PurchaseOrigin = request.PurchaseOrigin?.Map<Domain.PurchaseOrigin>()
     };
 
-    public static ConsoleResponse ToResponse(this ConsoleDto console) => new()
+    public static ConsoleResponse ToResponse(this GetMyConsolesQueryReply console) => new()
     {
         Key = console.Key,
         Name = console.Name,

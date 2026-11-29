@@ -85,7 +85,7 @@ internal static class GameMappings
         CatalogPlatformId = request.CatalogPlatformId
     };
 
-    public static GameResponse ToResponse(this GameDto game) => new()
+    public static GameResponse ToResponse(this GetMyGamesQueryReply game) => new()
     {
         Key = game.Key,
         Title = game.Title,
@@ -115,7 +115,7 @@ internal static class GameMappings
         AddOns = game.AddOns.Select(x => x.ToResponse()).ToList()
     };
 
-    public static AddOnResponse ToResponse(this AddOnDto addOn) => new()
+    public static AddOnResponse ToResponse(this GetMyGamesQueryReply.AddOnReply addOn) => new()
     {
         Key = addOn.Key,
         Title = addOn.Title,
@@ -133,7 +133,7 @@ internal static class GameMappings
         CatalogId = addOn.CatalogId
     };
 
-    public static BarcodeGameResponse ToResponse(this BarcodeGameDto barcodeGame) => new()
+    public static BarcodeGameResponse ToResponse(this FindGameByBarcodeQueryReply barcodeGame) => new()
     {
         Game = barcodeGame.Game.ToResponse(),
         PlatformName = barcodeGame.PlatformName

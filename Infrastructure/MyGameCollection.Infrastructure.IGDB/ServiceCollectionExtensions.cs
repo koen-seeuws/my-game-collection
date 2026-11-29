@@ -27,7 +27,7 @@ public static class ServiceCollectionExtensions
 
         // Live game details (rating, time to beat...) are cached in memory; see IgdbOptions.DetailsCacheDuration.
         services.AddMemoryCache();
-        services.AddScoped<IQueryHandler<GetGameCatalogDetailsQuery, GameCatalogDetailsDto?>, GetGameCatalogDetailsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetGameCatalogDetailsQuery, GetGameCatalogDetailsQueryReply?>, GetGameCatalogDetailsQueryHandler>();
 
         return services;
     }

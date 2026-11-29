@@ -5,8 +5,17 @@ using MyGameCollection.Application.Abstractions.Services.GameCatalog;
 namespace MyGameCollection.Application.Business.QueryHandlers.GetCatalogGameEditions;
 
 public sealed class GetCatalogGameEditionsQueryHandler(IGameCatalogService catalog)
-    : IQueryHandler<GetCatalogGameEditionsQuery, IReadOnlyList<CatalogGameEditionDto>>
+    : IQueryHandler<GetCatalogGameEditionsQuery, IReadOnlyList<GetCatalogGameEditionsQueryReply>>
 {
-    public Task<IReadOnlyList<CatalogGameEditionDto>> HandleAsync(GetCatalogGameEditionsQuery query, CancellationToken cancellationToken) =>
-        catalog.GetGameEditionsAsync(query.CatalogId, cancellationToken);
+    public async Task<IReadOnlyList<GetCatalogGameEditionsQueryReply>> HandleAsync(GetCatalogGameEditionsQuery query, CancellationToken cancellationToken) =>
+        (await catalog.GetGameEditionsAsync(query.CatalogId, cancellationToken)).Select(ToReply).ToList();
+
+    private static GetCatalogGameEditionsQueryReply ToReply(CatalogGameEditionDto source) => new()
+    {
+        Id = source.Id,
+        Edition = source.Edition,
+        ReleaseDate = source.ReleaseDate,
+        CoverUrl = source.CoverUrl,
+        ThumbnailUrl = source.ThumbnailUrl
+    };
 }

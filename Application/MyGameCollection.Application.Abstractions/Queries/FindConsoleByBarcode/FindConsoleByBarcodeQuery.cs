@@ -1,5 +1,3 @@
-using MyGameCollection.Application.Abstractions.Services.GameCatalog;
-
 namespace MyGameCollection.Application.Abstractions.Queries.FindConsoleByBarcode;
 
 /// <summary>
@@ -11,7 +9,7 @@ namespace MyGameCollection.Application.Abstractions.Queries.FindConsoleByBarcode
 /// </remarks>
 /// <exception cref="ArgumentException"><see cref="Barcode"/> is not an EAN or UPC barcode.</exception>
 /// <exception cref="Services.CatalogUnavailableException">The barcode database or the catalog is not configured or could not be reached.</exception>
-public record FindConsoleByBarcodeQuery : IQuery<CatalogConsoleDto?>
+public record FindConsoleByBarcodeQuery : IQuery<FindConsoleByBarcodeQueryReply?>
 {
     /// <summary>The EAN or UPC barcode, as typed or scanned.</summary>
     public required string Barcode { get; init; }

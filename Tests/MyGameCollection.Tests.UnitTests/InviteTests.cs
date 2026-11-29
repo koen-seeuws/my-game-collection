@@ -179,7 +179,7 @@ public sealed class InviteTests : IAsyncLifetime
     [Fact]
     public async Task The_first_admin_invite_makes_an_administrator_and_is_not_offered_again()
     {
-        var token = await Dispatcher.SendAsync(new CreateFirstAdminInviteCommand { ValidFor = TimeSpan.FromDays(1) });
+        var token = (await Dispatcher.SendAsync(new CreateFirstAdminInviteCommand { ValidFor = TimeSpan.FromDays(1) }))?.Token;
         token.Should().NotBeNull();
         (await Dispatcher.QueryAsync(new GetOpenInviteQuery { Token = token! }))!.GrantsAdmin.Should().BeTrue();
 
@@ -195,8 +195,8 @@ public sealed class InviteTests : IAsyncLifetime
     [Fact]
     public async Task A_new_first_admin_invite_revokes_the_previous_one()
     {
-        var first = await Dispatcher.SendAsync(new CreateFirstAdminInviteCommand { ValidFor = TimeSpan.FromDays(1) });
-        var second = await Dispatcher.SendAsync(new CreateFirstAdminInviteCommand { ValidFor = TimeSpan.FromDays(1) });
+        var first = (await Dispatcher.SendAsync(new CreateFirstAdminInviteCommand { ValidFor = TimeSpan.FromDays(1) }))?.Token;
+        var second = (await Dispatcher.SendAsync(new CreateFirstAdminInviteCommand { ValidFor = TimeSpan.FromDays(1) }))?.Token;
 
         (await Dispatcher.QueryAsync(new GetOpenInviteQuery { Token = first! })).Should().BeNull();
         (await Dispatcher.QueryAsync(new GetOpenInviteQuery { Token = second! })).Should().NotBeNull();
@@ -216,7 +216,7 @@ public sealed class InviteTests : IAsyncLifetime
         (await Dispatcher.SendAsync(new CreateInviteCommand { Note = "test", ValidFor = validFor ?? TimeSpan.FromDays(7) }))
         .Token;
 
-    private Task<RedeemInviteResultDto> RedeemAsync(string token, string email) =>
+    private Task<RedeemInviteCommandReply> RedeemAsync(string token, string email) =>
         Dispatcher.SendAsync(new RedeemInviteCommand
         {
             Token = token, FirstName = "Test", LastName = "User", Email = email, Password = Password

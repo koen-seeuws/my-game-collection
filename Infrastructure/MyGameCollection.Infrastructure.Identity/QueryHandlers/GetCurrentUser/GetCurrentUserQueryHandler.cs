@@ -4,7 +4,7 @@ using MyGameCollection.Application.Abstractions.Queries.GetCurrentUser;
 
 namespace MyGameCollection.Infrastructure.Identity.QueryHandlers.GetCurrentUser;
 
-public sealed class GetCurrentUserQueryHandler : IQueryHandler<GetCurrentUserQuery, CurrentUserDto>
+public sealed class GetCurrentUserQueryHandler : IQueryHandler<GetCurrentUserQuery, GetCurrentUserQueryReply>
 {
     private readonly AccountsDbContext _db;
     private readonly IUserContext _userContext;
@@ -15,14 +15,14 @@ public sealed class GetCurrentUserQueryHandler : IQueryHandler<GetCurrentUserQue
         _userContext = userContext;
     }
 
-    public async Task<CurrentUserDto> HandleAsync(GetCurrentUserQuery query, CancellationToken ct = default)
+    public async Task<GetCurrentUserQueryReply> HandleAsync(GetCurrentUserQuery query, CancellationToken ct = default)
     {
         var userId = _userContext.UserId;
         var isAdmin = _userContext.IsAdmin;
 
         return await _db.Users.AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new CurrentUserDto
+            .Select(u => new GetCurrentUserQueryReply
             {
                 UserId = u.Id,
                 FirstName = u.FirstName,

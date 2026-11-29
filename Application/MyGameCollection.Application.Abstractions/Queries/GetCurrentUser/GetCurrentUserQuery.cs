@@ -2,9 +2,9 @@ namespace MyGameCollection.Application.Abstractions.Queries.GetCurrentUser;
 
 /// <summary>The account of the signed-in user, to greet them and show what they may do.</summary>
 /// <exception cref="UnauthorizedAccessException">Nobody is signed in.</exception>
-public record GetCurrentUserQuery : IQuery<CurrentUserDto>;
+public record GetCurrentUserQuery : IQuery<GetCurrentUserQueryReply>;
 
-public record CurrentUserDto
+public record GetCurrentUserQueryReply
 {
     public required string UserId { get; init; }
     public required string FirstName { get; init; }

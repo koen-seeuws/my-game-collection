@@ -7,7 +7,7 @@ namespace MyGameCollection.Presentation.Server.Api.Mapping;
 /// <summary>Turns the collection summary into its response.</summary>
 internal static class CollectionMappings
 {
-    public static CollectionSummaryResponse ToResponse(this CollectionSummaryDto summary) => new()
+    public static CollectionSummaryResponse ToResponse(this GetMyCollectionSummaryQueryReply summary) => new()
     {
         OwnedGames = summary.OwnedGames,
         WishlistGames = summary.WishlistGames,
@@ -24,7 +24,7 @@ internal static class CollectionMappings
         OwnedGamesByPlayStatus = summary.OwnedGamesByPlayStatus.ToDictionary(x => x.Key.Map<PlayStatus>(), x => x.Value).AsReadOnly()
     };
 
-    public static PlatformSummaryResponse ToResponse(this PlatformSummaryDto platform) => new()
+    public static PlatformSummaryResponse ToResponse(this GetMyCollectionSummaryQueryReply.PlatformReply platform) => new()
     {
         Platform = platform.Platform,
         OwnedGames = platform.OwnedGames,

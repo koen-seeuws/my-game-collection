@@ -1,7 +1,7 @@
 namespace MyGameCollection.Application.Abstractions.Commands.RedeemInvite;
 
 /// <summary>Creates an account with an invite link, which can then no longer be used. Needs no signed-in user.</summary>
-public record RedeemInviteCommand : ICommandInterfaces<RedeemInviteResultDto>
+public record RedeemInviteCommand : ICommandInterfaces<RedeemInviteCommandReply>
 {
     public const int MaxNameLength = 100;
 
@@ -16,10 +16,10 @@ public record RedeemInviteCommand : ICommandInterfaces<RedeemInviteResultDto>
 }
 
 /// <summary>The created account's id, or why no account was created (e.g. the email is already taken).</summary>
-public record RedeemInviteResultDto(string? UserId, IReadOnlyList<string> Errors)
+public record RedeemInviteCommandReply
 {
-    public bool Succeeded => UserId is not null;
+    public string? UserId { get; init; }
+    public IReadOnlyList<string> Errors { get; init; } = [];
 
-    public static RedeemInviteResultDto Success(string userId) => new(userId, []);
-    public static RedeemInviteResultDto Failure(params string[] errors) => new(null, errors);
+    public bool Succeeded => UserId is not null;
 }

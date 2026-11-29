@@ -17,13 +17,13 @@ internal static class AccountMappings
         ValidFor = request.ValidFor
     };
 
-    public static CreatedInviteResponse ToResponse(this CreatedInviteDto invite) => new()
+    public static CreatedInviteResponse ToResponse(this CreateInviteCommandReply invite) => new()
     {
         Token = invite.Token,
         ExpiresAt = invite.ExpiresAt
     };
 
-    public static InviteResponse ToResponse(this InviteDto invite) => new()
+    public static InviteResponse ToResponse(this GetInvitesQueryReply invite) => new()
     {
         Id = invite.Id,
         Note = invite.Note,
@@ -35,7 +35,7 @@ internal static class AccountMappings
         RedeemedBy = invite.RedeemedBy
     };
 
-    public static UserResponse ToResponse(this UserDto user) => new()
+    public static UserResponse ToResponse(this GetUsersQueryReply user) => new()
     {
         FirstName = user.FirstName,
         LastName = user.LastName,
@@ -44,7 +44,7 @@ internal static class AccountMappings
         CreatedAt = user.CreatedAt
     };
 
-    public static CurrentUserResponse ToResponse(this CurrentUserDto user) => new()
+    public static CurrentUserResponse ToResponse(this GetCurrentUserQueryReply user) => new()
     {
         UserId = user.UserId,
         FirstName = user.FirstName,

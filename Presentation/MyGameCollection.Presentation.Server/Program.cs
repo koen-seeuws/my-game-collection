@@ -136,9 +136,9 @@ static Task ReplyOrRedirect(Microsoft.AspNetCore.Authentication.RedirectContext<
 static async Task LogFirstAdminInviteAsync(WebApplication app)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    var token = await scope.ServiceProvider.GetRequiredService<IUseCaseDispatcher>()
+    var invite = await scope.ServiceProvider.GetRequiredService<IUseCaseDispatcher>()
         .SendAsync(new CreateFirstAdminInviteCommand { ValidFor = TimeSpan.FromDays(1) });
-    if (token is null)
+    if (invite is null)
         return;
 
     app.Lifetime.ApplicationStarted.Register(() =>
@@ -146,6 +146,6 @@ static async Task LogFirstAdminInviteAsync(WebApplication app)
         var baseUrl = app.Urls.FirstOrDefault()?.TrimEnd('/') ?? string.Empty;
         app.Logger.LogWarning(
             "There is no administrator yet. Create the administrator account within 24 hours at: {InviteUrl}",
-            $"{baseUrl}/account/register/{token}");
+            $"{baseUrl}/account/register/{invite.Token}");
     });
 }
