@@ -21,6 +21,6 @@ public sealed class CollectionController : ControllerBase
     }
 
     [HttpGet("summary")]
-    public async Task<CollectionSummaryResponse> GetMyCollectionSummary(CancellationToken cancellationToken) =>
+    public async Task<GetMyCollectionSummaryResponse> GetMyCollectionSummary(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetMyCollectionSummaryQuery(), cancellationToken)).ToResponse();
 }

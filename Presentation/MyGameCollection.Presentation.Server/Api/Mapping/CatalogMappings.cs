@@ -10,13 +10,15 @@ using MyGameCollection.Application.Abstractions.Queries.SearchCatalogConsoles;
 using MyGameCollection.Application.Abstractions.Queries.SearchCatalogGames;
 using MyGameCollection.Presentation.Contracts;
 using MyGameCollection.Presentation.Contracts.Catalog;
+using MyGameCollection.Presentation.Contracts.Consoles;
+using MyGameCollection.Presentation.Contracts.Games;
 
 namespace MyGameCollection.Presentation.Server.Api.Mapping;
 
 /// <summary>Turns what the catalog (IGDB) queries reply into responses; each query has its own reply types.</summary>
 internal static class CatalogMappings
 {
-    public static CatalogGameResponse ToResponse(this SearchCatalogGamesQueryReply game) => new()
+    public static SearchCatalogGamesResponse ToResponse(this SearchCatalogGamesQueryReply game) => new()
     {
         Id = game.Id,
         Name = game.Name,
@@ -33,7 +35,7 @@ internal static class CatalogMappings
         Players = game.Players?.ToDto()
     };
 
-    public static CatalogPlatformResponse ToResponse(this SearchCatalogGamesQueryReply.PlatformReply platform) => new()
+    public static SearchCatalogGamesResponse.PlatformResponse ToResponse(this SearchCatalogGamesQueryReply.PlatformReply platform) => new()
     {
         Id = platform.Id,
         Name = platform.Name,
@@ -43,19 +45,19 @@ internal static class CatalogMappings
         Releases = platform.Releases.Select(x => x.ToResponse()).ToList()
     };
 
-    public static CatalogReleaseResponse ToResponse(this SearchCatalogGamesQueryReply.ReleaseReply release) => new()
+    public static SearchCatalogGamesResponse.ReleaseResponse ToResponse(this SearchCatalogGamesQueryReply.ReleaseReply release) => new()
     {
         Region = release.Region?.Map<Region>(),
         ReleaseDate = release.ReleaseDate.ToDto()
     };
 
-    public static CatalogAgeRatingResponse ToResponse(this SearchCatalogGamesQueryReply.AgeRatingReply rating) => new()
+    public static SearchCatalogGamesResponse.AgeRatingResponse ToResponse(this SearchCatalogGamesQueryReply.AgeRatingReply rating) => new()
     {
         Organization = rating.Organization,
         Rating = rating.Rating
     };
 
-    public static CatalogGameResponse ToResponse(this GetCatalogGameQueryReply game) => new()
+    public static GetCatalogGameResponse ToResponse(this GetCatalogGameQueryReply game) => new()
     {
         Id = game.Id,
         Name = game.Name,
@@ -72,7 +74,7 @@ internal static class CatalogMappings
         Players = game.Players?.ToDto()
     };
 
-    public static CatalogPlatformResponse ToResponse(this GetCatalogGameQueryReply.PlatformReply platform) => new()
+    public static GetCatalogGameResponse.PlatformResponse ToResponse(this GetCatalogGameQueryReply.PlatformReply platform) => new()
     {
         Id = platform.Id,
         Name = platform.Name,
@@ -82,19 +84,19 @@ internal static class CatalogMappings
         Releases = platform.Releases.Select(x => x.ToResponse()).ToList()
     };
 
-    public static CatalogReleaseResponse ToResponse(this GetCatalogGameQueryReply.ReleaseReply release) => new()
+    public static GetCatalogGameResponse.ReleaseResponse ToResponse(this GetCatalogGameQueryReply.ReleaseReply release) => new()
     {
         Region = release.Region?.Map<Region>(),
         ReleaseDate = release.ReleaseDate.ToDto()
     };
 
-    public static CatalogAgeRatingResponse ToResponse(this GetCatalogGameQueryReply.AgeRatingReply rating) => new()
+    public static GetCatalogGameResponse.AgeRatingResponse ToResponse(this GetCatalogGameQueryReply.AgeRatingReply rating) => new()
     {
         Organization = rating.Organization,
         Rating = rating.Rating
     };
 
-    public static CatalogGameResponse ToResponse(this FindGameByBarcodeQueryReply.GameReply game) => new()
+    public static FindGameByBarcodeResponse.GameResponse ToResponse(this FindGameByBarcodeQueryReply.GameReply game) => new()
     {
         Id = game.Id,
         Name = game.Name,
@@ -111,7 +113,7 @@ internal static class CatalogMappings
         Players = game.Players?.ToDto()
     };
 
-    public static CatalogPlatformResponse ToResponse(this FindGameByBarcodeQueryReply.PlatformReply platform) => new()
+    public static FindGameByBarcodeResponse.PlatformResponse ToResponse(this FindGameByBarcodeQueryReply.PlatformReply platform) => new()
     {
         Id = platform.Id,
         Name = platform.Name,
@@ -121,19 +123,19 @@ internal static class CatalogMappings
         Releases = platform.Releases.Select(x => x.ToResponse()).ToList()
     };
 
-    public static CatalogReleaseResponse ToResponse(this FindGameByBarcodeQueryReply.ReleaseReply release) => new()
+    public static FindGameByBarcodeResponse.ReleaseResponse ToResponse(this FindGameByBarcodeQueryReply.ReleaseReply release) => new()
     {
         Region = release.Region?.Map<Region>(),
         ReleaseDate = release.ReleaseDate.ToDto()
     };
 
-    public static CatalogAgeRatingResponse ToResponse(this FindGameByBarcodeQueryReply.AgeRatingReply rating) => new()
+    public static FindGameByBarcodeResponse.AgeRatingResponse ToResponse(this FindGameByBarcodeQueryReply.AgeRatingReply rating) => new()
     {
         Organization = rating.Organization,
         Rating = rating.Rating
     };
 
-    public static CatalogConsoleResponse ToResponse(this SearchCatalogConsolesQueryReply console) => new()
+    public static SearchCatalogConsolesResponse ToResponse(this SearchCatalogConsolesQueryReply console) => new()
     {
         Id = console.Id,
         Name = console.Name,
@@ -146,7 +148,7 @@ internal static class CatalogMappings
         Versions = console.Versions.Select(x => x.ToResponse()).ToList()
     };
 
-    public static CatalogConsoleVersionResponse ToResponse(this SearchCatalogConsolesQueryReply.VersionReply version) => new()
+    public static SearchCatalogConsolesResponse.VersionResponse ToResponse(this SearchCatalogConsolesQueryReply.VersionReply version) => new()
     {
         Id = version.Id,
         Name = version.Name,
@@ -155,7 +157,7 @@ internal static class CatalogMappings
         ThumbnailUrl = version.ThumbnailUrl
     };
 
-    public static CatalogConsoleResponse ToResponse(this GetCatalogConsoleQueryReply console) => new()
+    public static GetCatalogConsoleResponse ToResponse(this GetCatalogConsoleQueryReply console) => new()
     {
         Id = console.Id,
         Name = console.Name,
@@ -168,7 +170,7 @@ internal static class CatalogMappings
         Versions = console.Versions.Select(x => x.ToResponse()).ToList()
     };
 
-    public static CatalogConsoleVersionResponse ToResponse(this GetCatalogConsoleQueryReply.VersionReply version) => new()
+    public static GetCatalogConsoleResponse.VersionResponse ToResponse(this GetCatalogConsoleQueryReply.VersionReply version) => new()
     {
         Id = version.Id,
         Name = version.Name,
@@ -177,7 +179,7 @@ internal static class CatalogMappings
         ThumbnailUrl = version.ThumbnailUrl
     };
 
-    public static CatalogConsoleResponse ToResponse(this FindConsoleByBarcodeQueryReply console) => new()
+    public static FindConsoleByBarcodeResponse ToResponse(this FindConsoleByBarcodeQueryReply console) => new()
     {
         Id = console.Id,
         Name = console.Name,
@@ -190,7 +192,7 @@ internal static class CatalogMappings
         Versions = console.Versions.Select(x => x.ToResponse()).ToList()
     };
 
-    public static CatalogConsoleVersionResponse ToResponse(this FindConsoleByBarcodeQueryReply.VersionReply version) => new()
+    public static FindConsoleByBarcodeResponse.VersionResponse ToResponse(this FindConsoleByBarcodeQueryReply.VersionReply version) => new()
     {
         Id = version.Id,
         Name = version.Name,
@@ -199,7 +201,7 @@ internal static class CatalogMappings
         ThumbnailUrl = version.ThumbnailUrl
     };
 
-    public static CatalogAddOnResponse ToResponse(this GetCatalogGameAddOnsQueryReply addOn) => new()
+    public static GetCatalogGameAddOnsResponse ToResponse(this GetCatalogGameAddOnsQueryReply addOn) => new()
     {
         Id = addOn.Id,
         Name = addOn.Name,
@@ -210,7 +212,7 @@ internal static class CatalogMappings
         ThumbnailUrl = addOn.ThumbnailUrl
     };
 
-    public static CatalogAddOnResponse ToResponse(this SearchCatalogAddOnsQueryReply addOn) => new()
+    public static SearchCatalogAddOnsResponse ToResponse(this SearchCatalogAddOnsQueryReply addOn) => new()
     {
         Id = addOn.Id,
         Name = addOn.Name,
@@ -221,7 +223,7 @@ internal static class CatalogMappings
         ThumbnailUrl = addOn.ThumbnailUrl
     };
 
-    public static CatalogGameEditionResponse ToResponse(this GetCatalogGameEditionsQueryReply edition) => new()
+    public static GetCatalogGameEditionsResponse ToResponse(this GetCatalogGameEditionsQueryReply edition) => new()
     {
         Id = edition.Id,
         Edition = edition.Edition,
@@ -230,7 +232,7 @@ internal static class CatalogMappings
         ThumbnailUrl = edition.ThumbnailUrl
     };
 
-    public static CatalogGameDetailsResponse ToResponse(this GetGameCatalogDetailsQueryReply details) => new()
+    public static GetGameCatalogDetailsResponse ToResponse(this GetGameCatalogDetailsQueryReply details) => new()
     {
         Summary = details.Summary,
         Rating = details.Rating,
@@ -240,7 +242,7 @@ internal static class CatalogMappings
         CatalogUrl = details.CatalogUrl
     };
 
-    public static TimeToBeatResponse ToResponse(this GetGameCatalogDetailsQueryReply.TimeToBeatReply timeToBeat) => new()
+    public static GetGameCatalogDetailsResponse.TimeToBeatResponse ToResponse(this GetGameCatalogDetailsQueryReply.TimeToBeatReply timeToBeat) => new()
     {
         Rushed = timeToBeat.Rushed,
         Normal = timeToBeat.Normal,
@@ -248,7 +250,7 @@ internal static class CatalogMappings
         Count = timeToBeat.Count
     };
 
-    public static ScreenshotResponse ToResponse(this GetGameCatalogDetailsQueryReply.ScreenshotReply screenshot) => new()
+    public static GetGameCatalogDetailsResponse.ScreenshotResponse ToResponse(this GetGameCatalogDetailsQueryReply.ScreenshotReply screenshot) => new()
     {
         ThumbnailUrl = screenshot.ThumbnailUrl,
         Url = screenshot.Url

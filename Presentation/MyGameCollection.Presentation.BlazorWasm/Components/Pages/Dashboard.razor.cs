@@ -19,7 +19,7 @@ public partial class Dashboard : IDisposable
     // The chart shows the biggest platforms; the rest are added up as "Other".
     private const int MaxChartSlices = 7;
 
-    private CollectionSummaryResponse? _summary;
+    private GetMyCollectionSummaryResponse? _summary;
     private string[] _chartLabels = [];
     private double[] _chartValues = [];
     private List<ChartSeries<double>> _chartSeries = [];

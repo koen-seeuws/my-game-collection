@@ -129,7 +129,7 @@
     /// <summary>The game's key, to manage its add-ons. Empty for a game that is not saved yet.</summary>
     [Parameter] public Guid? GameKey { get; set; }
 
-    [Parameter] public IReadOnlyList<AddOnResponse> AddOns { get; set; } = [];
+    [Parameter] public IReadOnlyList<GetMyGamesResponse.AddOnResponse> AddOns { get; set; } = [];
 
     /// <summary>Raised after an add-on was added, changed or deleted.</summary>
     [Parameter] public EventCallback OnAddOnsChanged { get; set; }

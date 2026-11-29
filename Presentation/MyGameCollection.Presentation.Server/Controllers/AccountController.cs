@@ -24,7 +24,7 @@ public sealed class AccountController : ControllerBase
 
     /// <summary>Who is signed in; 401 Unauthorized when nobody is.</summary>
     [HttpGet("me")]
-    public async Task<CurrentUserResponse> GetCurrentUser(CancellationToken cancellationToken) =>
+    public async Task<GetCurrentUserResponse> GetCurrentUser(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetCurrentUserQuery(), cancellationToken)).ToResponse();
 
     /// <summary>Removes the login cookie.</summary>

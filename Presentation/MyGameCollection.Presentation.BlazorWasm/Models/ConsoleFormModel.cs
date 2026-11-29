@@ -40,7 +40,7 @@ public sealed class ConsoleFormModel : ReleaseDateFormModel
     [Url(ErrorMessage = "Enter a full http(s) URL."), StringLength(500)]
     public string? ThumbnailUrl { get; set; }
 
-    public static ConsoleFormModel From(ConsoleResponse console) => new()
+    public static ConsoleFormModel From(GetMyConsolesResponse console) => new()
     {
         Name = console.Name,
         Manufacturer = console.Manufacturer,

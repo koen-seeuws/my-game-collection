@@ -23,11 +23,11 @@ public sealed class InvitesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IReadOnlyList<InviteResponse>> GetInvites(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<GetInvitesResponse>> GetInvites(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetInvitesQuery(), cancellationToken)).Select(invite => invite.ToResponse()).ToList();
 
     [HttpPost]
-    public async Task<CreatedInviteResponse> CreateInvite(CreateInviteRequest request, CancellationToken cancellationToken) =>
+    public async Task<CreateInviteResponse> CreateInvite(CreateInviteRequest request, CancellationToken cancellationToken) =>
         (await _dispatcher.SendAsync(request.ToCommand(), cancellationToken)).ToResponse();
 
     [HttpDelete("{id:int}")]

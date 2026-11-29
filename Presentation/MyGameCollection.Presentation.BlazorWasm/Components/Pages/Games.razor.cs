@@ -15,7 +15,7 @@ public partial class Games : IDisposable
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
-    private IReadOnlyList<GameResponse> _games = [];
+    private IReadOnlyList<GetMyGamesResponse> _games = [];
     private IReadOnlyList<string> _platformsInUse = [];
     private bool _loading;
 
@@ -64,7 +64,7 @@ public partial class Games : IDisposable
         await ExecuteAsync(() => GamesApi.AddGameAsync(model.ToAddRequest()), $"'{model.Title}' added.");
     }
 
-    private async Task OpenGameAsync(GameResponse game)
+    private async Task OpenGameAsync(GetMyGamesResponse game)
     {
         if (await ShowGameDialogAsync(game.Title, GameFormModel.From(game), game) is not { } model)
             return;
@@ -72,7 +72,7 @@ public partial class Games : IDisposable
         await ExecuteAsync(() => GamesApi.UpdateGameAsync(game.Key, model.ToUpdateRequest()), $"'{model.Title}' updated.");
     }
 
-    private async Task DeleteGameAsync(GameResponse game)
+    private async Task DeleteGameAsync(GetMyGamesResponse game)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
             $"Are you sure you want to delete '{game.Title}'?", yesText: "Delete", cancelText: "Cancel") == true;
@@ -81,7 +81,7 @@ public partial class Games : IDisposable
             await ExecuteAsync(() => GamesApi.DeleteGameAsync(game.Key), $"'{game.Title}' deleted.");
     }
 
-    private async Task AcquireGameAsync(GameResponse game)
+    private async Task AcquireGameAsync(GetMyGamesResponse game)
     {
         var parameters = new DialogParameters<AcquireDialog> 
         {
@@ -103,7 +103,7 @@ public partial class Games : IDisposable
     }
 
     /// <summary>Shows the game form; an <paramref name="existing"/> game opens read-only, with its add-ons.</summary>
-    private async Task<GameFormModel?> ShowGameDialogAsync(string title, GameFormModel model, GameResponse? existing = null)
+    private async Task<GameFormModel?> ShowGameDialogAsync(string title, GameFormModel model, GetMyGamesResponse? existing = null)
     {
         var parameters = new DialogParameters
         {
@@ -186,7 +186,7 @@ public partial class Games : IDisposable
         _ => "Any players"
     };
 
-    private static bool MatchesPlayers(GameResponse game, PlayerFilter filter) => game.Players is { } players && filter switch
+    private static bool MatchesPlayers(GetMyGamesResponse game, PlayerFilter filter) => game.Players is { } players && filter switch
     {
         PlayerFilter.Couch => players.HasLocalMultiplayer,
         PlayerFilter.CouchCoop => players.CouchCoop,
@@ -212,7 +212,7 @@ public partial class Games : IDisposable
         _ => "Any play status"
     };
 
-    private static bool MatchesPlay(GameResponse game, PlayFilter filter) => filter switch
+    private static bool MatchesPlay(GetMyGamesResponse game, PlayFilter filter) => filter switch
     {
         PlayFilter.Backlog => game.PlayStatus == PlayStatus.NotStarted,
         PlayFilter.Playing => game.PlayStatus == PlayStatus.Playing,
@@ -226,7 +226,7 @@ public partial class Games : IDisposable
     private GameSort _sort = GameSort.Title;
     private bool _groupByPlatform;
 
-    private IEnumerable<GameResponse> VisibleGames
+    private IEnumerable<GetMyGamesResponse> VisibleGames
     {
         get
         {
@@ -255,7 +255,7 @@ public partial class Games : IDisposable
         }
     }
 
-    private bool MatchesSearch(GameResponse game) =>
+    private bool MatchesSearch(GetMyGamesResponse game) =>
         string.IsNullOrWhiteSpace(_search)
         || game.Title.Contains(_search, StringComparison.OrdinalIgnoreCase)
         || game.Platform.Contains(_search, StringComparison.OrdinalIgnoreCase)

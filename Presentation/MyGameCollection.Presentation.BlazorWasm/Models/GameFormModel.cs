@@ -113,7 +113,7 @@ public sealed class GameFormModel : ReleaseDateFormModel
     [Url(ErrorMessage = "Enter a full http(s) URL."), StringLength(500)]
     public string? ThumbnailUrl { get; set; }
 
-    public static GameFormModel From(GameResponse game) => new()
+    public static GameFormModel From(GetMyGamesResponse game) => new()
     {
         Title = game.Title,
         Platform = game.Platform,

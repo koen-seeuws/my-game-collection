@@ -24,7 +24,7 @@ public sealed class GamesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IReadOnlyList<GameResponse>> GetMyGames(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<GetMyGamesResponse>> GetMyGames(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetMyGamesQuery(), cancellationToken)).Select(game => game.ToResponse()).ToList();
 
     [HttpPost]
@@ -57,7 +57,7 @@ public sealed class GamesController : ControllerBase
 
     /// <summary>The catalog game printed on the box with this barcode; 204 No Content when the barcode is unknown.</summary>
     [HttpGet("barcodes/{barcode}")]
-    public async Task<BarcodeGameResponse?> FindGameByBarcode(string barcode, CancellationToken cancellationToken) =>
+    public async Task<FindGameByBarcodeResponse?> FindGameByBarcode(string barcode, CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new FindGameByBarcodeQuery { Barcode = barcode }, cancellationToken))?.ToResponse();
 
     /// <summary>Tells the barcode database which game and platform a barcode it does not know yet belongs to.</summary>

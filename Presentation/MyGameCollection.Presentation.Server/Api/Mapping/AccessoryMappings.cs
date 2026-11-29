@@ -60,7 +60,7 @@ internal static class AccessoryMappings
         PurchaseOrigin = request.PurchaseOrigin?.Map<Domain.PurchaseOrigin>()
     };
 
-    public static AccessoryResponse ToResponse(this GetMyAccessoriesQueryReply accessory) => new()
+    public static GetMyAccessoriesResponse ToResponse(this GetMyAccessoriesQueryReply accessory) => new()
     {
         Key = accessory.Key,
         Name = accessory.Name,

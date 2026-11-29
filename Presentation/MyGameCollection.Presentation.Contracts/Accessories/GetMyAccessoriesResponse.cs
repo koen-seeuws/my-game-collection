@@ -1,7 +1,7 @@
 namespace MyGameCollection.Presentation.Contracts.Accessories;
 
 /// <summary>An accessory (controller, memory card, figure...) in the collection or on the wishlist.</summary>
-public record AccessoryResponse
+public record GetMyAccessoriesResponse
 {
     public required Guid Key { get; init; }
     public required string Name { get; init; }

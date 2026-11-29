@@ -22,6 +22,6 @@ public sealed class UsersController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IReadOnlyList<UserResponse>> GetUsers(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<GetUsersResponse>> GetUsers(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetUsersQuery(), cancellationToken)).Select(user => user.ToResponse()).ToList();
 }

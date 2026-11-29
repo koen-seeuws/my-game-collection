@@ -23,7 +23,7 @@ public sealed class AccessoriesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IReadOnlyList<AccessoryResponse>> GetMyAccessories(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<GetMyAccessoriesResponse>> GetMyAccessories(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetMyAccessoriesQuery(), cancellationToken)).Select(accessory => accessory.ToResponse()).ToList();
 
     [HttpPost]

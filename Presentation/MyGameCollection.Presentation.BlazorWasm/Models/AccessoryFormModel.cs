@@ -46,7 +46,7 @@ public sealed class AccessoryFormModel
     [Url(ErrorMessage = "Enter a full http(s) URL."), StringLength(500)]
     public string? ThumbnailUrl { get; set; }
 
-    public static AccessoryFormModel From(AccessoryResponse accessory) => new()
+    public static AccessoryFormModel From(GetMyAccessoriesResponse accessory) => new()
     {
         Name = accessory.Name,
         Type = accessory.Type,

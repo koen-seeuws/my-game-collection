@@ -5,8 +5,8 @@ namespace MyGameCollection.Presentation.BlazorWasm.Services;
 /// <summary>Calls the server's <c>ConsolesController</c> (<c>api/consoles</c>).</summary>
 public sealed class ConsolesApiService(HttpClient http, NavigationManager navigation) : ApiServiceBase(http, navigation)
 {
-    public Task<IReadOnlyList<ConsoleResponse>> GetMyConsolesAsync(CancellationToken cancellationToken = default) =>
-        GetAsync<IReadOnlyList<ConsoleResponse>>("api/consoles", cancellationToken);
+    public Task<IReadOnlyList<GetMyConsolesResponse>> GetMyConsolesAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<IReadOnlyList<GetMyConsolesResponse>>("api/consoles", cancellationToken);
 
     public Task AddConsoleAsync(AddConsoleRequest request, CancellationToken cancellationToken = default) =>
         PostAsync("api/consoles", request, cancellationToken);
@@ -21,6 +21,6 @@ public sealed class ConsolesApiService(HttpClient http, NavigationManager naviga
         PostAsync($"api/consoles/{key}/acquire", request, cancellationToken);
 
     /// <summary>The catalog console a game's barcode belongs to; <c>null</c> when the barcode is unknown.</summary>
-    public Task<CatalogConsoleResponse?> FindConsoleByBarcodeAsync(string barcode, CancellationToken cancellationToken = default) =>
-        GetOrDefaultAsync<CatalogConsoleResponse>($"api/consoles/barcodes/{Escape(barcode)}", cancellationToken);
+    public Task<FindConsoleByBarcodeResponse?> FindConsoleByBarcodeAsync(string barcode, CancellationToken cancellationToken = default) =>
+        GetOrDefaultAsync<FindConsoleByBarcodeResponse>($"api/consoles/barcodes/{Escape(barcode)}", cancellationToken);
 }

@@ -1,7 +1,7 @@
 namespace MyGameCollection.Presentation.Contracts.Users;
 
 /// <summary>An account of this collection.</summary>
-public record UserResponse
+public record GetUsersResponse
 {
     public required string FirstName { get; init; }
     public required string LastName { get; init; }

@@ -1,7 +1,7 @@
 namespace MyGameCollection.Presentation.Contracts.Invites;
 
 /// <summary>An invite link and what became of it.</summary>
-public record InviteResponse
+public record GetInvitesResponse
 {
     public required int Id { get; init; }
     public string? Note { get; init; }

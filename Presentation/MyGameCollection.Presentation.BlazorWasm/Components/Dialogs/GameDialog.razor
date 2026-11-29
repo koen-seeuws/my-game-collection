@@ -11,7 +11,7 @@
         }
         else
         {
-            <CatalogLookup TItem="CatalogGameResponse" Label="Find the game on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
+            <CatalogLookup TItem="CatalogGame" Label="Find the game on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
                            ItemName="g => g.Name" InitialSearch="@Model.Title" AutoFocus="string.IsNullOrEmpty(Model.Title)" OnSelected="ApplyCatalogGame"
                            OnBarcodeUnmatched="RememberUnmatchedBarcode">
                 <ItemTemplate Context="game">
@@ -354,7 +354,7 @@
     public Guid? GameKey { get; set; }
 
     [Parameter]
-    public IReadOnlyList<AddOnResponse> AddOns { get; set; } = [];
+    public IReadOnlyList<GetMyGamesResponse.AddOnResponse> AddOns { get; set; } = [];
 
     /// <summary>Raised after an add-on was added, changed or deleted, so the page behind can reload.</summary>
     [Parameter]
@@ -376,36 +376,36 @@
 
     private static string CurrencySymbol => CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
 
-    private Task<IReadOnlyList<CatalogGameResponse>> SearchCatalogAsync(string search, CancellationToken ct) =>
-        CatalogApi.SearchGamesAsync(search, ct);
+    private async Task<IReadOnlyList<CatalogGame>> SearchCatalogAsync(string search, CancellationToken ct) =>
+        (await CatalogApi.SearchGamesAsync(search, ct)).Select(game => game.ToModel()).ToList();
 
     /// <summary>The platform on the box of the game last found by barcode, in IGDB's naming; used once, by the next pick.</summary>
     private string? _barcodePlatform;
 
-    private async Task<CatalogGameResponse?> FindByBarcodeAsync(string barcode, CancellationToken ct)
+    private async Task<CatalogGame?> FindByBarcodeAsync(string barcode, CancellationToken ct)
     {
         _unmatchedBarcode = null;
         _submitResult = null;
         var found = await GamesApi.FindGameByBarcodeAsync(barcode, ct);
         _barcodePlatform = found?.PlatformName;
-        return found?.Game;
+        return found?.Game.ToModel();
     }
 
     /// <summary>The game last picked from IGDB, whose editions are offered in the edition picker.</summary>
-    private CatalogGameResponse? _catalogGame;
+    private CatalogGame? _catalogGame;
 
-    private IReadOnlyList<CatalogGameEditionResponse> _catalogEditions = [];
-    private CatalogGameEditionResponse? _catalogEdition;
+    private IReadOnlyList<GetCatalogGameEditionsResponse> _catalogEditions = [];
+    private GetCatalogGameEditionsResponse? _catalogEdition;
     private bool _editionsLoading;
     private CancellationTokenSource? _editionsCts;
 
-    private async Task ApplyCatalogGame(CatalogGameResponse game)
+    private async Task ApplyCatalogGame(CatalogGame game)
     {
         ApplyCatalogGameDetails(game);
         await LoadEditionsAsync(game);
     }
 
-    private void ApplyCatalogGameDetails(CatalogGameResponse game)
+    private void ApplyCatalogGameDetails(CatalogGame game)
     {
         _catalogGame = game;
         _catalogEditions = [];
@@ -423,7 +423,7 @@
     }
 
     /// <summary>What describes the game itself, whatever the copy: series, type, genres and companies.</summary>
-    private void ApplyCatalogDescription(CatalogGameResponse game)
+    private void ApplyCatalogDescription(CatalogGame game)
     {
         Model.Series = game.Series ?? Model.Series;
         Model.Type = game.Type ?? Model.Type;
@@ -436,7 +436,7 @@
         }
     }
 
-    private void SetCatalogPlatforms(CatalogGameResponse game)
+    private void SetCatalogPlatforms(CatalogGame game)
     {
         _catalogPlatforms = game.Platforms
             .Select(p => KnownPlatforms.Match(Platforms, p.Name, p.Abbreviation))
@@ -467,7 +467,7 @@
         _refreshResult = null;
         try
         {
-            if (await CatalogApi.GetGameAsync(catalogId) is not { } game)
+            if ((await CatalogApi.GetGameAsync(catalogId))?.ToModel() is not { } game)
             {
                 _refreshResult = "IGDB no longer knows this game.";
                 return;
@@ -497,8 +497,8 @@
     }
 
     /// <summary>The picked catalog game's platforms by their name in this collection, for their player modes.</summary>
-    private IReadOnlyDictionary<string, CatalogPlatformResponse> _catalogPlatformDetails =
-        new Dictionary<string, CatalogPlatformResponse>();
+    private IReadOnlyDictionary<string, CatalogPlatform> _catalogPlatformDetails =
+        new Dictionary<string, CatalogPlatform>();
 
     /// <summary>Where the player details came from, shown under them.</summary>
     private string? _playersSource;
@@ -557,7 +557,7 @@
             : "Filled in from IGDB.";
     }
 
-    private async Task LoadEditionsAsync(CatalogGameResponse game)
+    private async Task LoadEditionsAsync(CatalogGame game)
     {
         _editionsCts?.Cancel();
         _editionsCts?.Dispose();
@@ -585,7 +585,7 @@
         }
     }
 
-    private void ApplyCatalogEdition(CatalogGameEditionResponse edition)
+    private void ApplyCatalogEdition(GetCatalogGameEditionsResponse edition)
     {
         _catalogEdition = edition;
         Model.Edition = edition.Edition;
@@ -645,7 +645,7 @@
     }
 
     /// <summary>The IGDB platform of the picked game the chosen platform stands for; empty when it was not released on it.</summary>
-    private CatalogPlatformResponse? SubmittablePlatform() =>
+    private CatalogPlatform? SubmittablePlatform() =>
         _catalogPlatformDetails.GetValueOrDefault(Model.Platform ?? string.Empty) is { Id: not null } platform ? platform : null;
 
     private async Task SubmitBarcodeAsync()

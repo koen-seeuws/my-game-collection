@@ -5,8 +5,8 @@ namespace MyGameCollection.Presentation.BlazorWasm.Services;
 /// <summary>Calls the server's <c>AccessoriesController</c> (<c>api/accessories</c>).</summary>
 public sealed class AccessoriesApiService(HttpClient http, NavigationManager navigation) : ApiServiceBase(http, navigation)
 {
-    public Task<IReadOnlyList<AccessoryResponse>> GetMyAccessoriesAsync(CancellationToken cancellationToken = default) =>
-        GetAsync<IReadOnlyList<AccessoryResponse>>("api/accessories", cancellationToken);
+    public Task<IReadOnlyList<GetMyAccessoriesResponse>> GetMyAccessoriesAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<IReadOnlyList<GetMyAccessoriesResponse>>("api/accessories", cancellationToken);
 
     public Task AddAccessoryAsync(AddAccessoryRequest request, CancellationToken cancellationToken = default) =>
         PostAsync("api/accessories", request, cancellationToken);

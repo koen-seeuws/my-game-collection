@@ -15,10 +15,10 @@ public partial class Accessories : IDisposable
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
-    private IReadOnlyList<AccessoryResponse> _accessories = [];
+    private IReadOnlyList<GetMyAccessoriesResponse> _accessories = [];
 
     /// <summary>The user's consoles, whose names are suggested first as the system an accessory works with.</summary>
-    private IReadOnlyList<ConsoleResponse> _consoles = [];
+    private IReadOnlyList<GetMyConsolesResponse> _consoles = [];
 
     private bool _loading;
 
@@ -75,7 +75,7 @@ public partial class Accessories : IDisposable
         await ExecuteAsync(() => AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), $"'{model.Name}' added.");
     }
 
-    private async Task OpenAccessoryAsync(AccessoryResponse accessory)
+    private async Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
         if (await ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory), readOnly: true) is not { } model)
             return;
@@ -83,7 +83,7 @@ public partial class Accessories : IDisposable
         await ExecuteAsync(() => AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
     }
 
-    private async Task DeleteAccessoryAsync(AccessoryResponse accessory)
+    private async Task DeleteAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
             $"Are you sure you want to delete '{accessory.Name}'?", yesText: "Delete", cancelText: "Cancel") == true;
@@ -92,7 +92,7 @@ public partial class Accessories : IDisposable
             await ExecuteAsync(() => AccessoriesApi.DeleteAccessoryAsync(accessory.Key), $"'{accessory.Name}' deleted.");
     }
 
-    private async Task AcquireAccessoryAsync(AccessoryResponse accessory)
+    private async Task AcquireAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
         var parameters = new DialogParameters<AcquireDialog> { { d => d.ItemName, accessory.Name } };
         var dialog = await DialogService.ShowAsync<AcquireDialog>("Got it!", parameters,
@@ -160,7 +160,7 @@ public partial class Accessories : IDisposable
     private string? _platformFilter;
     private AccessorySort _sort = AccessorySort.Platform;
 
-    private IEnumerable<AccessoryResponse> VisibleAccessories
+    private IEnumerable<GetMyAccessoriesResponse> VisibleAccessories
     {
         get
         {
@@ -184,11 +184,11 @@ public partial class Accessories : IDisposable
         }
     }
 
-    private static string Subtitle(AccessoryResponse accessory) =>
+    private static string Subtitle(GetMyAccessoriesResponse accessory) =>
         string.Join(" · ", new[] { accessory.Platform ?? "Any system", accessory.Manufacturer }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 
-    private bool MatchesSearch(AccessoryResponse accessory) =>
+    private bool MatchesSearch(GetMyAccessoriesResponse accessory) =>
         string.IsNullOrWhiteSpace(_search)
         || new[] { accessory.Name, accessory.Platform, accessory.Manufacturer, accessory.Model, accessory.Colour, accessory.Notes }
             .Any(text => text?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false);

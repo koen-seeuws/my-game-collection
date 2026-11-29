@@ -1,7 +1,7 @@
 namespace MyGameCollection.Presentation.Contracts.Games;
 
 /// <summary>A game in the collection or on the wishlist, with its add-ons.</summary>
-public record GameResponse
+public record GetMyGamesResponse
 {
     public required Guid Key { get; init; }
     public required string Title { get; init; }
@@ -29,4 +29,23 @@ public record GameResponse
     public string? ThumbnailUrl { get; init; }
     public long? CatalogId { get; init; }
     public IReadOnlyList<AddOnResponse> AddOns { get; init; } = [];
+
+    /// <summary>An add-on (DLC, expansion, pack) of the game.</summary>
+    public record AddOnResponse
+    {
+        public required Guid Key { get; init; }
+        public required string Title { get; init; }
+        public AddOnType Type { get; init; }
+        public GameFormat Format { get; init; }
+        public ItemCondition Condition { get; init; }
+        public Completeness Completeness { get; init; }
+        public CollectionStatus Status { get; init; }
+        public ReleaseDateDto? ReleaseDate { get; init; }
+        public DateOnly? PurchaseDate { get; init; }
+        public decimal? PurchasePrice { get; init; }
+        public PurchaseOrigin? PurchaseOrigin { get; init; }
+        public string? Notes { get; init; }
+        public string? ThumbnailUrl { get; init; }
+        public long? CatalogId { get; init; }
+    }
 }

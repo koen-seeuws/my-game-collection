@@ -17,7 +17,7 @@ public sealed class CurrentUser
     /// <summary>Raised when the user signs in or out.</summary>
     public event Action? Changed;
 
-    internal void Set(CurrentUserResponse? user)
+    internal void Set(GetCurrentUserResponse? user)
     {
         if (user?.UserId == UserId && user?.DisplayName == DisplayName && (user?.IsAdmin ?? false) == IsAdmin)
             return;

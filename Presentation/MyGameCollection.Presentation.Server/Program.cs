@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.CreateFirstAdminInvite;
@@ -55,11 +56,20 @@ builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
 builder.Services.AddProblemDetails();
 
 // Describes the API at /openapi/v1.json, browsable with Swagger UI at /swagger (development only).
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+builder.Services.AddOpenApi(options =>
 {
-    document.Info.Title = "My Game Collection API";
-    return Task.CompletedTask;
-}));
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "My Game Collection API";
+        return Task.CompletedTask;
+    });
+    // Each endpoint's response nests its own parts (e.g. SearchCatalogGamesResponse.PlatformResponse); name them after
+    // their parent too, or parts of different responses that share a name would become one schema.
+    options.CreateSchemaReferenceId = typeInfo =>
+        OpenApiOptions.CreateDefaultSchemaReferenceId(typeInfo) is { } id && typeInfo.Type.DeclaringType is { } parent
+            ? parent.Name + id
+            : OpenApiOptions.CreateDefaultSchemaReferenceId(typeInfo);
+});
 // The OpenAPI document describes types with these options: enums go over the wire by name.
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 

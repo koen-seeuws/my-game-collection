@@ -126,8 +126,8 @@
 </MudGrid>
 
 @code {
-    private IReadOnlyList<InviteResponse> _invites = [];
-    private IReadOnlyList<UserResponse> _users = [];
+    private IReadOnlyList<GetInvitesResponse> _invites = [];
+    private IReadOnlyList<GetUsersResponse> _users = [];
     private string? _note;
     private int _validDays = 7;
     private string? _createdLink;
@@ -190,7 +190,7 @@
         }
     }
 
-    private async Task RevokeAsync(InviteResponse invite)
+    private async Task RevokeAsync(GetInvitesResponse invite)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync("Revoke invite",
             $"Revoke the invite{(invite.Note is null ? "" : $" for '{invite.Note}'")}? Its link will stop working.",

@@ -1,7 +1,7 @@
 namespace MyGameCollection.Presentation.Contracts.Consoles;
 
 /// <summary>A console in the collection or on the wishlist.</summary>
-public record ConsoleResponse
+public record GetMyConsolesResponse
 {
     public required Guid Key { get; init; }
     public required string Name { get; init; }

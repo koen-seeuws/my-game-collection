@@ -1,7 +1,7 @@
 namespace MyGameCollection.Presentation.Contracts.Catalog;
 
 /// <summary>An edition (GOTY, Deluxe...) of a catalog game.</summary>
-public record CatalogGameEditionResponse
+public record GetCatalogGameEditionsResponse
 {
     public required long Id { get; init; }
     public required string Edition { get; init; }

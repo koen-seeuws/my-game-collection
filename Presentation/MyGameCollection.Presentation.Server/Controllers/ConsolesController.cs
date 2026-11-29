@@ -4,7 +4,6 @@ using MyGameCollection.Application.Abstractions.Commands.DeleteConsole;
 using MyGameCollection.Application.Abstractions.Queries.FindConsoleByBarcode;
 using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
 using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Presentation.Contracts.Catalog;
 using MyGameCollection.Presentation.Contracts.Consoles;
 using MyGameCollection.Presentation.Contracts;
 using MyGameCollection.Presentation.Server.Api.Mapping;
@@ -25,7 +24,7 @@ public sealed class ConsolesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IReadOnlyList<ConsoleResponse>> GetMyConsoles(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<GetMyConsolesResponse>> GetMyConsoles(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetMyConsolesQuery(), cancellationToken)).Select(console => console.ToResponse()).ToList();
 
     [HttpPost]
@@ -58,6 +57,6 @@ public sealed class ConsolesController : ControllerBase
 
     /// <summary>The catalog console a game's barcode belongs to; 204 No Content when the barcode is unknown.</summary>
     [HttpGet("barcodes/{barcode}")]
-    public async Task<CatalogConsoleResponse?> FindConsoleByBarcode(string barcode, CancellationToken cancellationToken) =>
+    public async Task<FindConsoleByBarcodeResponse?> FindConsoleByBarcode(string barcode, CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new FindConsoleByBarcodeQuery { Barcode = barcode }, cancellationToken))?.ToResponse();
 }

@@ -10,7 +10,7 @@
         }
         else
         {
-            <CatalogLookup TItem="CatalogConsoleResponse" Label="Find the console on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
+            <CatalogLookup TItem="CatalogConsole" Label="Find the console on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
                            ItemName="c => c.Name" InitialSearch="@Model.Name" AutoFocus="string.IsNullOrEmpty(Model.Name)" OnSelected="ApplyCatalogConsole">
                 <ItemTemplate Context="console">
                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
@@ -174,18 +174,18 @@
 
     private static string CurrencySymbol => CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
 
-    private Task<IReadOnlyList<CatalogConsoleResponse>> SearchCatalogAsync(string search, CancellationToken ct) =>
-        CatalogApi.SearchConsolesAsync(search, ct);
+    private async Task<IReadOnlyList<CatalogConsole>> SearchCatalogAsync(string search, CancellationToken ct) =>
+        (await CatalogApi.SearchConsolesAsync(search, ct)).Select(console => console.ToModel()).ToList();
 
-    private Task<CatalogConsoleResponse?> FindByBarcodeAsync(string barcode, CancellationToken ct) =>
-        ConsolesApi.FindConsoleByBarcodeAsync(barcode, ct);
+    private async Task<CatalogConsole?> FindByBarcodeAsync(string barcode, CancellationToken ct) =>
+        (await ConsolesApi.FindConsoleByBarcodeAsync(barcode, ct))?.ToModel();
 
     /// <summary>The console last picked from IGDB, whose models are offered in the model picker.</summary>
-    private CatalogConsoleResponse? _catalogConsole;
+    private CatalogConsole? _catalogConsole;
 
-    private CatalogConsoleVersionResponse? _catalogVersion;
+    private CatalogConsoleVersion? _catalogVersion;
 
-    private void ApplyCatalogConsole(CatalogConsoleResponse console)
+    private void ApplyCatalogConsole(CatalogConsole console)
     {
         _catalogConsole = console;
         _catalogVersion = null;
@@ -201,7 +201,7 @@
             ApplyCatalogVersion(only);
     }
 
-    private void ApplyCatalogVersion(CatalogConsoleVersionResponse version)
+    private void ApplyCatalogVersion(CatalogConsoleVersion version)
     {
         // Text the previously picked model filled in is replaced; text the user typed is kept.
         var previousFill = _catalogVersion is { } previous ? ModelName(previous.Name) : null;

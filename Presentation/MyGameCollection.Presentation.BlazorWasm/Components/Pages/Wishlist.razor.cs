@@ -17,9 +17,9 @@ public partial class Wishlist : IDisposable
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
-    private IReadOnlyList<GameResponse> _games = [];
-    private IReadOnlyList<ConsoleResponse> _consoles = [];
-    private IReadOnlyList<AccessoryResponse> _accessories = [];
+    private IReadOnlyList<GetMyGamesResponse> _games = [];
+    private IReadOnlyList<GetMyConsolesResponse> _consoles = [];
+    private IReadOnlyList<GetMyAccessoriesResponse> _accessories = [];
     private bool _loading;
 
     protected override async Task OnInitializedAsync()
@@ -75,7 +75,7 @@ public partial class Wishlist : IDisposable
         await ExecuteAsync(() => GamesApi.AddGameAsync(model.ToAddRequest()), $"'{model.Title}' added.");
     }
 
-    private async Task OpenGameAsync(GameResponse game)
+    private async Task OpenGameAsync(GetMyGamesResponse game)
     {
         if (await ShowFormDialogAsync<GameDialog, GameFormModel>(game.Title, GameFormModel.From(game), readOnly: true, game) is not { } model)
             return;
@@ -83,13 +83,13 @@ public partial class Wishlist : IDisposable
         await ExecuteAsync(() => GamesApi.UpdateGameAsync(game.Key, model.ToUpdateRequest()), $"'{model.Title}' updated.");
     }
 
-    private async Task DeleteGameAsync(GameResponse game)
+    private async Task DeleteGameAsync(GetMyGamesResponse game)
     {
         if (await ConfirmDeleteAsync(game.Title))
             await ExecuteAsync(() => GamesApi.DeleteGameAsync(game.Key), $"'{game.Title}' deleted.");
     }
 
-    private async Task AcquireGameAsync(GameResponse game)
+    private async Task AcquireGameAsync(GetMyGamesResponse game)
     {
         if (await ShowAcquireDialogAsync(game.Title, askOrigin: game.Format == GameFormat.Physical) is not { } model)
             return;
@@ -104,7 +104,7 @@ public partial class Wishlist : IDisposable
 
     // ---- Add-ons ----
 
-    private async Task OpenAddOnAsync(GameResponse game, AddOnResponse addOn)
+    private async Task OpenAddOnAsync(GetMyGamesResponse game, GetMyGamesResponse.AddOnResponse addOn)
     {
         var parameters = new DialogParameters<AddOnDialog>
         {
@@ -119,13 +119,13 @@ public partial class Wishlist : IDisposable
             await ExecuteAsync(() => AddOnsApi.UpdateAddOnAsync(addOn.Key, model.ToUpdateRequest()), $"'{model.Title}' updated.");
     }
 
-    private async Task DeleteAddOnAsync(AddOnResponse addOn)
+    private async Task DeleteAddOnAsync(GetMyGamesResponse.AddOnResponse addOn)
     {
         if (await ConfirmDeleteAsync(addOn.Title))
             await ExecuteAsync(() => AddOnsApi.DeleteAddOnAsync(addOn.Key), $"'{addOn.Title}' deleted.");
     }
 
-    private async Task AcquireAddOnAsync(AddOnResponse addOn)
+    private async Task AcquireAddOnAsync(GetMyGamesResponse.AddOnResponse addOn)
     {
         if (await ShowAcquireDialogAsync(addOn.Title, askOrigin: addOn.Format == GameFormat.Physical) is not { } model)
             return;
@@ -150,7 +150,7 @@ public partial class Wishlist : IDisposable
         await ExecuteAsync(() => ConsolesApi.AddConsoleAsync(model.ToAddRequest()), $"'{model.Name}' added.");
     }
 
-    private async Task OpenConsoleAsync(ConsoleResponse console)
+    private async Task OpenConsoleAsync(GetMyConsolesResponse console)
     {
         if (await ShowFormDialogAsync<ConsoleDialog, ConsoleFormModel>(console.Name, ConsoleFormModel.From(console), readOnly: true) is not { } model)
             return;
@@ -158,13 +158,13 @@ public partial class Wishlist : IDisposable
         await ExecuteAsync(() => ConsolesApi.UpdateConsoleAsync(console.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
     }
 
-    private async Task DeleteConsoleAsync(ConsoleResponse console)
+    private async Task DeleteConsoleAsync(GetMyConsolesResponse console)
     {
         if (await ConfirmDeleteAsync(console.Name))
             await ExecuteAsync(() => ConsolesApi.DeleteConsoleAsync(console.Key), $"'{console.Name}' deleted.");
     }
 
-    private async Task AcquireConsoleAsync(ConsoleResponse console)
+    private async Task AcquireConsoleAsync(GetMyConsolesResponse console)
     {
         if (await ShowAcquireDialogAsync(console.Name) is not { } model)
             return;
@@ -189,7 +189,7 @@ public partial class Wishlist : IDisposable
         await ExecuteAsync(() => AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), $"'{model.Name}' added.");
     }
 
-    private async Task OpenAccessoryAsync(AccessoryResponse accessory)
+    private async Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
         if (await ShowFormDialogAsync<AccessoryDialog, AccessoryFormModel>(accessory.Name, AccessoryFormModel.From(accessory),
                 readOnly: true) is not { } model)
@@ -198,13 +198,13 @@ public partial class Wishlist : IDisposable
         await ExecuteAsync(() => AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
     }
 
-    private async Task DeleteAccessoryAsync(AccessoryResponse accessory)
+    private async Task DeleteAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
         if (await ConfirmDeleteAsync(accessory.Name))
             await ExecuteAsync(() => AccessoriesApi.DeleteAccessoryAsync(accessory.Key), $"'{accessory.Name}' deleted.");
     }
 
-    private async Task AcquireAccessoryAsync(AccessoryResponse accessory)
+    private async Task AcquireAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
         if (await ShowAcquireDialogAsync(accessory.Name) is not { } model)
             return;
@@ -220,7 +220,7 @@ public partial class Wishlist : IDisposable
     // ---- Helpers ----
 
     private async Task<TModel?> ShowFormDialogAsync<TDialog, TModel>(string title, TModel model, bool readOnly = false,
-        GameResponse? game = null)
+        GetMyGamesResponse? game = null)
         where TDialog : ComponentBase where TModel : class
     {
         var parameters = new DialogParameters
@@ -290,18 +290,18 @@ public partial class Wishlist : IDisposable
         await LoadAsync();
     }
 
-    private IEnumerable<GameResponse> WishedGames =>
+    private IEnumerable<GetMyGamesResponse> WishedGames =>
         _games.Where(g => g.Status == CollectionStatus.Wishlist).OrderBy(g => g.Title);
 
     /// <summary>The wished-for add-ons, with the game each one is for (whether that game is owned or wished for too).</summary>
-    private IEnumerable<(GameResponse Game, AddOnResponse AddOn)> WishedAddOns =>
+    private IEnumerable<(GetMyGamesResponse Game, GetMyGamesResponse.AddOnResponse AddOn)> WishedAddOns =>
         _games.SelectMany(g => g.AddOns.Where(a => a.Status == CollectionStatus.Wishlist).Select(a => (g, a)))
             .OrderBy(x => x.g.Title).ThenBy(x => x.a.Title);
 
-    private IEnumerable<ConsoleResponse> WishedConsoles =>
+    private IEnumerable<GetMyConsolesResponse> WishedConsoles =>
         _consoles.Where(c => c.Status == CollectionStatus.Wishlist).OrderBy(c => c.Name);
 
-    private IEnumerable<AccessoryResponse> WishedAccessories =>
+    private IEnumerable<GetMyAccessoriesResponse> WishedAccessories =>
         _accessories.Where(a => a.Status == CollectionStatus.Wishlist)
             .OrderBy(a => a.Platform is null).ThenBy(a => a.Platform).ThenBy(a => a.Name);
 

@@ -35,7 +35,7 @@ public sealed class AddOnFormModel : ReleaseDateFormModel
     /// <summary>Only physical add-ons have a box and wear.</summary>
     public bool IsPhysical => Format == GameFormat.Physical;
 
-    public static AddOnFormModel From(AddOnResponse addOn) => new()
+    public static AddOnFormModel From(GetMyGamesResponse.AddOnResponse addOn) => new()
     {
         Title = addOn.Title,
         Type = addOn.Type,
