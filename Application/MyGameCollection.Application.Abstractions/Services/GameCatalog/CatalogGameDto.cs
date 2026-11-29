@@ -62,6 +62,9 @@ public record CatalogGameDto
 
 public record CatalogPlatformDto
 {
+    /// <summary>The platform's id in the catalog. Empty when unknown.</summary>
+    public long? Id { get; init; }
+
     public required string Name { get; init; }
     public string? Abbreviation { get; init; }
 

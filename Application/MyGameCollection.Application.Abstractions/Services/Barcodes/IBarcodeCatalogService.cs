@@ -9,4 +9,11 @@ public interface IBarcodeCatalogService
     /// </summary>
     /// <exception cref="CatalogUnavailableException">The barcode database is not configured or could not be reached.</exception>
     Task<BarcodeMatchDto?> FindAsync(Barcode barcode, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tells the database which catalog game and platform a barcode it has no match for belongs to, so the next lookup
+    /// of that barcode (by anyone) finds it.
+    /// </summary>
+    /// <exception cref="CatalogUnavailableException">The barcode database is not configured, could not be reached or refused the match.</exception>
+    Task SubmitAsync(NewBarcodeMatchDto match, CancellationToken cancellationToken = default);
 }

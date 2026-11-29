@@ -1,13 +1,16 @@
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.Options;
+using MyGameCollection.Application.Abstractions.Commands.SubmitGameBarcode;
 using MyGameCollection.Application.Abstractions.Queries.FindConsoleByBarcode;
 using MyGameCollection.Application.Abstractions.Queries.FindGameByBarcode;
 using MyGameCollection.Application.Abstractions.Services;
 using MyGameCollection.Application.Abstractions.Services.Barcodes;
 using MyGameCollection.Application.Abstractions.Services.GameCatalog;
+using MyGameCollection.Application.Business.CommandHandlers.SubmitGameBarcode;
 using MyGameCollection.Application.Business.QueryHandlers.FindConsoleByBarcode;
 using MyGameCollection.Application.Business.QueryHandlers.FindGameByBarcode;
+using MyGameCollection.Application.Validation.Validators.SubmitGameBarcode;
 using MyGameCollection.Infrastructure.ScanDex;
 
 namespace MyGameCollection.Tests.UnitTests;
@@ -145,6 +148,77 @@ public class BarcodeLookupTests
         (await new FindConsoleByBarcodeQueryHandler(new FakeBarcodes(Match with { CatalogPlatformId = null }), new FakeCatalog())
             .HandleAsync(new FindConsoleByBarcodeQuery { Barcode = "0045496590741" }, default)).Should().BeNull();
 
+    [Fact]
+    public async Task ScanDex_PostsANewMatchToCreate()
+    {
+        var handler = new StubHandler(HttpStatusCode.Created, "{}");
+
+        await ScanDex(handler).SubmitAsync(NewMatch(Barcode.Parse("0045496590741")));
+
+        handler.Request!.Method.Should().Be(HttpMethod.Post);
+        handler.Request.RequestUri.Should().Be("https://scandex.gamery.app/api/v2/create");
+        handler.Request.Headers.GetValues("Authorization").Should().Equal("secret-token");
+        handler.Body.Should().Be(
+            """{"igdb_id":26758,"platform_id":130,"platform":"Nintendo Switch","name":"Super Mario Odyssey","value":45496590741}""");
+    }
+
+    [Fact]
+    public async Task ScanDex_ReportsWhyItRefusedANewMatch() =>
+        await FluentActions.Awaiting(() => ScanDex(new StubHandler(HttpStatusCode.UnprocessableEntity,
+                    """{ "message": "The value field must be between 8 and 14 digits." }"""))
+                .SubmitAsync(NewMatch(Barcode.Parse("12345678"))))
+            .Should().ThrowAsync<CatalogUnavailableException>().WithMessage("*between 8 and 14 digits*");
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task ScanDex_ReportsSubmitFailuresAsUnavailable(HttpStatusCode status) =>
+        await FluentActions.Awaiting(() => ScanDex(new StubHandler(status, "not json")).SubmitAsync(NewMatch(Barcode.Parse("12345678"))))
+            .Should().ThrowAsync<CatalogUnavailableException>();
+
+    [Fact]
+    public async Task SubmitBarcode_SendsTheCatalogsNamesForTheGameAndPlatform()
+    {
+        var barcodes = new FakeBarcodes(null);
+
+        await new SubmitGameBarcodeCommandHandler(barcodes, new FakeCatalog()).HandleAsync(
+            new SubmitGameBarcodeCommand { Barcode = "0045-4965-90741", CatalogGameId = 26758, CatalogPlatformId = 130 }, default);
+
+        barcodes.Submitted.Should().BeEquivalentTo(NewMatch(Barcode.Parse("0045496590741")));
+    }
+
+    [Fact]
+    public async Task SubmitBarcode_RefusesAPlatformTheGameWasNotReleasedOn() =>
+        await FluentActions.Awaiting(() => new SubmitGameBarcodeCommandHandler(new FakeBarcodes(null), new FakeCatalog()).HandleAsync(
+                new SubmitGameBarcodeCommand { Barcode = "0045496590741", CatalogGameId = 26758, CatalogPlatformId = 48 }, default))
+            .Should().ThrowAsync<InvalidOperationException>();
+
+    [Fact]
+    public async Task SubmitBarcode_LeavesAnExistingMatchAlone()
+    {
+        var barcodes = new FakeBarcodes(Match);
+
+        await FluentActions.Awaiting(() => new SubmitGameBarcodeCommandHandler(barcodes, new FakeCatalog()).HandleAsync(
+                new SubmitGameBarcodeCommand { Barcode = "0045496590741", CatalogGameId = 26758, CatalogPlatformId = 130 }, default))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*already knows*");
+        barcodes.Submitted.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Mario", 26758, 130)]
+    [InlineData("0045496590741", 0, 130)]
+    [InlineData("0045496590741", 26758, 0)]
+    public void SubmitBarcode_NeedsABarcodeGameAndPlatform(string barcode, long gameId, long platformId) =>
+        new SubmitGameBarcodeCommandInputValidator()
+            .Validate(new SubmitGameBarcodeCommand { Barcode = barcode, CatalogGameId = gameId, CatalogPlatformId = platformId })
+            .IsValid.Should().BeFalse();
+
+    private static NewBarcodeMatchDto NewMatch(Barcode barcode) => new()
+    {
+        Barcode = barcode, CatalogGameId = 26758, GameName = "Super Mario Odyssey", CatalogPlatformId = 130, PlatformName = "Nintendo Switch"
+    };
+
     private static readonly BarcodeMatchDto Match = new()
     {
         CatalogGameId = 26758, GameName = "Super Mario Odyssey", CatalogPlatformId = 130, PlatformName = "Nintendo Switch"
@@ -156,21 +230,31 @@ public class BarcodeLookupTests
     private sealed class StubHandler(HttpStatusCode status, string json) : HttpMessageHandler
     {
         public HttpRequestMessage? Request { get; private set; }
+        public string? Body { get; private set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Request = request;
-            return Task.FromResult(new HttpResponseMessage(status)
+            Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(status)
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
-            });
+            };
         }
     }
 
     private sealed class FakeBarcodes(BarcodeMatchDto? match) : IBarcodeCatalogService
     {
+        public NewBarcodeMatchDto? Submitted { get; private set; }
+
         public Task<BarcodeMatchDto?> FindAsync(Barcode barcode, CancellationToken cancellationToken = default) =>
             Task.FromResult(match);
+
+        public Task SubmitAsync(NewBarcodeMatchDto newMatch, CancellationToken cancellationToken = default)
+        {
+            Submitted = newMatch;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeCatalog : IGameCatalogService
@@ -181,7 +265,10 @@ public class BarcodeLookupTests
         public Task<CatalogGameDto?> GetGameAsync(long gameId, CancellationToken cancellationToken = default)
         {
             RequestedGameId = gameId;
-            return Task.FromResult<CatalogGameDto?>(new CatalogGameDto { Id = gameId, Name = "Super Mario Odyssey" });
+            return Task.FromResult<CatalogGameDto?>(new CatalogGameDto
+            {
+                Id = gameId, Name = "Super Mario Odyssey", Platforms = [new CatalogPlatformDto { Id = 130, Name = "Nintendo Switch" }]
+            });
         }
 
         public Task<CatalogConsoleDto?> GetConsoleAsync(long consoleId, CancellationToken cancellationToken = default)

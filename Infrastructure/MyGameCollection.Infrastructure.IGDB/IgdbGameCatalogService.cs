@@ -55,6 +55,7 @@ internal sealed class IgdbGameCatalogService(IgdbClient igdb, IOptions<IgdbOptio
                 var players = IgdbPlayerModes.ForPlatform(game, p.Id);
                 return new CatalogPlatformDto
                 {
+                    Id = p.Id,
                     Name = p.Name!,
                     Abbreviation = p.Abbreviation,
                     Players = players.Players,

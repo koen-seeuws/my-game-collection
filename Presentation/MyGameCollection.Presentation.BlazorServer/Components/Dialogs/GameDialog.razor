@@ -2,6 +2,7 @@
 @using MyGameCollection.Application.Abstractions.Services.GameCatalog
 @using MyGameCollection.Application.Abstractions.Services
 @using MyGameCollection.Application.Abstractions.Queries.FindGameByBarcode
+@using MyGameCollection.Application.Abstractions.Commands.SubmitGameBarcode
 @inject IGameCatalogService GameCatalog
 @inject IUseCaseDispatcher Dispatcher
 @implements IDisposable
@@ -15,7 +16,8 @@
         else
         {
             <CatalogLookup TItem="CatalogGameDto" Label="Find the game on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
-                           ItemName="g => g.Name" InitialSearch="@Model.Title" AutoFocus="string.IsNullOrEmpty(Model.Title)" OnSelected="ApplyCatalogGame">
+                           ItemName="g => g.Name" InitialSearch="@Model.Title" AutoFocus="string.IsNullOrEmpty(Model.Title)" OnSelected="ApplyCatalogGame"
+                           OnBarcodeUnmatched="RememberUnmatchedBarcode">
                 <ItemTemplate Context="game">
                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                         @if (game.CoverUrl is not null)
@@ -37,6 +39,39 @@
                     </MudStack>
                 </ItemTemplate>
             </CatalogLookup>
+            @if (_unmatchedBarcode is { } unmatched)
+            {
+                var platform = SubmittablePlatform();
+                <MudAlert Severity="Severity.Normal" Variant="Variant.Outlined" Dense="true" Class="mb-4"
+                          Icon="@Icons.Material.Filled.QrCode">
+                    @if (_submitResult is { } result)
+                    {
+                        <MudText Typo="Typo.body2" Color="@(result.Added ? Color.Success : Color.Warning)">@result.Text</MudText>
+                    }
+                    else if (_catalogGame is not { } game || platform is null)
+                    {
+                        <MudText Typo="Typo.body2">
+                            Barcode @unmatched is not on ScanDex yet. Pick the game from IGDB and its platform to add it.
+                        </MudText>
+                    }
+                    else
+                    {
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2">
+                            <MudText Typo="Typo.body2" Class="flex-grow-1">
+                                Add barcode @unmatched to ScanDex as @game.Name on @platform.Name? Everyone who scans it will find this game.
+                            </MudText>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Disabled="_submitting"
+                                       StartIcon="@Icons.Material.Filled.CloudUpload" OnClick="SubmitBarcodeAsync">
+                                Add to ScanDex
+                            </MudButton>
+                            @if (_submitting)
+                            {
+                                <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" />
+                            }
+                        </MudStack>
+                    }
+                </MudAlert>
+            }
             @if (Model.CatalogId is not null)
             {
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">
@@ -353,6 +388,8 @@
 
     private async Task<CatalogGameDto?> FindByBarcodeAsync(string barcode, CancellationToken ct)
     {
+        _unmatchedBarcode = null;
+        _submitResult = null;
         var found = await Dispatcher.QueryAsync(new FindGameByBarcodeQuery { Barcode = barcode }, ct);
         _barcodePlatform = found?.PlatformName;
         return found?.Game;
@@ -595,6 +632,48 @@
         var name = _barcodePlatform;
         _barcodePlatform = null;
         return name is null ? null : KnownPlatforms.Match(Platforms, name);
+    }
+
+    /// <summary>The last scanned barcode ScanDex had no match for, offered to be added once a game is picked.</summary>
+    private string? _unmatchedBarcode;
+
+    private bool _submitting;
+
+    /// <summary>How adding the barcode to ScanDex went.</summary>
+    private (bool Added, string Text)? _submitResult;
+
+    private void RememberUnmatchedBarcode(string barcode)
+    {
+        _unmatchedBarcode = barcode;
+        _submitResult = null;
+    }
+
+    /// <summary>The IGDB platform of the picked game the chosen platform stands for; empty when it was not released on it.</summary>
+    private CatalogPlatformDto? SubmittablePlatform() =>
+        _catalogPlatformDetails.GetValueOrDefault(Model.Platform ?? string.Empty) is { Id: not null } platform ? platform : null;
+
+    private async Task SubmitBarcodeAsync()
+    {
+        if (_unmatchedBarcode is not { } barcode || _catalogGame is not { } game || SubmittablePlatform() is not { Id: { } platformId } platform)
+            return;
+
+        _submitting = true;
+        try
+        {
+            await Dispatcher.SendAsync(new SubmitGameBarcodeCommand
+            {
+                Barcode = barcode, CatalogGameId = game.Id, CatalogPlatformId = platformId
+            });
+            _submitResult = (true, $"Thanks! Barcode {barcode} is now on ScanDex as {game.Name} on {platform.Name}.");
+        }
+        catch (Exception ex) when (ex is CatalogUnavailableException or InvalidOperationException or ArgumentException)
+        {
+            _submitResult = (false, ex.Message);
+        }
+        finally
+        {
+            _submitting = false;
+        }
     }
 
     private Task<IEnumerable<string>> SearchPlatformsAsync(string? search, CancellationToken _) =>

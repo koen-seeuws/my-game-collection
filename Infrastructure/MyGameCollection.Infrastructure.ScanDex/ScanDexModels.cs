@@ -19,3 +19,14 @@ internal sealed record ScanDexIgdbMetadata(
 internal sealed record ScanDexPlatform(
     [property: JsonPropertyName("id")] long? Id,
     [property: JsonPropertyName("name")] string? Name);
+
+/// <summary>A barcode's match, as ScanDex's /create takes it.</summary>
+internal sealed record ScanDexCreate(
+    [property: JsonPropertyName("igdb_id")] long IgdbId,
+    [property: JsonPropertyName("platform_id")] long PlatformId,
+    [property: JsonPropertyName("platform")] string Platform,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("value")] long Value);
+
+/// <summary>Why ScanDex refused a request.</summary>
+internal sealed record ScanDexError([property: JsonPropertyName("message")] string? Message);

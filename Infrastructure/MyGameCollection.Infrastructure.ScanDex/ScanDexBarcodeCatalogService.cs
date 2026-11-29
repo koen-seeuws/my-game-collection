@@ -6,40 +6,64 @@ using MyGameCollection.Application.Abstractions.Services.Barcodes;
 
 namespace MyGameCollection.Infrastructure.ScanDex;
 
-/// <summary>Looks up which IGDB game a barcode belongs to on ScanDex.</summary>
+/// <summary>Looks up which IGDB game a barcode belongs to on ScanDex, and adds the matches it doesn't know yet.</summary>
 internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptions<ScanDexOptions> options)
     : IBarcodeCatalogService
 {
     public async Task<BarcodeMatchDto?> FindAsync(Barcode barcode, CancellationToken cancellationToken = default)
     {
-        var settings = options.Value;
-        if (!settings.IsConfigured)
-            throw new CatalogUnavailableException(
-                "Barcode lookup is not set up yet. Configure ScanDex:AccessToken to look up barcodes.");
+        var settings = EnsureConfigured("look up barcodes");
 
         using var request = new HttpRequestMessage(HttpMethod.Get,
             new Uri(settings.ApiBaseUrl, $"lookup?value={Uri.EscapeDataString(barcode.Value)}"));
-        request.Headers.TryAddWithoutValidation("Authorization", settings.AccessToken);
 
-        try
+        return await SendAsync(request, "look up the barcode", async response =>
         {
-            using var response = await httpClient.SendAsync(request, cancellationToken);
-
             // ScanDex answers 404 for a barcode it has never seen.
             if (response.StatusCode == HttpStatusCode.NotFound)
                 return null;
 
-            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                throw new CatalogUnavailableException("ScanDex refused the access token. Check ScanDex:AccessToken.");
-
-            if (response.StatusCode == HttpStatusCode.TooManyRequests)
-                throw new CatalogUnavailableException("ScanDex is receiving too many requests right now. Try again in a moment.");
-
-            if (!response.IsSuccessStatusCode)
-                throw new CatalogUnavailableException($"ScanDex could not look up the barcode (HTTP {(int)response.StatusCode}).");
-
+            await EnsureSuccessAsync(response, "look up the barcode", cancellationToken);
             var lookup = await response.Content.ReadFromJsonAsync<ScanDexLookup>(cancellationToken);
             return lookup is null ? null : ToMatch(lookup);
+        }, cancellationToken);
+    }
+
+    public async Task SubmitAsync(NewBarcodeMatchDto match, CancellationToken cancellationToken = default)
+    {
+        var settings = EnsureConfigured("add barcodes");
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(settings.ApiBaseUrl, "create"))
+        {
+            Content = JsonContent.Create(ToCreate(match))
+        };
+
+        await SendAsync<object?>(request, "add the barcode", async response =>
+        {
+            await EnsureSuccessAsync(response, "add the barcode", cancellationToken);
+            return null;
+        }, cancellationToken);
+    }
+
+    private ScanDexOptions EnsureConfigured(string action)
+    {
+        var settings = options.Value;
+        if (!settings.IsConfigured)
+            throw new CatalogUnavailableException(
+                $"Barcode lookup is not set up yet. Configure ScanDex:AccessToken to {action}.");
+        return settings;
+    }
+
+    /// <summary>Sends an authorized request to ScanDex, reporting it being unreachable or slow as unavailable.</summary>
+    private async Task<T> SendAsync<T>(HttpRequestMessage request, string action,
+        Func<HttpResponseMessage, Task<T>> read, CancellationToken cancellationToken)
+    {
+        request.Headers.TryAddWithoutValidation("Authorization", options.Value.AccessToken);
+
+        try
+        {
+            using var response = await httpClient.SendAsync(request, cancellationToken);
+            return await read(response);
         }
         catch (HttpRequestException ex)
         {
@@ -47,7 +71,38 @@ internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptio
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new CatalogUnavailableException("ScanDex took too long to answer. Try again later.", ex);
+            throw new CatalogUnavailableException($"ScanDex took too long to {action}. Try again later.", ex);
+        }
+    }
+
+    private static async Task EnsureSuccessAsync(HttpResponseMessage response, string action, CancellationToken cancellationToken)
+    {
+        if (response.IsSuccessStatusCode)
+            return;
+
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            throw new CatalogUnavailableException("ScanDex refused the access token. Check ScanDex:AccessToken.");
+
+        if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            throw new CatalogUnavailableException("ScanDex is receiving too many requests right now. Try again in a moment.");
+
+        // ScanDex explains a refusal (e.g. a malformed barcode) in a "message".
+        var reason = await ReadMessageAsync(response, cancellationToken);
+        throw new CatalogUnavailableException(reason is null
+            ? $"ScanDex could not {action} (HTTP {(int)response.StatusCode})."
+            : $"ScanDex could not {action}: {reason}");
+    }
+
+    private static async Task<string?> ReadMessageAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var error = await response.Content.ReadFromJsonAsync<ScanDexError>(cancellationToken);
+            return string.IsNullOrWhiteSpace(error?.Message) ? null : error.Message.Trim();
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or NotSupportedException or InvalidOperationException)
+        {
+            return null;
         }
     }
 
@@ -65,4 +120,12 @@ internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptio
             PlatformName = string.IsNullOrWhiteSpace(metadata.Platform?.Name) ? null : metadata.Platform.Name.Trim()
         };
     }
+
+    internal static ScanDexCreate ToCreate(NewBarcodeMatchDto match) => new(
+        IgdbId: match.CatalogGameId,
+        PlatformId: match.CatalogPlatformId,
+        Platform: match.PlatformName,
+        Name: match.GameName,
+        // ScanDex takes the barcode as a number; a UPC and its EAN with a leading zero are the same barcode to it.
+        Value: long.Parse(match.Barcode.Value, System.Globalization.CultureInfo.InvariantCulture));
 }
