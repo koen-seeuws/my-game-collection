@@ -54,6 +54,15 @@ builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
 builder.Services.AddProblemDetails();
 
+// Describes the API at /openapi/v1.json, browsable with Swagger UI at /swagger (development only).
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Title = "My Game Collection API";
+    return Task.CompletedTask;
+}));
+// The OpenAPI document describes types with these options: enums go over the wire by name.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 // Sign-in and registration are rendered on the server; the rest of the app runs in the browser (WebAssembly).
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddRazorComponents()
@@ -70,6 +79,14 @@ if (app.Environment.IsDevelopment())
     await app.Services.EnsureAccountTablesCreatedAsync();
 
     app.UseWebAssemblyDebugging();
+
+    // The API's endpoints, to read and try out; calls use the login cookie of this browser.
+    app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "My Game Collection API");
+        options.DocumentTitle = "My Game Collection API";
+    });
 }
 else
 {
