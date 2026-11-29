@@ -15,7 +15,8 @@
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.ScanDex/MyGameCollection.Infrastructure.ScanDex.csproj" />
   </Folder>
   <Folder Name="/4. Presentation/">
-    <Project Path="Presentation/MyGameCollection.Presentation.BlazorServer/MyGameCollection.Presentation.BlazorServer.csproj" />
+    <Project Path="Presentation/MyGameCollection.Presentation.BlazorWasm/MyGameCollection.Presentation.BlazorWasm.csproj" />
+    <Project Path="Presentation/MyGameCollection.Presentation.Server/MyGameCollection.Presentation.Server.csproj" />
   </Folder>
   <Folder Name="/5. Tests/">
     <Project Path="Tests/MyGameCollection.Tests.UnitTests/MyGameCollection.Tests.UnitTests.csproj" />

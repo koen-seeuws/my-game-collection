@@ -1,7 +1,7 @@
 using System.Globalization;
 using MyGameCollection.Infrastructure.IGDB;
 using MyGameCollection.Infrastructure.IGDB.QueryHandlers.GetGameCatalogDetails;
-using MyGameCollection.Presentation.BlazorServer.Models;
+using MyGameCollection.Presentation.BlazorWasm.Models;
 
 namespace MyGameCollection.Tests.UnitTests;
 

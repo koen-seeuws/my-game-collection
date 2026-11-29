@@ -3,7 +3,7 @@ using MyGameCollection.Application.Validation.Validators.AddGame;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Infrastructure.IGDB;
-using MyGameCollection.Presentation.BlazorServer.Models;
+using MyGameCollection.Presentation.BlazorWasm.Models;
 using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;

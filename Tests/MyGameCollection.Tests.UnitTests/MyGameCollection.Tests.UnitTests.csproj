@@ -21,11 +21,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Application\MyGameCollection.Application.Business\MyGameCollection.Application.Business.csproj" />
     <ProjectReference Include="..\..\Core\MyGameCollection.Core.Domain\MyGameCollection.Core.Domain.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.EFC\MyGameCollection.Infrastructure.EFC.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.Identity\MyGameCollection.Infrastructure.Identity.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.IGDB\MyGameCollection.Infrastructure.IGDB.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.ScanDex\MyGameCollection.Infrastructure.ScanDex.csproj" />
-    <ProjectReference Include="..\..\Presentation\MyGameCollection.Presentation.BlazorServer\MyGameCollection.Presentation.BlazorServer.csproj" />
+    <ProjectReference Include="..\..\Presentation\MyGameCollection.Presentation.BlazorWasm\MyGameCollection.Presentation.BlazorWasm.csproj" />
   </ItemGroup>
 
 </Project>

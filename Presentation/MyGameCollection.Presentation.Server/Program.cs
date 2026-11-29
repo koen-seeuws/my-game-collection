@@ -1,0 +1,134 @@
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using MyGameCollection.Application.Abstractions;
+using MyGameCollection.Application.Abstractions.Commands.CreateFirstAdminInvite;
+using MyGameCollection.Application.Business;
+using MyGameCollection.Infrastructure.EFC;
+using MyGameCollection.Infrastructure.Identity;
+using MyGameCollection.Infrastructure.IGDB;
+using MyGameCollection.Infrastructure.ScanDex;
+using MyGameCollection.Presentation.Server.Api;
+using MyGameCollection.Presentation.Server.Components;
+using MyGameCollection.Presentation.Server.Security;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddGameCollectionApplicationServices();
+
+var connectionString = builder.Configuration.GetConnectionString("Database");
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddSqlLitePersistenceServices(builder.Configuration);
+    builder.Services.AddAccountServices(options => options.UseSqlite(connectionString));
+}
+else
+{
+    builder.Services.AddPostgresPersistenceServices(builder.Configuration);
+    builder.Services.AddAccountServices(options => options.UseNpgsql(connectionString));
+}
+
+// Prefilling the add game / console forms from an IGDB search.
+builder.Services.AddIgdbServices(builder.Configuration);
+builder.Services.AddScanDexServices(builder.Configuration);
+
+// Who is signed in: taken from the login cookie of each request.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUserContext, HttpUserContext>();
+
+// The API answers 401/403 instead of redirecting to the sign-in page, so the browser app can handle it.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Events.OnRedirectToLogin = context => ReplyOrRedirect(context, StatusCodes.Status401Unauthorized);
+    options.Events.OnRedirectToAccessDenied = context => ReplyOrRedirect(context, StatusCodes.Status403Forbidden);
+});
+
+// Re-check the signed-in account every few minutes, so a removed account, or one whose password changed, loses
+// access without waiting for the login cookie to expire.
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(10));
+
+builder.Services.AddControllers(options => options.Filters.Add<ApiExceptionFilter>())
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
+    // Empty texts are checked by the command validators, with friendlier messages.
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+builder.Services.AddProblemDetails();
+
+// Sign-in and registration are rendered on the server; the rest of the app runs in the browser (WebAssembly).
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddRazorComponents()
+    .AddInteractiveWebAssemblyComponents();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    // No migrations exist yet: create the schema on startup for local development.
+    using var scope = app.Services.CreateScope();
+    // The game tables first: EnsureCreated does nothing once the database has any table.
+    scope.ServiceProvider.GetRequiredService<GameCollectionDbContext>().Database.EnsureCreated();
+    await app.Services.EnsureAccountTablesCreatedAsync();
+
+    app.UseWebAssemblyDebugging();
+}
+else
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseHsts();
+}
+
+// Prices and dates are shown in this culture (euro, day/month/year by default).
+var culture = app.Configuration["Culture"] ?? "en-BE";
+app.UseRequestLocalization(options => options
+    .SetDefaultCulture(culture)
+    .AddSupportedCultures(culture)
+    .AddSupportedUICultures(culture));
+
+// Pages get the not-found page; the API keeps its own (empty or problem details) replies.
+app.UseWhen(context => !IsApiRequest(context.Request),
+    branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
+app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+app.MapStaticAssets();
+app.MapControllers();
+app.MapRazorComponents<App>()
+    .AddInteractiveWebAssemblyRenderMode()
+    .AddAdditionalAssemblies(typeof(MyGameCollection.Presentation.BlazorWasm._Imports).Assembly);
+
+await LogFirstAdminInviteAsync(app);
+
+app.Run();
+
+static bool IsApiRequest(HttpRequest request) => request.Path.StartsWithSegments("/api");
+
+static Task ReplyOrRedirect(Microsoft.AspNetCore.Authentication.RedirectContext<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions> context, int statusCode)
+{
+    if (IsApiRequest(context.Request))
+        context.Response.StatusCode = statusCode;
+    else
+        context.Response.Redirect(context.RedirectUri);
+    return Task.CompletedTask;
+}
+
+// Until somebody is an administrator, log a one-time link to create the administrator account.
+static async Task LogFirstAdminInviteAsync(WebApplication app)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var token = await scope.ServiceProvider.GetRequiredService<IUseCaseDispatcher>()
+        .SendAsync(new CreateFirstAdminInviteCommand { ValidFor = TimeSpan.FromDays(1) });
+    if (token is null)
+        return;
+
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        var baseUrl = app.Urls.FirstOrDefault()?.TrimEnd('/') ?? string.Empty;
+        app.Logger.LogWarning(
+            "There is no administrator yet. Create the administrator account within 24 hours at: {InviteUrl}",
+            $"{baseUrl}/account/register/{token}");
+    });
+}

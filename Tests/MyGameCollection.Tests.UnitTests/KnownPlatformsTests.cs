@@ -1,4 +1,4 @@
-using MyGameCollection.Presentation.BlazorServer.Models;
+using MyGameCollection.Presentation.BlazorWasm.Models;
 
 namespace MyGameCollection.Tests.UnitTests;
 
