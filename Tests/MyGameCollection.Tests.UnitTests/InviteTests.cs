@@ -39,7 +39,8 @@ public sealed class InviteTests : IAsyncLifetime
         services.AddAccountServices(options => options.UseSqlite(_connection));
         _services = services.BuildServiceProvider();
 
-        await _services.EnsureAccountTablesCreatedAsync();
+        await using var scope = _services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.EnsureCreatedAsync();
     }
 
     public async Task DisposeAsync()
