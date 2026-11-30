@@ -1,15 +1,25 @@
 # My Game Collection with its PostgreSQL database, for a Portainer stack (or `docker compose up -d`).
-# Set the variables below as the stack's environment variables in Portainer (or in a .env file next to this one).
+# The same file runs both environments as two stacks; set the variables below as each stack's environment variables
+# in Portainer (or in a .env file next to this one).
+#
+#                         production (default)              test
+#   STACK_NAME            my-game-collection                my-game-collection-test
+#   IMAGE_TAG             latest                            test
+#   DATA_DIR              /opt/stacks/my-game-collection    /opt/stacks/my-game-collection-test
+#   TUNNEL_ALIAS          my-game-collection                my-game-collection-test
 #
 #   POSTGRES_PASSWORD     required; letters and digits only (it goes into a connection string)
 #   PUBLIC_BASE_URL       the address people open, e.g. https://games.example.com (used in the first-admin link)
-#   APP_PORT              host port the app listens on (default 8080); point your reverse proxy here
-#   DATA_DIR              folder on the server for the app's data (default /opt/stacks/my-game-collection);
-#                         must be an absolute path: the database lives in its postgres subfolder
-#   IMAGE_TAG             image version (default latest = the newest version tag), e.g. 1.2.0
+#   STACK_NAME            the stack's name, which keeps the environments' containers and networks apart; use the
+#                         same name as the Portainer stack
+#   TUNNEL_NETWORK        the Docker network of your cloudflared tunnel (default cloudflared); it must already exist
+#   TUNNEL_ALIAS          the app's name on that network; the tunnel points at http://<TUNNEL_ALIAS>:8080
+#   DATA_DIR              folder on the server for the app's data; must be an absolute path: the database lives in
+#                         its postgres subfolder
+#   IMAGE_TAG             latest = the newest version tag, test = the newest merge to main, or a version like 1.2.0
 #   IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, SCANDEX_ACCESS_TOKEN   optional catalog lookups
 
-name: my-game-collection
+name: ${STACK_NAME:-my-game-collection}
 
 services:
   app:
@@ -18,11 +28,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "${APP_PORT:-8080}:8080"
+    # No ports on the server: the app is only reachable through the Cloudflare Tunnel.
+    networks:
+      default:
+      tunnel:
+        # Point the tunnel's public hostname at http://<TUNNEL_ALIAS>:8080; unique per environment.
+        aliases: ["${TUNNEL_ALIAS:-my-game-collection}"]
     environment:
       ConnectionStrings__Database: "Host=db;Database=mygamecollection;Username=mygamecollection;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
-      # Trust X-Forwarded-Proto/-For from the reverse proxy that terminates HTTPS, so redirects and cookies use https.
+      # Trust X-Forwarded-Proto/-For from cloudflared, which terminates HTTPS, so redirects and cookies use https.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       PublicBaseUrl: "${PUBLIC_BASE_URL:-}"
       Igdb__ClientId: "${IGDB_CLIENT_ID:-}"
@@ -44,3 +58,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+networks:
+  # The stack's own network: the database is only reachable from the app.
+  default:
+  # Created by your cloudflared stack; this stack only joins it.
+  tunnel:
+    external: true
+    name: ${TUNNEL_NETWORK:-cloudflared}

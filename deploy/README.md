@@ -1,19 +1,20 @@
 # Deploying with Docker and Portainer
 
-GitHub Actions builds the image and publishes it to the GitHub Container Registry when you tag a version. The
-home server pulls it from there, so GitHub never needs access to your network.
+GitHub Actions builds the image and publishes it to the GitHub Container Registry. The home server runs two
+environments from it, each its own Portainer stack with its own database, and pulls the images from there, so
+GitHub never needs access to your network.
 
 ```
 pull request  ──► CI (build + tests) and a test build of the image (not published)
-merge to main ──► CI (build + tests)
-tag v1.2.3    ──► ghcr.io/koen-seeuws/my-game-collection:1.2.3  (and :1.2 and :latest)
+merge to main ──► ghcr.io/koen-seeuws/my-game-collection:test    (and :sha-<commit>)  ──► test
+tag v1.2.3    ──► ghcr.io/koen-seeuws/my-game-collection:latest  (and :1.2.3, :1.2)   ──► production
 ```
 
 The image runs on amd64 and arm64 (e.g. a Raspberry Pi).
 
-## Releasing a version
+## Releasing to production
 
-Tag the commit on `main` you want to release and push the tag:
+Every merge to `main` updates the `:test` image. When test looks good, tag that commit and push the tag:
 
 ```bash
 git checkout main && git pull
@@ -21,45 +22,68 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workflow then publishes the image.
+Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workflow then publishes `:latest`.
 
 ## One-time setup
 
-1. **Make the image public**, so the server can pull it without credentials: after the first version tag is
+1. **Make the image public**, so the server can pull it without credentials: after the first image is
    published, open the package on GitHub (repository → *Packages* → *my-game-collection* → *Package settings*) and
    change its visibility to *Public*. Or keep it private and add `ghcr.io` as a registry in Portainer with a
    personal access token that has the `read:packages` scope.
-2. **Create the stack** in Portainer: *Stacks* → *Add stack*, either
-   - *Repository*: this repository, compose path `deploy/docker-compose.yml`; or
-   - *Web editor*: paste the contents of [`docker-compose.yml`](docker-compose.yml).
-3. **Set the environment variables** of the stack (see the top of `docker-compose.yml`). At least
-   `POSTGRES_PASSWORD` (letters and digits only) and `PUBLIC_BASE_URL`.
-4. **Deploy the stack.** On first start the app creates the database tables and, as long as there is no
-   administrator, logs a one-time link to create the administrator account. Find it in the logs of the
-   `app` container (Portainer → *Containers* → *my-game-collection-app-1* → *Logs*); it's valid for 24 hours and
-   a new one is logged on every restart until it's used.
+2. **Create two stacks** in Portainer from the same compose file: *Stacks* → *Add stack* → *Repository*, this
+   repository, reference `refs/heads/main`, compose path `deploy/docker-compose.yml`. Name them
+   `my-game-collection` (production) and `my-game-collection-test` (test); the name keeps their containers and
+   networks apart.
+3. **Set each stack's environment variables** (see the top of `docker-compose.yml`):
 
-## HTTPS
+   | Variable            | production                          | test                                     |
+   |---------------------|-------------------------------------|------------------------------------------|
+   | `STACK_NAME`        | `my-game-collection` (or leave out) | `my-game-collection-test`                |
+   | `IMAGE_TAG`         | `latest` (or leave it out)          | `test`                                   |
+   | `DATA_DIR`          | `/opt/stacks/my-game-collection`    | `/opt/stacks/my-game-collection-test`    |
+   | `TUNNEL_ALIAS`      | `my-game-collection` (or leave out) | `my-game-collection-test`                |
+   | `PUBLIC_BASE_URL`   | `https://games.example.com`         | `https://games-test.example.com`         |
+   | `POSTGRES_PASSWORD` | its own (letters and digits only)   | its own (letters and digits only)        |
 
-Put the app behind the reverse proxy you already use (Nginx Proxy Manager, Traefik, Caddy, a Cloudflare Tunnel…)
-and forward to `http://<server>:${APP_PORT}` (8080 by default). The app trusts the proxy's `X-Forwarded-Proto`
-header, so redirects and the sign-in cookie use https. Don't expose port 8080 to the internet directly.
+   Both stacks must have a different `STACK_NAME`, `DATA_DIR` and `TUNNEL_ALIAS`: they'd otherwise replace each
+   other's containers, share a database folder, or the tunnel couldn't tell them apart. Keep `STACK_NAME` the same
+   as the Portainer stack's name. The IGDB/ScanDex keys can be the same.
+4. **Deploy each stack.** On first start the app creates the database tables and, as long as there is no
+   administrator, logs a one-time link to create the administrator account. Find it in the logs of the stack's
+   `app` container (Portainer → *Containers* → *my-game-collection-app-1* or *my-game-collection-test-app-1* →
+   *Logs*); it's valid for 24 hours and a new one is logged on every restart until it's used.
+
+## HTTPS through the Cloudflare Tunnel
+
+The apps have no port open on the server: they join the Docker network of your cloudflared tunnel, `cloudflared`
+(set `TUNNEL_NETWORK` only if yours is named differently; check Portainer → *Networks*), each under its
+`TUNNEL_ALIAS`. The databases stay on their stack's own network, out of reach of the tunnel and other stacks.
+
+1. Deploy the cloudflared stack first: these stacks only join its network and won't deploy without it.
+2. In the Cloudflare dashboard, add a public hostname to the tunnel for each environment:
+   - `games.example.com` → `http://my-game-collection:8080`
+   - `games-test.example.com` → `http://my-game-collection-test:8080`
+3. Set each stack's `PUBLIC_BASE_URL` to its address.
+
+cloudflared terminates HTTPS and sends `X-Forwarded-Proto`, which the app trusts, so redirects and the sign-in
+cookie use https. Consider putting the test hostname behind Cloudflare Access, so only you can open it.
 
 ## Updating
 
-When a new version is published, in Portainer open the stack and choose *Update the stack* with *Re-pull image and
-redeploy* switched on (for a repository stack: *Pull and redeploy*). The app brings the database schema up to date
-on startup. `latest` is always the newest version tag. To pin a version instead, set `IMAGE_TAG` (e.g. `1.2.0`) and
+Once a new image is published, open the stack in Portainer and choose *Pull and redeploy* with *Re-pull image*
+switched on: the test stack after a merge, the production stack after a tag. The app brings the database schema
+up to date on startup. To pin production to a version instead of `latest`, set its `IMAGE_TAG` (e.g. `1.2.0`) and
 update the stack; to roll back, set it to the previous version.
 
 ## Data and backups
 
-All data lives in PostgreSQL, in a folder on the server: `/opt/stacks/my-game-collection/postgres` (set
-`DATA_DIR` to put it elsewhere; it has to be an absolute path, because Portainer resolves relative paths inside its
-own copy of the repository). Docker creates the folder on first start and PostgreSQL makes it its own (user 999),
-so you may need `sudo` to look inside. Redeploying, updating or even removing the stack leaves it alone.
+Each environment keeps its data in PostgreSQL, in a folder on the server: `<DATA_DIR>/postgres`, e.g.
+`/opt/stacks/my-game-collection/postgres` and `/opt/stacks/my-game-collection-test/postgres` (`DATA_DIR` has to be
+an absolute path, because Portainer resolves relative paths inside its own copy of the repository). Docker creates
+the folder on first start and PostgreSQL makes it its own (user 999), so you may need `sudo` to look inside.
+Redeploying, updating or even removing the stack leaves it alone.
 
-Back up with a dump, which is safe while the app runs:
+Back up with a dump, which is safe while the app runs (production; use `my-game-collection-test-db-1` for test):
 
 ```bash
 docker exec my-game-collection-db-1 pg_dump -U mygamecollection mygamecollection > my-game-collection.sql
