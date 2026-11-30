@@ -1,0 +1,29 @@
+using Microsoft.AspNetCore.Components;
+
+namespace MyGameCollection.Presentation.BlazorWasm.Services;
+
+/// <summary>Calls the server's <c>GamesController</c> (<c>api/games</c>).</summary>
+public sealed class GamesApiService(HttpClient http, NavigationManager navigation) : ApiServiceBase(http, navigation)
+{
+    public Task<IReadOnlyList<GetMyGamesResponse>> GetMyGamesAsync(CancellationToken cancellationToken = default) =>
+        GetAsync<IReadOnlyList<GetMyGamesResponse>>("api/games", cancellationToken);
+
+    public Task AddGameAsync(AddGameRequest request, CancellationToken cancellationToken = default) =>
+        PostAsync("api/games", request, cancellationToken);
+
+    public Task UpdateGameAsync(Guid key, UpdateGameRequest request, CancellationToken cancellationToken = default) =>
+        PutAsync($"api/games/{key}", request, cancellationToken);
+
+    public Task DeleteGameAsync(Guid key, CancellationToken cancellationToken = default) =>
+        DeleteAsync($"api/games/{key}", cancellationToken);
+
+    public Task AcquireGameAsync(Guid key, AcquireItemRequest request, CancellationToken cancellationToken = default) =>
+        PostAsync($"api/games/{key}/acquire", request, cancellationToken);
+
+    /// <summary>The catalog game printed on the box with this barcode; <c>null</c> when the barcode is unknown.</summary>
+    public Task<FindGameByBarcodeResponse?> FindGameByBarcodeAsync(string barcode, CancellationToken cancellationToken = default) =>
+        GetOrDefaultAsync<FindGameByBarcodeResponse>($"api/games/barcodes/{Escape(barcode)}", cancellationToken);
+
+    public Task SubmitGameBarcodeAsync(SubmitGameBarcodeRequest request, CancellationToken cancellationToken = default) =>
+        PostAsync("api/games/barcodes", request, cancellationToken);
+}

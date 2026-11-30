@@ -7,7 +7,7 @@ namespace MyGameCollection.Application.Business.CommandHandlers.CreateFirstAdmin
 
 /// <summary>Run by the server at startup, not by a user.</summary>
 [NonTransactional]
-public class CreateFirstAdminInviteCommandHandler : ICommandHandler<CreateFirstAdminInviteCommand, string?>
+public class CreateFirstAdminInviteCommandHandler : ICommandHandler<CreateFirstAdminInviteCommand, CreateFirstAdminInviteCommandReply?>
 {
     private readonly IAccountService _accounts;
 
@@ -16,7 +16,7 @@ public class CreateFirstAdminInviteCommandHandler : ICommandHandler<CreateFirstA
         _accounts = accounts;
     }
 
-    public async Task<string?> HandleAsync(CreateFirstAdminInviteCommand command, CancellationToken cancellationToken)
+    public async Task<CreateFirstAdminInviteCommandReply?> HandleAsync(CreateFirstAdminInviteCommand command, CancellationToken cancellationToken)
     {
         if (await _accounts.HasAdminAsync(cancellationToken))
             return null;
@@ -26,6 +26,6 @@ public class CreateFirstAdminInviteCommandHandler : ICommandHandler<CreateFirstA
 
         var invite = await _accounts.CreateInviteAsync("system", "First administrator", command.ValidFor,
             grantsAdmin: true, cancellationToken);
-        return invite.Token;
+        return new CreateFirstAdminInviteCommandReply { Token = invite.Token };
     }
 }

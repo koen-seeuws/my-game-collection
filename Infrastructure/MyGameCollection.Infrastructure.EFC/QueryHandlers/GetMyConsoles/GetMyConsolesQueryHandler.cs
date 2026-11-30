@@ -5,7 +5,7 @@ using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
 
 namespace MyGameCollection.Infrastructure.EFC.QueryHandlers.GetMyConsoles;
 
-public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IEnumerable<ConsoleDto>>
+public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IReadOnlyList<GetMyConsolesQueryReply>>
 {
     private readonly GameCollectionDbContext _dbContext;
     private readonly IUserContext _userContext;
@@ -16,14 +16,14 @@ public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IEnu
         _userContext = userContext;
     }
 
-    public async Task<IEnumerable<ConsoleDto>> HandleAsync(GetMyConsolesQuery query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GetMyConsolesQueryReply>> HandleAsync(GetMyConsolesQuery query, CancellationToken ct = default)
     {
         var owner = _userContext.UserId;
 
         return await _dbContext.Consoles
             .Where(console => console.GameCollection.Owner.ToUpper() == owner.ToUpper())
             .OrderBy(console => console.Manufacturer).ThenBy(console => console.Name)
-            .Select(console => new ConsoleDto
+            .Select(console => new GetMyConsolesQueryReply
             {
                 Key = console.Key,
                 Name = console.Name,

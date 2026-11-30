@@ -5,7 +5,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Infrastructure.EFC.QueryHandlers.GetMyCollectionSummary;
 
-public record GetMyCollectionSummaryQueryHandler : IQueryHandler<GetMyCollectionSummaryQuery, CollectionSummaryDto>
+public record GetMyCollectionSummaryQueryHandler : IQueryHandler<GetMyCollectionSummaryQuery, GetMyCollectionSummaryQueryReply>
 {
     private readonly GameCollectionDbContext _dbContext;
     private readonly IUserContext _userContext;
@@ -16,7 +16,7 @@ public record GetMyCollectionSummaryQueryHandler : IQueryHandler<GetMyCollection
         _userContext = userContext;
     }
 
-    public async Task<CollectionSummaryDto> HandleAsync(GetMyCollectionSummaryQuery query, CancellationToken ct = default)
+    public async Task<GetMyCollectionSummaryQueryReply> HandleAsync(GetMyCollectionSummaryQuery query, CancellationToken ct = default)
     {
         var owner = _userContext.UserId;
 
@@ -52,7 +52,7 @@ public record GetMyCollectionSummaryQueryHandler : IQueryHandler<GetMyCollection
             .Select(g => g.Platform)
             .Concat(ownedConsoleNames)
             .GroupBy(platform => platform, StringComparer.OrdinalIgnoreCase)
-            .Select(group => new PlatformSummaryDto
+            .Select(group => new GetMyCollectionSummaryQueryReply.PlatformReply
             {
                 Platform = group.First(),
                 OwnedGames = ownedGames.Count(g => string.Equals(g.Platform, group.Key, StringComparison.OrdinalIgnoreCase)),
@@ -64,7 +64,7 @@ public record GetMyCollectionSummaryQueryHandler : IQueryHandler<GetMyCollection
             .ThenBy(p => p.Platform, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        return new CollectionSummaryDto
+        return new GetMyCollectionSummaryQueryReply
         {
             OwnedGames = ownedGames.Count,
             WishlistGames = games.Count - ownedGames.Count,

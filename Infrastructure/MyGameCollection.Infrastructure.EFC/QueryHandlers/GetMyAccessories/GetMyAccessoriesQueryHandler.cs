@@ -4,7 +4,7 @@ using MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
 
 namespace MyGameCollection.Infrastructure.EFC.QueryHandlers.GetMyAccessories;
 
-public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery, IEnumerable<AccessoryDto>>
+public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery, IReadOnlyList<GetMyAccessoriesQueryReply>>
 {
     private readonly GameCollectionDbContext _dbContext;
     private readonly IUserContext _userContext;
@@ -15,14 +15,14 @@ public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery
         _userContext = userContext;
     }
 
-    public async Task<IEnumerable<AccessoryDto>> HandleAsync(GetMyAccessoriesQuery query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GetMyAccessoriesQueryReply>> HandleAsync(GetMyAccessoriesQuery query, CancellationToken ct = default)
     {
         var owner = _userContext.UserId;
 
         return await _dbContext.Accessories
             .Where(accessory => accessory.GameCollection.Owner.ToUpper() == owner.ToUpper())
             .OrderBy(accessory => accessory.Position)
-            .Select(accessory => new AccessoryDto
+            .Select(accessory => new GetMyAccessoriesQueryReply
             {
                 Key = accessory.Key,
                 Name = accessory.Name,

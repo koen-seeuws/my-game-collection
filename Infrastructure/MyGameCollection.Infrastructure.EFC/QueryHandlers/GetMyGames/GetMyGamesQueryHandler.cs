@@ -5,7 +5,7 @@ using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
 
 namespace MyGameCollection.Infrastructure.EFC.QueryHandlers.GetMyGames;
 
-public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IEnumerable<GameDto>>
+public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyList<GetMyGamesQueryReply>>
 {
     private readonly GameCollectionDbContext _dbContext;
     private readonly IUserContext _userContext;
@@ -16,14 +16,14 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IEnumerabl
         _userContext = userContext;
     }
 
-    public async Task<IEnumerable<GameDto>> HandleAsync(GetMyGamesQuery query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GetMyGamesQueryReply>> HandleAsync(GetMyGamesQuery query, CancellationToken ct = default)
     {
         var owner = _userContext.UserId;
 
         var games = await _dbContext.Games
             .Where(game => game.GameCollection.Owner.ToUpper() == owner.ToUpper())
             .OrderBy(game => game.Platform).ThenBy(game => game.Title)
-            .Select(game => new GameDto
+            .Select(game => new GetMyGamesQueryReply
             {
                 Key = game.Key,
                 Title = game.Title,
@@ -61,7 +61,7 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IEnumerabl
                 },
                 AddOns = game.AddOns
                     .OrderBy(addOn => addOn.Position)
-                    .Select(addOn => new AddOnDto
+                    .Select(addOn => new GetMyGamesQueryReply.AddOnReply
                     {
                         Key = addOn.Key,
                         Title = addOn.Title,

@@ -1,5 +1,5 @@
 namespace MyGameCollection.Application.Abstractions.Queries.GetMyGames;
 
-public record GetMyGamesQuery : IQuery<IEnumerable<GameDto>>
+public record GetMyGamesQuery : IQuery<IReadOnlyList<GetMyGamesQueryReply>>
 {
 }

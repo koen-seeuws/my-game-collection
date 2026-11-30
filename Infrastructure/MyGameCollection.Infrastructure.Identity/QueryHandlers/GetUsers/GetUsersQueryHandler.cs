@@ -4,7 +4,7 @@ using MyGameCollection.Application.Abstractions.Queries.GetUsers;
 
 namespace MyGameCollection.Infrastructure.Identity.QueryHandlers.GetUsers;
 
-public sealed class GetUsersQueryHandler : IQueryHandler<GetUsersQuery, IReadOnlyList<UserDto>>
+public sealed class GetUsersQueryHandler : IQueryHandler<GetUsersQuery, IReadOnlyList<GetUsersQueryReply>>
 {
     private readonly AccountsDbContext _db;
     private readonly IUserContext _userContext;
@@ -15,7 +15,7 @@ public sealed class GetUsersQueryHandler : IQueryHandler<GetUsersQuery, IReadOnl
         _userContext = userContext;
     }
 
-    public async Task<IReadOnlyList<UserDto>> HandleAsync(GetUsersQuery query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GetUsersQueryReply>> HandleAsync(GetUsersQuery query, CancellationToken ct = default)
     {
         _userContext.EnsureAdmin();
 
@@ -25,7 +25,14 @@ public sealed class GetUsersQueryHandler : IQueryHandler<GetUsersQuery, IReadOnl
 
         return await _db.Users.AsNoTracking()
             .OrderBy(u => u.LastName).ThenBy(u => u.FirstName)
-            .Select(u => new UserDto(u.FirstName, u.LastName, u.Email!, adminIds.Contains(u.Id), u.CreatedAt))
+            .Select(u => new GetUsersQueryReply
+            {
+                FirstName = u.FirstName,
+                LastName = u.LastName,
+                Email = u.Email!,
+                IsAdmin = adminIds.Contains(u.Id),
+                CreatedAt = u.CreatedAt
+            })
             .ToListAsync(ct);
     }
 }

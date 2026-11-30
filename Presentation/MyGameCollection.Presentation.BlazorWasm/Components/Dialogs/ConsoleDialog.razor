@@ -1,0 +1,261 @@
+@using System.Globalization
+@inject CatalogApiService CatalogApi
+@inject ConsolesApiService ConsolesApi
+
+<MudDialog>
+    <DialogContent>
+        @if (!_editing)
+        {
+            <ConsoleDetails Model="Model" />
+        }
+        else
+        {
+            <CatalogLookup TItem="CatalogConsole" Label="Find the console on IGDB" SearchFunc="SearchCatalogAsync" BarcodeFunc="FindByBarcodeAsync"
+                           ItemName="c => c.Name" InitialSearch="@Model.Name" AutoFocus="string.IsNullOrEmpty(Model.Name)" OnSelected="ApplyCatalogConsole">
+                <ItemTemplate Context="console">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                        @if (console.LogoUrl is not null)
+                        {
+                            <img src="@console.LogoUrl" alt="" class="catalog-cover" style="object-fit: contain" loading="lazy" />
+                        }
+                        else
+                        {
+                            <MudIcon Icon="@Icons.Material.Outlined.SportsEsports" Class="catalog-cover" />
+                        }
+                        <div>
+                            <MudText Typo="Typo.body1">
+                                @console.Name @(console.ReleaseDate is { } released ? $"({released})" : "")
+                            </MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                @string.Join(" · ", new[] { console.Manufacturer, console.AlternativeName }.Where(t => !string.IsNullOrWhiteSpace(t)))
+                            </MudText>
+                        </div>
+                    </MudStack>
+                </ItemTemplate>
+            </CatalogLookup>
+            @if (_catalogConsole is { Versions.Count: > 1 } catalogConsole)
+            {
+                <div class="mb-4">
+                    <MudText Typo="Typo.subtitle2">Which model is it?</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        IGDB knows @catalogConsole.Versions.Count models of the @catalogConsole.Name. Pick yours to use its picture.
+                    </MudText>
+                    <div class="version-picker mt-2">
+                        @foreach (var version in catalogConsole.Versions)
+                        {
+                            var selected = version.Id == _catalogVersion?.Id;
+                            <button type="button" class="@($"version-option{(selected ? " selected" : "")}")"
+                                    aria-pressed="@(selected ? "true" : "false")" @onclick="() => ApplyCatalogVersion(version)">
+                                @if (version.LogoUrl is not null)
+                                {
+                                    <img src="@version.LogoUrl" alt="" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <MudIcon Icon="@Icons.Material.Outlined.SportsEsports" Class="version-option-placeholder" />
+                                }
+                                <span class="version-option-name">@version.Name</span>
+                                @if (version.ReleaseDate is { } released)
+                                {
+                                    <span class="version-option-year">@released.Year</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+            <EditForm id="@_formId" Model="Model" OnValidSubmit="Submit">
+                <DataAnnotationsValidator />
+                <MudGrid Spacing="2">
+                    <FormSection Title="Console" Icon="@Icons.Material.Outlined.SportsEsports" />
+                    <MudItem xs="12" sm="6">
+                        <MudAutocomplete T="string" Value="Model.Name" ValueChanged="OnNameChanged" For="() => Model.Name"
+                                         Label="System" Variant="Variant.Outlined" SearchFunc="SearchNamesAsync" MaxItems="null"
+                                         CoerceText="false" CoerceValue="true" ResetValueOnEmptyText="true"
+                                         HelperText="Games use this name as their platform" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudAutocomplete T="string" @bind-Value="Model.Manufacturer" For="() => Model.Manufacturer"
+                                         Label="Manufacturer" Variant="Variant.Outlined" SearchFunc="SearchManufacturersAsync"
+                                         MaxItems="null" CoerceText="false" CoerceValue="true" ResetValueOnEmptyText="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="Model.Model" For="() => Model.Model" Label="Model / revision"
+                                      Variant="Variant.Outlined" MaxLength="100" Placeholder="e.g. SCPH-1002, Slim" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="Model.Colour" For="() => Model.Colour" Label="Colour / edition"
+                                      Variant="Variant.Outlined" MaxLength="100" Placeholder="e.g. Tribal Edition, Pearl Pink" />
+                    </MudItem>
+                    <ReleaseDateFields Model="Model" />
+                    <FormSection Title="Your copy" Icon="@Icons.Material.Outlined.Inventory2" />
+                    <MudItem xs="12" sm="6">
+                        <EnumSelect TEnum="CollectionStatus" @bind-Value="Model.Status" Label="Status" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <EnumSelect TEnum="Region" @bind-Value="Model.Region" Label="Region" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <EnumSelect TEnum="Completeness" @bind-Value="Model.Completeness" Label="Completeness" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <EnumSelect TEnum="ItemCondition" @bind-Value="Model.Condition" Label="Condition" />
+                    </MudItem>
+                    @if (Model.Status == CollectionStatus.Owned)
+                    {
+                        <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
+                        <MudItem xs="12" sm="6">
+                            <MudDatePicker @bind-Date="Model.PurchaseDate" Label="Purchase date" Variant="Variant.Outlined"
+                                           Clearable="true" MaxDate="DateTime.Today" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudNumericField T="decimal?" @bind-Value="Model.PurchasePrice" For="() => Model.PurchasePrice"
+                                             Label="Price paid" Variant="Variant.Outlined" HideSpinButtons="true" Min="0"
+                                             Adornment="Adornment.Start" AdornmentText="@CurrencySymbol" />
+                        </MudItem>
+                        <MudItem xs="12">
+                            <PurchaseOriginField @bind-Value="Model.PurchaseOrigin" />
+                        </MudItem>
+                    }
+                    <FormSection Title="Picture & notes" Icon="@Icons.Material.Outlined.Image" />
+                    <MudItem xs="12">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                            <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.SportsEsports" Class="thumbnail-preview logo" />
+                            <MudTextField @bind-Value="Model.ThumbnailUrl" For="() => Model.ThumbnailUrl" Label="Thumbnail URL"
+                                          Variant="Variant.Outlined" MaxLength="500" Immediate="true" Clearable="true"
+                                          Placeholder="https://..." HelperText="Filled in from IGDB when available"
+                                          Class="flex-grow-1" />
+                        </MudStack>
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
+                                      Lines="3" MaxLength="2000" />
+                    </MudItem>
+                </MudGrid>
+            </EditForm>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (!_editing)
+        {
+            <MudButton OnClick="() => MudDialog.Cancel()">Close</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
+                       OnClick="() => _editing = true">Edit</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="() => MudDialog.Cancel()">Cancel</MudButton>
+            <MudButton ButtonType="ButtonType.Submit" form="@_formId" Variant="Variant.Filled" Color="Color.Primary">Save</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public ConsoleFormModel Model { get; set; } = new();
+
+    /// <summary>Platforms already used in the collection, suggested before the well-known ones.</summary>
+    [Parameter]
+    public IEnumerable<string> Platforms { get; set; } = [];
+
+    /// <summary>Opens an existing console read-only; its form only shows after pressing Edit.</summary>
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    private bool _editing;
+
+    protected override void OnInitialized() => _editing = !ReadOnly;
+
+
+    private readonly string _formId = $"console-form-{Guid.NewGuid():N}";
+
+    private static string CurrencySymbol => CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
+
+    private async Task<IReadOnlyList<CatalogConsole>> SearchCatalogAsync(string search, CancellationToken ct) =>
+        (await CatalogApi.SearchConsolesAsync(search, ct)).Select(console => console.ToModel()).ToList();
+
+    private async Task<CatalogConsole?> FindByBarcodeAsync(string barcode, CancellationToken ct) =>
+        (await ConsolesApi.FindConsoleByBarcodeAsync(barcode, ct))?.ToModel();
+
+    /// <summary>The console last picked from IGDB, whose models are offered in the model picker.</summary>
+    private CatalogConsole? _catalogConsole;
+
+    private CatalogConsoleVersion? _catalogVersion;
+
+    private void ApplyCatalogConsole(CatalogConsole console)
+    {
+        _catalogConsole = console;
+        _catalogVersion = null;
+
+        Model.CatalogId = console.Id;
+        Model.Name = KnownPlatforms.Match(Platforms, console.Name, console.Abbreviation, console.AlternativeName);
+        Model.Manufacturer = KnownPlatforms.ManufacturerOf(Model.Name) ?? console.Manufacturer ?? Model.Manufacturer;
+        Model.ReleaseDate = console.ReleaseDate ?? Model.ReleaseDate;
+        Model.ThumbnailUrl = console.ThumbnailUrl ?? Model.ThumbnailUrl;
+
+        // With a single model there is nothing to choose: use it right away.
+        if (console.Versions is [var only])
+            ApplyCatalogVersion(only);
+    }
+
+    private void ApplyCatalogVersion(CatalogConsoleVersion version)
+    {
+        // Text the previously picked model filled in is replaced; text the user typed is kept.
+        var previousFill = _catalogVersion is { } previous ? ModelName(previous.Name) : null;
+        var modelIsOurs = previousFill is not null && string.Equals(Model.Model, previousFill, StringComparison.Ordinal);
+
+        _catalogVersion = version;
+
+        Model.Model = ModelName(version.Name) ?? (modelIsOurs ? null : Model.Model);
+        Model.ReleaseDate = version.ReleaseDate ?? Model.ReleaseDate;
+        Model.ThumbnailUrl = version.ThumbnailUrl ?? _catalogConsole?.ThumbnailUrl ?? Model.ThumbnailUrl;
+    }
+
+    /// <summary>
+    /// The model / revision text for an IGDB version name: "PlayStation 5 Pro" becomes "Pro",
+    /// and IGDB's generic "Initial version" leaves the field as it is.
+    /// </summary>
+    private string? ModelName(string versionName)
+    {
+        if (versionName.Equals("Initial version", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        foreach (var prefix in new[] { Model.Name, _catalogConsole?.Name })
+        {
+            if (!string.IsNullOrWhiteSpace(prefix)
+                && versionName.Length > prefix.Length
+                && versionName.StartsWith(prefix + " ", StringComparison.OrdinalIgnoreCase))
+            {
+                // "Super Nintendo (original European version)" becomes "original European version".
+                var rest = versionName[(prefix.Length + 1)..].Trim();
+                return rest is ['(', .., ')'] ? rest[1..^1].Trim() : rest;
+            }
+        }
+
+        return versionName;
+    }
+
+    private Task<IEnumerable<string>> SearchNamesAsync(string? search, CancellationToken _) =>
+        Task.FromResult(KnownPlatforms.Suggest(Platforms, KnownPlatforms.All.Select(p => p.Name), search));
+
+    private Task<IEnumerable<string>> SearchManufacturersAsync(string? search, CancellationToken _) =>
+        Task.FromResult(KnownPlatforms.Suggest([], KnownPlatforms.Manufacturers, search));
+
+    private void OnNameChanged(string? name)
+    {
+        Model.Name = name ?? string.Empty;
+
+        // Picking a well-known system fills in its manufacturer.
+        if (string.IsNullOrWhiteSpace(Model.Manufacturer) && KnownPlatforms.ManufacturerOf(Model.Name) is { } manufacturer)
+            Model.Manufacturer = manufacturer;
+    }
+
+    private void Submit()
+    {
+        Model.Name = KnownPlatforms.Normalize(Platforms, Model.Name);
+        MudDialog.Close(DialogResult.Ok(Model));
+    }
+}

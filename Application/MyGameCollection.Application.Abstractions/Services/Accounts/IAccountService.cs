@@ -1,6 +1,3 @@
-using MyGameCollection.Application.Abstractions.Commands.CreateInvite;
-using MyGameCollection.Application.Abstractions.Commands.RedeemInvite;
-
 namespace MyGameCollection.Application.Abstractions.Services.Accounts;
 
 /// <summary>

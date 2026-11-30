@@ -4,7 +4,7 @@ using MyGameCollection.Application.Abstractions.Queries.GetInvites;
 
 namespace MyGameCollection.Infrastructure.Identity.QueryHandlers.GetInvites;
 
-public sealed class GetInvitesQueryHandler : IQueryHandler<GetInvitesQuery, IReadOnlyList<InviteDto>>
+public sealed class GetInvitesQueryHandler : IQueryHandler<GetInvitesQuery, IReadOnlyList<GetInvitesQueryReply>>
 {
     private readonly AccountsDbContext _db;
     private readonly IUserContext _userContext;
@@ -17,14 +17,14 @@ public sealed class GetInvitesQueryHandler : IQueryHandler<GetInvitesQuery, IRea
         _time = time;
     }
 
-    public async Task<IReadOnlyList<InviteDto>> HandleAsync(GetInvitesQuery query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GetInvitesQueryReply>> HandleAsync(GetInvitesQuery query, CancellationToken ct = default)
     {
         _userContext.EnsureAdmin();
 
         var now = _time.GetUtcNow().UtcDateTime;
         var invites = await _db.Invites.AsNoTracking().OrderByDescending(i => i.Id).ToListAsync(ct);
 
-        return invites.Select(i => new InviteDto
+        return invites.Select(i => new GetInvitesQueryReply
             {
                 Id = i.Id,
                 Note = i.Note,

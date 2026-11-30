@@ -1,7 +1,7 @@
 namespace MyGameCollection.Application.Abstractions.Commands.CreateInvite;
 
 /// <summary>Creates a single-use invite link to create an account (administrators only).</summary>
-public record CreateInviteCommand : ICommandInterfaces<CreatedInviteDto>
+public record CreateInviteCommand : ICommandInterfaces<CreateInviteCommandReply>
 {
     public const int MaxNoteLength = 200;
     public static readonly TimeSpan MaxValidity = TimeSpan.FromDays(90);
@@ -12,5 +12,11 @@ public record CreateInviteCommand : ICommandInterfaces<CreatedInviteDto>
     public required TimeSpan ValidFor { get; init; }
 }
 
-/// <param name="Token">The secret for the invite link; it is not stored and cannot be retrieved later.</param>
-public record CreatedInviteDto(string Token, DateTime ExpiresAt);
+/// <summary>The new invite.</summary>
+public record CreateInviteCommandReply
+{
+    /// <summary>The secret for the invite link; it is not stored and cannot be retrieved later.</summary>
+    public required string Token { get; init; }
+
+    public required DateTime ExpiresAt { get; init; }
+}
