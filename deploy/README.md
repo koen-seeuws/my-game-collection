@@ -7,10 +7,22 @@ GitHub never needs access to your network.
 ```
 pull request  ──► CI (build + tests) and a test build of the image (not published)
 merge to main ──► ghcr.io/koen-seeuws/my-game-collection:test    (and :sha-<commit>)  ──► test
+manual run    ──► ghcr.io/koen-seeuws/my-game-collection:test    (and :sha-<commit>)  ──► test
 tag v1.2.3    ──► ghcr.io/koen-seeuws/my-game-collection:latest  (and :1.2.3, :1.2)   ──► production
 ```
 
 The image runs on amd64 and arm64 (e.g. a Raspberry Pi).
+
+## Trying a pull request on test
+
+To try a pull request on the test environment before merging it, run the *Docker image* workflow by hand on the
+pull request's branch: *Actions* → *Docker image* → *Run workflow* → pick the branch. Or from the command line:
+
+```bash
+gh workflow run docker.yml --ref feature/my-branch
+```
+
+That publishes the branch as `:test`. The next merge to `main` overwrites it again.
 
 ## Releasing to production
 

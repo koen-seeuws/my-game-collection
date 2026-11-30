@@ -3,9 +3,12 @@ name: Docker image
 # Builds the server image for amd64 and arm64 and publishes it to the GitHub Container Registry:
 #   pull request       -> only checks that it still builds (nothing is published)
 #   merge to main      -> :test (and :sha-<commit>), for the test environment
+#   manual run         -> :test (and :sha-<commit>) from the chosen branch, e.g. a pull request's branch,
+#                         to try it on the test environment before merging (Actions -> Docker image -> Run workflow)
 #   version tag v1.2.3 -> :latest, :1.2.3 and :1.2, for production
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
     tags: ['v*.*.*']
@@ -20,6 +23,8 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
+  # :test is published from main, and from any branch when the workflow is run by hand.
+  TEST_IMAGE: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/')) }}
 
 jobs:
   image:
@@ -42,11 +47,11 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}
-          # Only version tags move :latest (production); main only moves :test.
+          # Only version tags move :latest (production); main and manual runs on a branch only move :test.
           flavor: latest=false
           tags: |
-            type=raw,value=test,enable={{is_default_branch}}
-            type=sha,format=short,enable={{is_default_branch}}
+            type=raw,value=test,enable=${{ env.TEST_IMAGE }}
+            type=sha,format=short,enable=${{ env.TEST_IMAGE }}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
