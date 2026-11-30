@@ -39,11 +39,19 @@ Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workfl
    `app` container (Portainer → *Containers* → *my-game-collection-app-1* → *Logs*); it's valid for 24 hours and
    a new one is logged on every restart until it's used.
 
-## HTTPS
+## HTTPS through the Cloudflare Tunnel
 
-Put the app behind the reverse proxy you already use (Nginx Proxy Manager, Traefik, Caddy, a Cloudflare Tunnel…)
-and forward to `http://<server>:${APP_PORT}` (8080 by default). The app trusts the proxy's `X-Forwarded-Proto`
-header, so redirects and the sign-in cookie use https. Don't expose port 8080 to the internet directly.
+The app has no port open on the server: it joins the Docker network of your cloudflared tunnel (`cloudflared` by
+default, set `TUNNEL_NETWORK` if yours is named differently; check Portainer → *Networks*), where it's known as
+`my-game-collection`. The database stays on the stack's own network, out of reach of the tunnel and other stacks.
+
+1. Deploy the cloudflared stack first: this stack only joins its network and won't deploy without it.
+2. In the Cloudflare dashboard, add a public hostname to the tunnel (e.g. `games.example.com`) with service
+   `http://my-game-collection:8080`.
+3. Set `PUBLIC_BASE_URL` to that address (`https://games.example.com`).
+
+cloudflared terminates HTTPS and sends `X-Forwarded-Proto`, which the app trusts, so redirects and the sign-in
+cookie use https.
 
 ## Updating
 
