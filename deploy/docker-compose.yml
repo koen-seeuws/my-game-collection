@@ -1,0 +1,46 @@
+# My Game Collection with its PostgreSQL database, for a Portainer stack (or `docker compose up -d`).
+# Set the variables below as the stack's environment variables in Portainer (or in a .env file next to this one).
+#
+#   POSTGRES_PASSWORD     required; letters and digits only (it goes into a connection string)
+#   PUBLIC_BASE_URL       the address people open, e.g. https://games.example.com (used in the first-admin link)
+#   APP_PORT              host port the app listens on (default 8080); point your reverse proxy here
+#   IMAGE_TAG             image version (default latest), e.g. 1.2.0 or sha-abc1234
+#   IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, SCANDEX_ACCESS_TOKEN   optional catalog lookups
+
+name: my-game-collection
+
+services:
+  app:
+    image: ghcr.io/koen-seeuws/my-game-collection:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      ConnectionStrings__Database: "Host=db;Database=mygamecollection;Username=mygamecollection;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      # Trust X-Forwarded-Proto/-For from the reverse proxy that terminates HTTPS, so redirects and cookies use https.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      PublicBaseUrl: "${PUBLIC_BASE_URL:-}"
+      Igdb__ClientId: "${IGDB_CLIENT_ID:-}"
+      Igdb__ClientSecret: "${IGDB_CLIENT_SECRET:-}"
+      ScanDex__AccessToken: "${SCANDEX_ACCESS_TOKEN:-}"
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mygamecollection
+      POSTGRES_USER: mygamecollection
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mygamecollection -d mygamecollection"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:

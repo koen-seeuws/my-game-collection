@@ -153,7 +153,10 @@ static async Task LogFirstAdminInviteAsync(WebApplication app)
 
     app.Lifetime.ApplicationStarted.Register(() =>
     {
-        var baseUrl = app.Urls.FirstOrDefault()?.TrimEnd('/') ?? string.Empty;
+        // Behind a reverse proxy (Docker) the app's own URL (http://+:8080) is no use: prefer the public one.
+        var publicBaseUrl = app.Configuration["PublicBaseUrl"];
+        var baseUrl = (string.IsNullOrWhiteSpace(publicBaseUrl) ? app.Urls.FirstOrDefault() : publicBaseUrl)
+            ?.TrimEnd('/') ?? string.Empty;
         app.Logger.LogWarning(
             "There is no administrator yet. Create the administrator account within 24 hours at: {InviteUrl}",
             $"{baseUrl}/account/register/{invite.Token}");

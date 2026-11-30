@@ -1,0 +1,49 @@
+# Deploying with Docker and Portainer
+
+GitHub Actions builds the image and publishes it to the GitHub Container Registry. The home server pulls it from
+there, so GitHub never needs access to your network.
+
+```
+pull request ──► CI (build + tests) and a test build of the image
+merge to main ──► ghcr.io/koen-seeuws/my-game-collection:latest  (and :sha-<commit>)
+tag v1.2.3    ──► ghcr.io/koen-seeuws/my-game-collection:1.2.3   (and :1.2)
+```
+
+The image runs on amd64 and arm64 (e.g. a Raspberry Pi).
+
+## One-time setup
+
+1. **Make the image public**, so the server can pull it without credentials: after the first image is
+   published, open the package on GitHub (repository → *Packages* → *my-game-collection* → *Package settings*) and
+   change its visibility to *Public*. Or keep it private and add `ghcr.io` as a registry in Portainer with a
+   personal access token that has the `read:packages` scope.
+2. **Create the stack** in Portainer: *Stacks* → *Add stack*, either
+   - *Repository*: this repository, compose path `deploy/docker-compose.yml`; or
+   - *Web editor*: paste the contents of [`docker-compose.yml`](docker-compose.yml).
+3. **Set the environment variables** of the stack (see the top of `docker-compose.yml`). At least
+   `POSTGRES_PASSWORD` (letters and digits only) and `PUBLIC_BASE_URL`.
+4. **Deploy the stack.** On first start the app creates the database tables and, as long as there is no
+   administrator, logs a one-time link to create the administrator account. Find it in the logs of the
+   `app` container (Portainer → *Containers* → *my-game-collection-app-1* → *Logs*); it's valid for 24 hours and
+   a new one is logged on every restart until it's used.
+
+## HTTPS
+
+Put the app behind the reverse proxy you already use (Nginx Proxy Manager, Traefik, Caddy, a Cloudflare Tunnel…)
+and forward to `http://<server>:${APP_PORT}` (8080 by default). The app trusts the proxy's `X-Forwarded-Proto`
+header, so redirects and the sign-in cookie use https. Don't expose port 8080 to the internet directly.
+
+## Updating
+
+When a new image is published, in Portainer open the stack and choose *Update the stack* with *Re-pull image and
+redeploy* switched on (for a repository stack: *Pull and redeploy*). The app brings the database schema up to date
+on startup. To pin a version instead of `latest`, set `IMAGE_TAG` (e.g. `1.2.0`, or `sha-abc1234` from the
+workflow run) and update the stack.
+
+## Backups
+
+All data lives in the `db-data` volume (PostgreSQL). A dump, from the server:
+
+```bash
+docker exec my-game-collection-db-1 pg_dump -U mygamecollection mygamecollection > my-game-collection.sql
+```
