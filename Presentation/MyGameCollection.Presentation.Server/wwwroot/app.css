@@ -1161,3 +1161,21 @@ body::after {
     line-height: 1.5;
     color: var(--mud-palette-text-secondary);
 }
+
+/* Phones: equal-width format buttons are too narrow for "Subscription". Size each button to its label instead and drop
+   the check mark (the filled button already shows the choice). */
+@media (max-width: 599px) {
+    .mud-toggle-group.format-toggle {
+        display: flex;
+    }
+
+    .mud-toggle-group.format-toggle .mud-toggle-item {
+        flex: 1 1 auto;
+        padding-inline: 6px;
+        letter-spacing: 0.5px;
+    }
+
+    .mud-toggle-group.format-toggle .mud-toggle-item-check-icon {
+        display: none;
+    }
+}
