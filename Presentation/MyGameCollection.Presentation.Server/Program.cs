@@ -8,6 +8,7 @@ using MyGameCollection.Application.Business;
 using MyGameCollection.Infrastructure.EFC;
 using MyGameCollection.Infrastructure.Identity;
 using MyGameCollection.Infrastructure.IGDB;
+using MyGameCollection.Infrastructure.Migrations;
 using MyGameCollection.Infrastructure.ScanDex;
 using MyGameCollection.Presentation.Server.Api;
 using MyGameCollection.Presentation.Server.Components;
@@ -17,8 +18,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddGameCollectionApplicationServices();
 
-var connectionString = builder.Configuration.GetConnectionString("Database");
-if (builder.Environment.IsDevelopment())
+var connectionString = builder.Configuration.GetConnectionString("Database")
+    ?? throw new InvalidOperationException("The connection string 'Database' is missing.");
+var databaseProvider = builder.Environment.IsDevelopment() ? DatabaseProvider.Sqlite : DatabaseProvider.Postgres;
+if (databaseProvider == DatabaseProvider.Sqlite)
 {
     builder.Services.AddSqlLitePersistenceServices(builder.Configuration);
     builder.Services.AddAccountServices(options => options.UseSqlite(connectionString));
@@ -80,14 +83,11 @@ builder.Services.AddRazorComponents()
 
 var app = builder.Build();
 
+// Bring the database schema up to date (FluentMigrator) before anything reads from it.
+DatabaseMigrator.MigrateUp(connectionString, databaseProvider, app.Services.GetRequiredService<ILoggerFactory>());
+
 if (app.Environment.IsDevelopment())
 {
-    // No migrations exist yet: create the schema on startup for local development.
-    using var scope = app.Services.CreateScope();
-    // The game tables first: EnsureCreated does nothing once the database has any table.
-    scope.ServiceProvider.GetRequiredService<GameCollectionDbContext>().Database.EnsureCreated();
-    await app.Services.EnsureAccountTablesCreatedAsync();
-
     app.UseWebAssemblyDebugging();
 
     // The API's endpoints, to read and try out; calls use the login cookie of this browser.

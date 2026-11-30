@@ -1,10 +1,7 @@
-using System.Data.Common;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MyGameCollection.Application.Abstractions;
@@ -83,28 +80,5 @@ public static class ServiceCollectionExtensions
 
         foreach (var (service, implementation) in registrations)
             services.AddScoped(service, implementation);
-    }
-
-    /// <summary>
-    /// Creates the account tables when they don't exist yet. The game collection tables share the database, so
-    /// <c>EnsureCreated</c> alone would skip them once the database exists.
-    /// </summary>
-    public static async Task EnsureAccountTablesCreatedAsync(this IServiceProvider services, CancellationToken ct = default)
-    {
-        await using var scope = services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
-        var creator = db.GetService<IRelationalDatabaseCreator>();
-
-        if (!await creator.ExistsAsync(ct))
-            await creator.CreateAsync(ct);
-
-        try
-        {
-            await db.Invites.AnyAsync(ct);
-        }
-        catch (DbException)
-        {
-            await creator.CreateTablesAsync(ct);
-        }
     }
 }

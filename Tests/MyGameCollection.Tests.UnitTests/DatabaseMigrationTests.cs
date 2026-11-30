@@ -1,0 +1,129 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using MyGameCollection.Infrastructure.EFC;
+using MyGameCollection.Infrastructure.Identity;
+using MyGameCollection.Infrastructure.Migrations;
+
+namespace MyGameCollection.Tests.UnitTests;
+
+/// <summary>
+/// The FluentMigrator migrations against the schema EF Core expects (on SQLite): a change to the EF Core model that
+/// isn't matched by a migration makes these fail.
+/// </summary>
+public sealed class DatabaseMigrationTests : IDisposable
+{
+    private readonly string _directory = Directory.CreateTempSubdirectory("mgc-migrations-").FullName;
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(_directory, recursive: true);
+    }
+
+    [Fact]
+    public void Migrations_create_the_schema_entity_framework_expects()
+    {
+        var expected = ConnectionString("ef.db");
+        CreateWithEntityFramework(expected);
+        var migrated = ConnectionString("migrated.db");
+
+        DatabaseMigrator.MigrateUp(migrated, DatabaseProvider.Sqlite);
+
+        DescribeSchema(migrated).Should().Equal(DescribeSchema(expected));
+    }
+
+    [Fact]
+    public void Migrations_keep_a_database_created_before_the_migrations_as_it_is()
+    {
+        var database = ConnectionString("existing.db");
+        CreateWithEntityFramework(database);
+        var before = DescribeSchema(database);
+
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+
+        DescribeSchema(database).Should().Equal(before);
+        AppliedVersions(database).Should().Equal(1L, 2L);
+    }
+
+    [Fact]
+    public void Migrating_twice_changes_nothing()
+    {
+        var database = ConnectionString("twice.db");
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+        var once = DescribeSchema(database);
+
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+
+        DescribeSchema(database).Should().Equal(once);
+        AppliedVersions(database).Should().Equal(1L, 2L);
+    }
+
+    private string ConnectionString(string fileName) => $"Data Source={Path.Combine(_directory, fileName)}";
+
+    /// <summary>How the app created its tables before there were migrations.</summary>
+    private static void CreateWithEntityFramework(string connectionString)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<GameCollectionDbContext>(options => options.UseSqlite(connectionString));
+        services.AddAccountServices(options => options.UseSqlite(connectionString));
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        // The game tables first: EnsureCreated does nothing once the database has any table.
+        scope.ServiceProvider.GetRequiredService<GameCollectionDbContext>().Database.EnsureCreated();
+        scope.ServiceProvider.GetRequiredService<AccountsDbContext>()
+            .GetService<IRelationalDatabaseCreator>().CreateTables();
+    }
+
+    /// <summary>Every table's columns, keys, indexes and foreign keys, one line each (FluentMigrator's VersionInfo left out).</summary>
+    private static List<string> DescribeSchema(string connectionString)
+    {
+        const string sql = """
+            SELECT 'table ' || m.name || ' autoincrement=' || (m.sql LIKE '%AUTOINCREMENT%')
+            FROM sqlite_master m WHERE m.type = 'table'
+            UNION ALL
+            SELECT 'column ' || m.name || '.' || c.name || ' ' || c.type || ' notnull=' || c."notnull" || ' pk=' || c.pk
+            FROM sqlite_master m, pragma_table_info(m.name) c WHERE m.type = 'table'
+            UNION ALL
+            SELECT 'index ' || m.name || '.' || i.name || ' unique=' || i."unique" || ' on '
+                   || (SELECT group_concat(ii.name, ',') FROM pragma_index_info(i.name) ii)
+            FROM sqlite_master m, pragma_index_list(m.name) i WHERE m.type = 'table' AND i.origin = 'c'
+            UNION ALL
+            SELECT 'foreign key ' || m.name || '.' || f."from" || ' -> ' || f."table" || '.' || f."to" || ' on delete ' || f.on_delete
+            FROM sqlite_master m, pragma_foreign_key_list(m.name) f WHERE m.type = 'table'
+            """;
+
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        using var reader = command.ExecuteReader();
+
+        var lines = new List<string>();
+        while (reader.Read())
+            lines.Add(reader.GetString(0));
+
+        return lines
+            .Where(line => !line.Contains("VersionInfo") && !line.Contains("sqlite_sequence"))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    private static List<long> AppliedVersions(string connectionString)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """SELECT "Version" FROM "VersionInfo" ORDER BY "Version" """;
+        using var reader = command.ExecuteReader();
+
+        var versions = new List<long>();
+        while (reader.Read())
+            versions.Add(reader.GetInt64(0));
+        return versions;
+    }
+}
