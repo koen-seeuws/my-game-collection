@@ -4,6 +4,8 @@
 #   POSTGRES_PASSWORD     required; letters and digits only (it goes into a connection string)
 #   PUBLIC_BASE_URL       the address people open, e.g. https://games.example.com (used in the first-admin link)
 #   APP_PORT              host port the app listens on (default 8080); point your reverse proxy here
+#   DATA_DIR              folder on the server for the app's data (default /opt/stacks/my-game-collection);
+#                         must be an absolute path: the database lives in its postgres subfolder
 #   IMAGE_TAG             image version (default latest = the newest version tag), e.g. 1.2.0
 #   IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, SCANDEX_ACCESS_TOKEN   optional catalog lookups
 
@@ -35,12 +37,10 @@ services:
       POSTGRES_USER: mygamecollection
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
     volumes:
-      - db-data:/var/lib/postgresql/data
+      # A folder on the server (created on first start), so it's backed up with the rest of /opt/stacks.
+      - ${DATA_DIR:-/opt/stacks/my-game-collection}/postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mygamecollection -d mygamecollection"]
       interval: 5s
       timeout: 5s
       retries: 10
-
-volumes:
-  db-data:

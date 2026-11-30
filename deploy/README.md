@@ -52,10 +52,17 @@ redeploy* switched on (for a repository stack: *Pull and redeploy*). The app bri
 on startup. `latest` is always the newest version tag. To pin a version instead, set `IMAGE_TAG` (e.g. `1.2.0`) and
 update the stack; to roll back, set it to the previous version.
 
-## Backups
+## Data and backups
 
-All data lives in the `db-data` volume (PostgreSQL). A dump, from the server:
+All data lives in PostgreSQL, in a folder on the server: `/opt/stacks/my-game-collection/postgres` (set
+`DATA_DIR` to put it elsewhere; it has to be an absolute path, because Portainer resolves relative paths inside its
+own copy of the repository). Docker creates the folder on first start and PostgreSQL makes it its own (user 999),
+so you may need `sudo` to look inside. Redeploying, updating or even removing the stack leaves it alone.
+
+Back up with a dump, which is safe while the app runs:
 
 ```bash
 docker exec my-game-collection-db-1 pg_dump -U mygamecollection mygamecollection > my-game-collection.sql
 ```
+
+Copying the folder itself is only safe while the stack is stopped.
