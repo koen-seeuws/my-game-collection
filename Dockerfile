@@ -7,7 +7,8 @@ ARG TARGETARCH
 WORKDIR /src
 
 COPY . .
-RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
+# The amd64 and arm64 builds run side by side: one at a time in the shared package cache.
+RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages,sharing=locked \
     dotnet publish Presentation/MyGameCollection.Presentation.Server/MyGameCollection.Presentation.Server.csproj \
         --configuration Release \
         --arch $TARGETARCH \

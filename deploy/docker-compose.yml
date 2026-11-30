@@ -4,7 +4,7 @@
 #   POSTGRES_PASSWORD     required; letters and digits only (it goes into a connection string)
 #   PUBLIC_BASE_URL       the address people open, e.g. https://games.example.com (used in the first-admin link)
 #   APP_PORT              host port the app listens on (default 8080); point your reverse proxy here
-#   IMAGE_TAG             image version (default latest), e.g. 1.2.0 or sha-abc1234
+#   IMAGE_TAG             image version (default latest = the newest version tag), e.g. 1.2.0
 #   IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, SCANDEX_ACCESS_TOKEN   optional catalog lookups
 
 name: my-game-collection

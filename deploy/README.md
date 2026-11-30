@@ -1,19 +1,31 @@
 # Deploying with Docker and Portainer
 
-GitHub Actions builds the image and publishes it to the GitHub Container Registry. The home server pulls it from
-there, so GitHub never needs access to your network.
+GitHub Actions builds the image and publishes it to the GitHub Container Registry when you tag a version. The
+home server pulls it from there, so GitHub never needs access to your network.
 
 ```
-pull request ──► CI (build + tests) and a test build of the image
-merge to main ──► ghcr.io/koen-seeuws/my-game-collection:latest  (and :sha-<commit>)
-tag v1.2.3    ──► ghcr.io/koen-seeuws/my-game-collection:1.2.3   (and :1.2)
+pull request  ──► CI (build + tests) and a test build of the image (not published)
+merge to main ──► CI (build + tests)
+tag v1.2.3    ──► ghcr.io/koen-seeuws/my-game-collection:1.2.3  (and :1.2 and :latest)
 ```
 
 The image runs on amd64 and arm64 (e.g. a Raspberry Pi).
 
+## Releasing a version
+
+Tag the commit on `main` you want to release and push the tag:
+
+```bash
+git checkout main && git pull
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workflow then publishes the image.
+
 ## One-time setup
 
-1. **Make the image public**, so the server can pull it without credentials: after the first image is
+1. **Make the image public**, so the server can pull it without credentials: after the first version tag is
    published, open the package on GitHub (repository → *Packages* → *my-game-collection* → *Package settings*) and
    change its visibility to *Public*. Or keep it private and add `ghcr.io` as a registry in Portainer with a
    personal access token that has the `read:packages` scope.
@@ -35,10 +47,10 @@ header, so redirects and the sign-in cookie use https. Don't expose port 8080 to
 
 ## Updating
 
-When a new image is published, in Portainer open the stack and choose *Update the stack* with *Re-pull image and
+When a new version is published, in Portainer open the stack and choose *Update the stack* with *Re-pull image and
 redeploy* switched on (for a repository stack: *Pull and redeploy*). The app brings the database schema up to date
-on startup. To pin a version instead of `latest`, set `IMAGE_TAG` (e.g. `1.2.0`, or `sha-abc1234` from the
-workflow run) and update the stack.
+on startup. `latest` is always the newest version tag. To pin a version instead, set `IMAGE_TAG` (e.g. `1.2.0`) and
+update the stack; to roll back, set it to the previous version.
 
 ## Backups
 
