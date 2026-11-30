@@ -51,7 +51,7 @@ export async function start(video, dotNet) {
         const ZXingBrowser = await loadZxing();
         if (session.stopped) return;
         const reader = new ZXingBrowser.BrowserMultiFormatReader();
-        session.controls = await reader.decodeFromVideoElementContinuously(video, result => {
+        session.controls = await reader.decodeFromVideoElement(video, result => {
             if (result) found(result.getText());
         });
         if (session.stopped) session.controls?.stop();
