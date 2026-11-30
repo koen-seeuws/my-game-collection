@@ -373,6 +373,39 @@ body::after {
     width: 40px;
 }
 
+.catalog-lookup-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.catalog-lookup-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.catalog-lookup-buttons {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+/* Phones: the field takes the full width, the buttons sit on their own row below it, Search filling that row. */
+@media (max-width: 599px) {
+    .catalog-lookup-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .catalog-lookup-buttons .catalog-lookup-action {
+        margin-top: 0;
+    }
+
+    .catalog-lookup-buttons .catalog-lookup-action.search {
+        flex-grow: 1;
+    }
+}
+
 /* Camera view of the barcode scanner in the catalog lookup. */
 .barcode-scanner-view {
     position: relative;
