@@ -81,7 +81,7 @@
                 <MudItem xs="12">
                     <MudText Typo="Typo.caption" Color="Color.Secondary">Format</MudText>
                     <MudToggleGroup T="GameFormat" @bind-Value="Model.Format" SelectionMode="SelectionMode.SingleSelection"
-                                    Color="Color.Primary" CheckMark="true" FixedContent="true" Size="Size.Small">
+                                    Color="Color.Primary" CheckMark="true" FixedContent="true" Size="Size.Small" Class="format-toggle">
                         @foreach (var format in Enum.GetValues<GameFormat>())
                         {
                             <MudToggleItem T="GameFormat" Value="format" Text="@format.ToDisplayName()" />
