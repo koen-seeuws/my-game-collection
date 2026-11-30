@@ -1,20 +1,25 @@
-# My Game Collection with its PostgreSQL database, for a Portainer stack (or `docker compose -p <name> up -d`).
+# My Game Collection with its PostgreSQL database, for a Portainer stack (or `docker compose up -d`).
 # The same file runs both environments as two stacks; set the variables below as each stack's environment variables
 # in Portainer (or in a .env file next to this one).
 #
 #                         production (default)              test
+#   STACK_NAME            my-game-collection                my-game-collection-test
 #   IMAGE_TAG             latest                            test
 #   DATA_DIR              /opt/stacks/my-game-collection    /opt/stacks/my-game-collection-test
 #   TUNNEL_ALIAS          my-game-collection                my-game-collection-test
 #
 #   POSTGRES_PASSWORD     required; letters and digits only (it goes into a connection string)
 #   PUBLIC_BASE_URL       the address people open, e.g. https://games.example.com (used in the first-admin link)
+#   STACK_NAME            the stack's name, which keeps the environments' containers and networks apart; use the
+#                         same name as the Portainer stack
 #   TUNNEL_NETWORK        the Docker network of your cloudflared tunnel (default cloudflared); it must already exist
 #   TUNNEL_ALIAS          the app's name on that network; the tunnel points at http://<TUNNEL_ALIAS>:8080
 #   DATA_DIR              folder on the server for the app's data; must be an absolute path: the database lives in
 #                         its postgres subfolder
 #   IMAGE_TAG             latest = the newest version tag, test = the newest merge to main, or a version like 1.2.0
 #   IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, SCANDEX_ACCESS_TOKEN   optional catalog lookups
+
+name: ${STACK_NAME:-my-game-collection}
 
 services:
   app:

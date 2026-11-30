@@ -38,14 +38,16 @@ Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workfl
 
    | Variable            | production                          | test                                     |
    |---------------------|-------------------------------------|------------------------------------------|
+   | `STACK_NAME`        | `my-game-collection` (or leave out) | `my-game-collection-test`                |
    | `IMAGE_TAG`         | `latest` (or leave it out)          | `test`                                   |
    | `DATA_DIR`          | `/opt/stacks/my-game-collection`    | `/opt/stacks/my-game-collection-test`    |
    | `TUNNEL_ALIAS`      | `my-game-collection` (or leave out) | `my-game-collection-test`                |
    | `PUBLIC_BASE_URL`   | `https://games.example.com`         | `https://games-test.example.com`         |
    | `POSTGRES_PASSWORD` | its own (letters and digits only)   | its own (letters and digits only)        |
 
-   Both stacks must have a different `DATA_DIR` and `TUNNEL_ALIAS`: they'd otherwise share a database folder or
-   the tunnel couldn't tell them apart. The IGDB/ScanDex keys can be the same.
+   Both stacks must have a different `STACK_NAME`, `DATA_DIR` and `TUNNEL_ALIAS`: they'd otherwise replace each
+   other's containers, share a database folder, or the tunnel couldn't tell them apart. Keep `STACK_NAME` the same
+   as the Portainer stack's name. The IGDB/ScanDex keys can be the same.
 4. **Deploy each stack.** On first start the app creates the database tables and, as long as there is no
    administrator, logs a one-time link to create the administrator account. Find it in the logs of the stack's
    `app` container (Portainer → *Containers* → *my-game-collection-app-1* or *my-game-collection-test-app-1* →
@@ -53,8 +55,8 @@ Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workfl
 
 ## HTTPS through the Cloudflare Tunnel
 
-The apps have no port open on the server: they join the Docker network of your cloudflared tunnel (`cloudflared`
-by default, set `TUNNEL_NETWORK` if yours is named differently; check Portainer → *Networks*), each under its
+The apps have no port open on the server: they join the Docker network of your cloudflared tunnel, `cloudflared`
+(set `TUNNEL_NETWORK` only if yours is named differently; check Portainer → *Networks*), each under its
 `TUNNEL_ALIAS`. The databases stay on their stack's own network, out of reach of the tunnel and other stacks.
 
 1. Deploy the cloudflared stack first: these stacks only join its network and won't deploy without it.
