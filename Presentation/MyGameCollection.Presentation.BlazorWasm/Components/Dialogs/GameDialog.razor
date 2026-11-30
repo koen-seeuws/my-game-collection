@@ -154,6 +154,77 @@
                                       Variant="Variant.Outlined" MaxLength="100" Clearable="true"
                                       Placeholder="e.g. Game of the Year Edition" HelperText="Leave empty for the standard edition" />
                     </MudItem>
+                    <FormSection Title="Your copy" Icon="@Icons.Material.Outlined.Inventory2" />
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">Format</MudText>
+                        <MudToggleGroup T="GameFormat" @bind-Value="Model.Format" SelectionMode="SelectionMode.SingleSelection"
+                                        Color="Color.Primary" CheckMark="true" FixedContent="true" Size="Size.Small">
+                            @foreach (var format in Enum.GetValues<GameFormat>())
+                            {
+                                <MudToggleItem T="GameFormat" Value="format" Text="@format.ToDisplayName()" />
+                            }
+                        </MudToggleGroup>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Model.Format.ToDescription()</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <EnumSelect TEnum="CollectionStatus" @bind-Value="Model.Status" Label="Status" />
+                    </MudItem>
+                    @if (Model.IsPhysical)
+                    {
+                        <MudItem xs="12" sm="6">
+                            <EnumSelect TEnum="Completeness" @bind-Value="Model.Completeness" Label="Completeness" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <EnumSelect TEnum="ItemCondition" @bind-Value="Model.Condition" Label="Condition" />
+                        </MudItem>
+                    }
+                    @if (Model.Status == CollectionStatus.Owned)
+                    {
+                        <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
+                        <MudItem xs="12" sm="6">
+                            <MudDatePicker @bind-Date="Model.PurchaseDate"
+                                           Label="@(Model.Format == GameFormat.Subscription ? "Claimed on" : "Purchase date")"
+                                           Variant="Variant.Outlined" Clearable="true" MaxDate="DateTime.Today" />
+                        </MudItem>
+                        @if (Model.Format != GameFormat.Subscription)
+                        {
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="decimal?" @bind-Value="Model.PurchasePrice" For="() => Model.PurchasePrice"
+                                                 Label="Price paid" Variant="Variant.Outlined" HideSpinButtons="true" Min="0"
+                                                 Adornment="Adornment.Start" AdornmentText="@CurrencySymbol" />
+                            </MudItem>
+                        }
+                        @if (Model.IsPhysical)
+                        {
+                            <MudItem xs="12">
+                                <PurchaseOriginField @bind-Value="Model.PurchaseOrigin" />
+                            </MudItem>
+                        }
+                    }
+                    <FormSection Title="Playing" Icon="@Icons.Material.Outlined.SportsEsports" />
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="PlayStatus?" @bind-Value="Model.PlayStatus" Label="Play status" Variant="Variant.Outlined"
+                                   Clearable="true" ToStringFunc="@(status => status is { } s ? s.ToDisplayName() : string.Empty)"
+                                   HelperText="Leave empty if you don't track it">
+                            @foreach (var status in Enum.GetValues<PlayStatus>())
+                            {
+                                <MudSelectItem T="PlayStatus?" Value="status">
+                                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                        <MudIcon Icon="@status.ToIcon()" Size="Size.Small" />
+                                        <span>@status.ToDisplayName()</span>
+                                    </MudStack>
+                                </MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    @if (Model.PlayStatus.IsFinished())
+                    {
+                        <MudItem xs="12" sm="6">
+                            <MudDatePicker @bind-Date="Model.CompletedOn" Label="Completed on" Variant="Variant.Outlined"
+                                           Clearable="true" MaxDate="DateTime.Today" />
+                        </MudItem>
+                    }
+                    <FormSection Title="Details" Icon="@Icons.Material.Outlined.Info" />
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="Model.Series" For="() => Model.Series" Label="Series"
                                       Variant="Variant.Outlined" MaxLength="100" Clearable="true"
@@ -229,76 +300,6 @@
                                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Public"
                                              HelperText="Empty when unknown or none" />
                             <MudCheckBox T="bool" @bind-Value="Model.OnlineCoop" Label="Online co-op" Color="Color.Primary" Dense="true" />
-                        </MudItem>
-                    }
-                    <FormSection Title="Your copy" Icon="@Icons.Material.Outlined.Inventory2" />
-                    <MudItem xs="12">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">Format</MudText>
-                        <MudToggleGroup T="GameFormat" @bind-Value="Model.Format" SelectionMode="SelectionMode.SingleSelection"
-                                        Color="Color.Primary" CheckMark="true" FixedContent="true" Size="Size.Small">
-                            @foreach (var format in Enum.GetValues<GameFormat>())
-                            {
-                                <MudToggleItem T="GameFormat" Value="format" Text="@format.ToDisplayName()" />
-                            }
-                        </MudToggleGroup>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">@Model.Format.ToDescription()</MudText>
-                    </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <EnumSelect TEnum="CollectionStatus" @bind-Value="Model.Status" Label="Status" />
-                    </MudItem>
-                    @if (Model.IsPhysical)
-                    {
-                        <MudItem xs="12" sm="6">
-                            <EnumSelect TEnum="Completeness" @bind-Value="Model.Completeness" Label="Completeness" />
-                        </MudItem>
-                        <MudItem xs="12" sm="6">
-                            <EnumSelect TEnum="ItemCondition" @bind-Value="Model.Condition" Label="Condition" />
-                        </MudItem>
-                    }
-                    @if (Model.Status == CollectionStatus.Owned)
-                    {
-                        <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
-                        <MudItem xs="12" sm="6">
-                            <MudDatePicker @bind-Date="Model.PurchaseDate"
-                                           Label="@(Model.Format == GameFormat.Subscription ? "Claimed on" : "Purchase date")"
-                                           Variant="Variant.Outlined" Clearable="true" MaxDate="DateTime.Today" />
-                        </MudItem>
-                        @if (Model.Format != GameFormat.Subscription)
-                        {
-                            <MudItem xs="12" sm="6">
-                                <MudNumericField T="decimal?" @bind-Value="Model.PurchasePrice" For="() => Model.PurchasePrice"
-                                                 Label="Price paid" Variant="Variant.Outlined" HideSpinButtons="true" Min="0"
-                                                 Adornment="Adornment.Start" AdornmentText="@CurrencySymbol" />
-                            </MudItem>
-                        }
-                        @if (Model.IsPhysical)
-                        {
-                            <MudItem xs="12">
-                                <PurchaseOriginField @bind-Value="Model.PurchaseOrigin" />
-                            </MudItem>
-                        }
-                    }
-                    <FormSection Title="Playing" Icon="@Icons.Material.Outlined.SportsEsports" />
-                    <MudItem xs="12" sm="6">
-                        <MudSelect T="PlayStatus?" @bind-Value="Model.PlayStatus" Label="Play status" Variant="Variant.Outlined"
-                                   Clearable="true" ToStringFunc="@(status => status is { } s ? s.ToDisplayName() : string.Empty)"
-                                   HelperText="Leave empty if you don't track it">
-                            @foreach (var status in Enum.GetValues<PlayStatus>())
-                            {
-                                <MudSelectItem T="PlayStatus?" Value="status">
-                                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-                                        <MudIcon Icon="@status.ToIcon()" Size="Size.Small" />
-                                        <span>@status.ToDisplayName()</span>
-                                    </MudStack>
-                                </MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    @if (Model.PlayStatus.IsFinished())
-                    {
-                        <MudItem xs="12" sm="6">
-                            <MudDatePicker @bind-Date="Model.CompletedOn" Label="Completed on" Variant="Variant.Outlined"
-                                           Clearable="true" MaxDate="DateTime.Today" />
                         </MudItem>
                     }
                     <FormSection Title="Picture & notes" Icon="@Icons.Material.Outlined.Image" />
