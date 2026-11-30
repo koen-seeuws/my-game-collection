@@ -2,7 +2,7 @@
 @implements IDisposable
 
 @* Lives outside the item form, so pressing Enter here searches instead of saving the form. *@
-<MudPaper Outlined="true" Class="pa-3 mb-4">
+<div class="mb-4">
     @* Field and buttons side by side; on narrow screens the buttons drop below the field so it gets the full width. *@
     <div class="catalog-lookup-bar">
         <MudTextField T="string" @bind-Value="_text" Label="@Label" Variant="Variant.Outlined" Margin="Margin.Dense"
@@ -48,7 +48,8 @@
         </MudList>
         <MudText Typo="Typo.caption" Color="Color.Secondary">Data by IGDB.com</MudText>
     }
-</MudPaper>
+    <MudDivider Class="mt-4" />
+</div>
 
 @code {
     /// <summary>Searches the catalog for the given term.</summary>
