@@ -5,6 +5,7 @@ using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddPicture;
 using MyGameCollection.Application.Abstractions.Commands.DeletePicture;
 using MyGameCollection.Application.Abstractions.Commands.SelectThumbnail;
+using MyGameCollection.Application.Abstractions.Queries.DownloadPicture;
 using MyGameCollection.Application.Abstractions.Queries.GetMyPicture;
 using MyGameCollection.Presentation.Contracts;
 using MyGameCollection.Presentation.Contracts.Pictures;
@@ -58,6 +59,21 @@ public sealed class PicturesController : ControllerBase
 
         // A picture never changes: another one gets another key. Only the owner's own browser may keep it.
         Response.Headers[HeaderNames.CacheControl] = "private, max-age=31536000, immutable";
+        Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
+        return File(picture.Content, picture.ContentType);
+    }
+
+    /// <summary>
+    /// The picture at a public URL, for the browser to add like one from the user's device: other websites rarely let the
+    /// browser read their pictures itself.
+    /// </summary>
+    /// <remarks>A POST, so URLs (which can hold secrets) stay out of logs and other websites can't have it called.</remarks>
+    [HttpPost("/api/pictures/download")]
+    [Produces("image/jpeg", "image/png", "image/webp")]
+    public async Task<IActionResult> DownloadPicture(DownloadPictureRequest request, CancellationToken cancellationToken)
+    {
+        var picture = await _dispatcher.QueryAsync(new DownloadPictureQuery { Url = request.Url }, cancellationToken);
+
         Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
         return File(picture.Content, picture.ContentType);
     }

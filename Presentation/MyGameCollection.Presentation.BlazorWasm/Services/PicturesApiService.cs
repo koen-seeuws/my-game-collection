@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Components;
+using MyGameCollection.Presentation.BlazorWasm.Models;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
 
@@ -21,6 +22,18 @@ public sealed class PicturesApiService(HttpClient http, NavigationManager naviga
         form.Add(file, "picture", fileName);
 
         return (await PostContentAsync<AddPictureResponse>(UrlOf(itemType, itemKey), form, cancellationToken)).Key;
+    }
+
+    /// <summary>
+    /// Downloads the JPEG, PNG or WebP picture at a public URL through the server, as other websites rarely let the
+    /// browser read their pictures. It is not added to an item yet.
+    /// </summary>
+    /// <exception cref="ArgumentException">There is no picture that can be added at the URL.</exception>
+    public async Task<DownloadedPicture> DownloadPictureAsync(string url, CancellationToken cancellationToken = default)
+    {
+        var (content, contentType) = await PostForFileAsync("api/pictures/download", new DownloadPictureRequest { Url = url }, cancellationToken);
+        var name = Uri.TryCreate(url, UriKind.Absolute, out var uri) ? Path.GetFileName(uri.LocalPath) : null;
+        return new DownloadedPicture(string.IsNullOrEmpty(name) ? url : name, content, contentType);
     }
 
     public Task DeletePictureAsync(CollectionItemType itemType, Guid itemKey, Guid pictureKey, CancellationToken cancellationToken = default) =>

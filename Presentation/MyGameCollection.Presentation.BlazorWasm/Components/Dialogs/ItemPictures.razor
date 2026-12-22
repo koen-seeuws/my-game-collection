@@ -36,9 +36,9 @@
             </MudText>
 
             <input @ref="_camera" type="file" accept="image/*" capture="environment" hidden aria-label="Take a picture"
-                   @onchange="() => AddAsync(_camera)" />
+                   @onchange="() => AddFilesAsync(_camera)" />
             <input @ref="_files" type="file" accept="image/*" multiple hidden aria-label="Choose pictures"
-                   @onchange="() => AddAsync(_files)" />
+                   @onchange="() => AddFilesAsync(_files)" />
             @if (_progress is not null)
             {
                 <MudText Typo="Typo.body2">@_progress</MudText>
@@ -54,6 +54,10 @@
                     <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
                                StartIcon="@Icons.Material.Filled.AddPhotoAlternate" Disabled="_module is null" OnClick="() => OpenAsync(_files)">
                         Add pictures
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.AddLink" Disabled="_module is null" OnClick="AddFromUrlAsync">
+                        Add from URL
                     </MudButton>
                 </MudStack>
             }
@@ -141,15 +145,26 @@
             await _module.InvokeVoidAsync("open", input);
     }
 
-    /// <summary>
-    /// Adds the pictures chosen in a file input one after the other. Closing the dialog meanwhile doesn't stop it.
-    /// </summary>
-    private async Task AddAsync(ElementReference input)
+    /// <summary>Adds the pictures chosen in a file input.</summary>
+    private Task AddFilesAsync(ElementReference input) => AddAsync("takeFiles", input);
+
+    /// <summary>Adds a copy of a picture on another website.</summary>
+    private async Task AddFromUrlAsync()
+    {
+        var dialog = await DialogService.ShowAsync<PictureUrlDialog>("Add a picture from a URL",
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false, Data: DownloadedPicture picture })
+            await AddAsync("takeDownload", picture.Content, picture.ContentType, picture.Name);
+    }
+
+    /// <summary>Adds pictures one after the other. Closing the dialog meanwhile doesn't stop it.</summary>
+    /// <param name="take">The function in the JavaScript module that hands over the pictures.</param>
+    private async Task AddAsync(string take, params object[] from)
     {
         if (_module is null || _progress is not null)
             return;
 
-        await using var files = await _module.InvokeAsync<IJSObjectReference>("takeFiles", input);
+        await using var files = await _module.InvokeAsync<IJSObjectReference>(take, from);
         var names = await files.InvokeAsync<string[]>("names");
         if (names.Length > Room)
             Snackbar.Add($"An item can have {CollectionItemLimits.MaxPictures} pictures: only the first {Room} are added.", Severity.Warning);

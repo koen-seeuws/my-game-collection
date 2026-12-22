@@ -14,6 +14,7 @@ namespace MyGameCollection.Presentation.Server.Api;
 /// <list type="bullet">
 /// <item>400 with an <c>errors</c> list: <see cref="CommandValidationException"/>.</item>
 /// <item>400: <see cref="ArgumentException"/>, invalid input caught by the domain.</item>
+/// <item>400: <see cref="PictureDownloadException"/>, there is no usable picture at the URL.</item>
 /// <item>403: <see cref="UnauthorizedAccessException"/>.</item>
 /// <item>404: <see cref="KeyNotFoundException"/>, the item does not exist (anymore).</item>
 /// <item>409: <see cref="InvalidOperationException"/>, not possible in the item's current state.</item>
@@ -29,6 +30,7 @@ public sealed class ApiExceptionFilter : IExceptionFilter
         {
             CommandValidationException => (StatusCodes.Status400BadRequest, "The input is not valid."),
             ArgumentException => (StatusCodes.Status400BadRequest, "The input is not valid."),
+            PictureDownloadException => (StatusCodes.Status400BadRequest, "The picture could not be downloaded."),
             UnauthorizedAccessException => (StatusCodes.Status403Forbidden, "Not allowed."),
             KeyNotFoundException => (StatusCodes.Status404NotFound, "Not found."),
             InvalidOperationException => (StatusCodes.Status409Conflict, "Not possible right now."),

@@ -1,4 +1,4 @@
-// Hands the pictures chosen in a file input to .NET one by one, made smaller first.
+// Hands the pictures chosen in a file input, or downloaded from a URL, to .NET one by one, made smaller first.
 
 /** Opens the browser's file picker (or the camera, for an input with "capture"). */
 export function open(input) {
@@ -9,6 +9,15 @@ export function open(input) {
 export function takeFiles(input) {
     const files = [...input.files];
     input.value = "";
+    return pictures(files);
+}
+
+/** A picture .NET downloaded, to handle like a chosen file. */
+export function takeDownload(bytes, type, name) {
+    return pictures([new File([bytes], name, { type })]);
+}
+
+function pictures(files) {
     return {
         names: () => files.map(file => file.name),
         shrink: (index, maxSize) => shrink(files[index], maxSize)
@@ -31,10 +40,16 @@ async function shrink(file, maxSize) {
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
         canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        const context = canvas.getContext("2d");
 
-        // PNGs may be see-through, which JPEG can't be.
+        // PNGs may be see-through, which JPEG can't be: what is see-through in e.g. a WebP becomes white, not black.
         const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+        if (type === "image/jpeg") {
+            context.fillStyle = "white";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
         const blob = await new Promise(resolve => canvas.toBlob(resolve, type, 0.85));
         if (!blob)
             throw new Error(`${file.name} could not be converted.`);

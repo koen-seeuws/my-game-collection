@@ -11,6 +11,7 @@ using MyGameCollection.Infrastructure.EFC;
 using MyGameCollection.Infrastructure.Identity;
 using MyGameCollection.Infrastructure.IGDB;
 using MyGameCollection.Infrastructure.Migrations;
+using MyGameCollection.Infrastructure.PictureDownload;
 using MyGameCollection.Infrastructure.ScanDex;
 using MyGameCollection.Presentation.Server;
 using MyGameCollection.Presentation.Server.Api;
@@ -45,6 +46,9 @@ switch (builder.Configuration.GetValue("PictureStorage:Provider", PictureStorage
         builder.Services.AddDiskPictureStorage(builder.Configuration);
         break;
 }
+
+// Adding a picture from another website.
+builder.Services.AddPictureDownload();
 
 // Prefilling the add game / console forms from an IGDB search.
 builder.Services.AddIgdbServices(builder.Configuration);
