@@ -1159,6 +1159,10 @@ body::after {
     color: var(--mud-palette-text-secondary);
 }
 
+.item-picture-source:only-child {
+    padding: 4px 8px;
+}
+
 .item-picture-buttons .mud-button-root {
     white-space: nowrap;
 }

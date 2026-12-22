@@ -8,7 +8,7 @@
         @if (!_editing)
         {
             <GameDetails Model="Model" GameKey="GameKey" AddOns="AddOns" OnAddOnsChanged="OnAddOnsChanged"
-                         Pictures="Pictures" OnPicturesChanged="OnPicturesChanged" />
+                         Pictures="Pictures" />
         }
         else
         {
@@ -303,7 +303,7 @@
                             <MudCheckBox T="bool" @bind-Value="Model.OnlineCoop" Label="Online co-op" Color="Color.Primary" Dense="true" />
                         </MudItem>
                     }
-                    <FormSection Title="Picture & notes" Icon="@Icons.Material.Outlined.Image" />
+                    <FormSection Title="Pictures & notes" Icon="@Icons.Material.Outlined.Image" />
                     <MudItem xs="12">
                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                             <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.VideogameAsset" Class="thumbnail-preview" />
@@ -312,8 +312,16 @@
                                           Placeholder="https://..." HelperText="Filled in from IGDB when available"
                                           Class="flex-grow-1" />
                         </MudStack>
-                        <OwnPicturesHint Pictures="Pictures" />
                     </MudItem>
+                    @if (Pictures is null)
+                    {
+                        <OwnPicturesHint />
+                    }
+                    else
+                    {
+                        <ItemPictures Pictures="Pictures" ItemName="@Model.Title" WebUrl="@Model.ThumbnailUrl" Editable="true"
+                                      OnChanged="OnPicturesChanged" />
+                    }
                     <MudItem xs="12">
                         <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
                                       Lines="3" MaxLength="2000" />
@@ -352,7 +360,7 @@
     [Parameter]
     public bool ReadOnly { get; set; }
 
-    /// <summary>The pictures of an existing game, to manage them while it is shown read-only.</summary>
+    /// <summary>The pictures of an existing game: its details show them, its form also changes them.</summary>
     [Parameter]
     public ItemPicturesModel? Pictures { get; set; }
 

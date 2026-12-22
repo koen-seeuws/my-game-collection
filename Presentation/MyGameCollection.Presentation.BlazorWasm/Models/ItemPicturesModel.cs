@@ -12,7 +12,7 @@ public sealed class ItemPicturesModel
     public required Guid ItemKey { get; init; }
 
     /// <summary>The item's thumbnail URL. Stays the same when one of the owner's own pictures is chosen instead.</summary>
-    public string? WebUrl { get; init; }
+    public string? WebUrl { get; set; }
 
     /// <summary>The owner's own pictures, in the order they were added.</summary>
     public required IReadOnlyList<Guid> Keys { get; set; }

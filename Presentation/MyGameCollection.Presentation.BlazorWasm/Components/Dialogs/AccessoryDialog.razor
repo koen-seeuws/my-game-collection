@@ -4,7 +4,7 @@
     <DialogContent>
         @if (!_editing)
         {
-            <AccessoryDetails Model="Model" Pictures="Pictures" OnPicturesChanged="OnPicturesChanged" />
+            <AccessoryDetails Model="Model" Pictures="Pictures" />
         }
         else
         {
@@ -76,7 +76,7 @@
                             <PurchaseOriginField @bind-Value="Model.PurchaseOrigin" />
                         </MudItem>
                     }
-                    <FormSection Title="Picture & notes" Icon="@Icons.Material.Outlined.Image" />
+                    <FormSection Title="Pictures & notes" Icon="@Icons.Material.Outlined.Image" />
                     <MudItem xs="12">
                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                             <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Model.Type.ToIcon()" Class="thumbnail-preview logo" />
@@ -84,8 +84,16 @@
                                           Variant="Variant.Outlined" MaxLength="500" Immediate="true" Clearable="true"
                                           Placeholder="https://..." Class="flex-grow-1" />
                         </MudStack>
-                        <OwnPicturesHint Pictures="Pictures" />
                     </MudItem>
+                    @if (Pictures is null)
+                    {
+                        <OwnPicturesHint />
+                    }
+                    else
+                    {
+                        <ItemPictures Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" Editable="true"
+                                      OnChanged="OnPicturesChanged" />
+                    }
                     <MudItem xs="12">
                         <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
                                       Lines="3" MaxLength="2000" />
@@ -128,7 +136,7 @@
     [Parameter]
     public bool ReadOnly { get; set; }
 
-    /// <summary>The pictures of an existing accessory, to manage them while it is shown read-only.</summary>
+    /// <summary>The pictures of an existing accessory: its details show them, its form also changes them.</summary>
     [Parameter]
     public ItemPicturesModel? Pictures { get; set; }
 

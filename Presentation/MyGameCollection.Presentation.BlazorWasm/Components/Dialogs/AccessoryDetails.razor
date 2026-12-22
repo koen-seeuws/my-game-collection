@@ -49,7 +49,7 @@
 
             @if (Pictures is not null)
             {
-                <ItemPictures Pictures="Pictures" ItemName="@Model.Name" OnChanged="PicturesChangedAsync" />
+                <ItemPictures Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" />
             }
         </MudGrid>
     </div>
@@ -58,14 +58,8 @@
 @code {
     [Parameter, EditorRequired] public AccessoryFormModel Model { get; set; } = default!;
 
-    /// <summary>The accessory's pictures, to manage them. Empty for an accessory that is not saved yet.</summary>
+    /// <summary>The accessory's pictures, to look at them. Empty for an accessory that is not saved yet.</summary>
     [Parameter] public ItemPicturesModel? Pictures { get; set; }
 
-    /// <summary>Raised after a picture was added or deleted, or another thumbnail was chosen.</summary>
-    [Parameter] public EventCallback OnPicturesChanged { get; set; }
-
     private bool Owned => Model.Status == CollectionStatus.Owned;
-
-    /// <summary>Handled here rather than by the page right away, so the thumbnail above is drawn again as well.</summary>
-    private Task PicturesChangedAsync() => OnPicturesChanged.InvokeAsync();
 }

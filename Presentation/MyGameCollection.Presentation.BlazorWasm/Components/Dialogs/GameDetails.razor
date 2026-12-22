@@ -116,7 +116,7 @@
 
             @if (Pictures is not null)
             {
-                <ItemPictures Pictures="Pictures" ItemName="@Model.Title" OnChanged="PicturesChangedAsync" />
+                <ItemPictures Pictures="Pictures" ItemName="@Model.Title" WebUrl="@Model.ThumbnailUrl" />
             }
         </MudGrid>
         @if (GameKey is { } gameKey)
@@ -131,11 +131,8 @@
 @code {
     [Parameter, EditorRequired] public GameFormModel Model { get; set; } = default!;
 
-    /// <summary>The game's pictures, to manage them. Empty for a game that is not saved yet.</summary>
+    /// <summary>The game's pictures, to look at them. Empty for a game that is not saved yet.</summary>
     [Parameter] public ItemPicturesModel? Pictures { get; set; }
-
-    /// <summary>Raised after a picture was added or deleted, or another thumbnail was chosen.</summary>
-    [Parameter] public EventCallback OnPicturesChanged { get; set; }
 
     /// <summary>The game's key, to manage its add-ons. Empty for a game that is not saved yet.</summary>
     [Parameter] public Guid? GameKey { get; set; }
@@ -146,7 +143,4 @@
     [Parameter] public EventCallback OnAddOnsChanged { get; set; }
 
     private bool Owned => Model.Status == CollectionStatus.Owned;
-
-    /// <summary>Handled here rather than by the page right away, so the thumbnail above is drawn again as well.</summary>
-    private Task PicturesChangedAsync() => OnPicturesChanged.InvokeAsync();
 }

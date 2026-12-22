@@ -4,58 +4,68 @@
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
-@* The pictures of a game, console or accessory in its read-only details: the one from IGDB and the owner's own, with
-   adding and deleting own pictures and choosing which one is the thumbnail. *@
-<FormSection Title="Pictures" Icon="@Icons.Material.Outlined.PhotoLibrary" />
-<MudItem xs="12">
-    @if (Pictures.HasWebUrl || Pictures.Keys.Count > 0)
+@* The pictures of a game, console or accessory: the one from IGDB and the owner's own. Its details only show them; its
+   form (Editable) also adds and deletes own pictures, and chooses which one is the thumbnail. *@
+@if (Editable || Pictures.Keys.Count > 0)
+{
+    @if (!Editable)
     {
-        <div class="item-pictures">
-            @if (Pictures.HasWebUrl)
-            {
-                @Tile(null, Pictures.WebUrl!, Pictures.WebSource)
-            }
-            @foreach (var key in Pictures.Keys)
-            {
-                @Tile(key, Pictures.UrlOf(key), "Yours")
-            }
-        </div>
+        <FormSection Title="Pictures" Icon="@Icons.Material.Outlined.PhotoLibrary" />
     }
-    <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">
-        @(Pictures.Keys.Count == 0
-            ? "Add your own pictures, e.g. of the box, the disc or a scratch."
-            : "Tap a star to choose the thumbnail.")
-    </MudText>
+    <MudItem xs="12">
+        @if (Pictures.HasWebUrl || Pictures.Keys.Count > 0)
+        {
+            <div class="item-pictures">
+                @if (Pictures.HasWebUrl)
+                {
+                    @Tile(null, Pictures.WebUrl!, Pictures.WebSource)
+                }
+                @foreach (var key in Pictures.Keys)
+                {
+                    @Tile(key, Pictures.UrlOf(key), "Yours")
+                }
+            </div>
+        }
+        @if (Editable)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">
+                @(Pictures.Keys.Count == 0
+                    ? "Add your own pictures, e.g. of the box, the disc or a scratch."
+                    : "Tap a star to choose the thumbnail.")
+                Changes to pictures are saved right away.
+            </MudText>
 
-    <input @ref="_camera" type="file" accept="image/*" capture="environment" hidden aria-label="Take a picture"
-           @onchange="() => AddAsync(_camera)" />
-    <input @ref="_files" type="file" accept="image/*" multiple hidden aria-label="Choose pictures"
-           @onchange="() => AddAsync(_files)" />
-    @if (_progress is not null)
-    {
-        <MudText Typo="Typo.body2">@_progress</MudText>
-        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="my-2" />
-    }
-    else if (Room > 0)
-    {
-        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="item-picture-buttons">
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Class="take-picture"
-                       StartIcon="@Icons.Material.Filled.PhotoCamera" Disabled="_module is null" OnClick="() => OpenAsync(_camera)">
-                Take picture
-            </MudButton>
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
-                       StartIcon="@Icons.Material.Filled.AddPhotoAlternate" Disabled="_module is null" OnClick="() => OpenAsync(_files)">
-                Add pictures
-            </MudButton>
-        </MudStack>
-    }
-    else
-    {
-        <MudText Typo="Typo.body2">
-            That is the most pictures one item can have (@CollectionItemLimits.MaxPictures). Delete one to add another.
-        </MudText>
-    }
-</MudItem>
+            <input @ref="_camera" type="file" accept="image/*" capture="environment" hidden aria-label="Take a picture"
+                   @onchange="() => AddAsync(_camera)" />
+            <input @ref="_files" type="file" accept="image/*" multiple hidden aria-label="Choose pictures"
+                   @onchange="() => AddAsync(_files)" />
+            @if (_progress is not null)
+            {
+                <MudText Typo="Typo.body2">@_progress</MudText>
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="my-2" />
+            }
+            else if (Room > 0)
+            {
+                <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="item-picture-buttons">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Class="take-picture"
+                               StartIcon="@Icons.Material.Filled.PhotoCamera" Disabled="_module is null" OnClick="() => OpenAsync(_camera)">
+                        Take picture
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.AddPhotoAlternate" Disabled="_module is null" OnClick="() => OpenAsync(_files)">
+                        Add pictures
+                    </MudButton>
+                </MudStack>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2">
+                    That is the most pictures one item can have (@CollectionItemLimits.MaxPictures). Delete one to add another.
+                </MudText>
+            }
+        }
+    </MudItem>
+}
 
 @code {
     /// <summary>Pictures are made at most this many pixels wide and high: sharp full-screen, and quick to load.</summary>
@@ -65,6 +75,12 @@
     [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
 
     [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
+
+    /// <summary>The item's thumbnail URL as it is now: in a form that can be another one than is saved.</summary>
+    [Parameter, EditorRequired] public string? WebUrl { get; set; }
+
+    /// <summary>Whether pictures can be added, deleted and chosen as thumbnail, rather than only looked at.</summary>
+    [Parameter] public bool Editable { get; set; }
 
     /// <summary>Raised after pictures were added or deleted, or another thumbnail was chosen.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
@@ -78,9 +94,11 @@
 
     private int Room => CollectionItemLimits.MaxPictures - Pictures.Keys.Count;
 
+    protected override void OnParametersSet() => Pictures.WebUrl = WebUrl;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender || !Editable)
             return;
 
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./" + Assets["Components/Dialogs/ItemPictures.razor.js"]);
@@ -93,19 +111,22 @@
         var isThumbnail = Pictures.ShownKey == key;
         var name = key is { } own ? $"your picture {Pictures.Keys.ToList().IndexOf(own) + 1}" : $"the {source} picture";
 
-        return @<div @key="url" class="item-picture @(isThumbnail ? "selected" : null)">
+        return @<div @key="url" class="item-picture @(Editable && isThumbnail ? "selected" : null)">
             <button type="button" class="item-picture-open" title="Enlarge" aria-label="@($"Enlarge {name}")"
                     @onclick="() => EnlargeAsync(url)">
                 <ItemThumbnail Url="@url" Icon="@Icons.Material.Outlined.BrokenImage" Alt="@($"{ItemName}, {name}")" />
             </button>
             <div class="item-picture-bar">
-                <MudIconButton Icon="@(isThumbnail ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" Size="Size.Small"
-                               Color="@(isThumbnail ? Color.Primary : Color.Default)" Disabled="_progress is not null"
-                               title="@(isThumbnail ? "This is the thumbnail" : "Use as thumbnail")"
-                               aria-label="@($"Use {name} as thumbnail")" aria-pressed="@(isThumbnail ? "true" : "false")"
-                               OnClick="() => SelectThumbnailAsync(key)" />
+                @if (Editable)
+                {
+                    <MudIconButton Icon="@(isThumbnail ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" Size="Size.Small"
+                                   Color="@(isThumbnail ? Color.Primary : Color.Default)" Disabled="_progress is not null"
+                                   title="@(isThumbnail ? "This is the thumbnail" : "Use as thumbnail")"
+                                   aria-label="@($"Use {name} as thumbnail")" aria-pressed="@(isThumbnail ? "true" : "false")"
+                                   OnClick="() => SelectThumbnailAsync(key)" />
+                }
                 <span class="item-picture-source">@source</span>
-                @if (key is { } pictureKey)
+                @if (Editable && key is { } pictureKey)
                 {
                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Delete"
                                    Disabled="_progress is not null" aria-label="@($"Delete {name}")" OnClick="() => DeleteAsync(pictureKey)" />

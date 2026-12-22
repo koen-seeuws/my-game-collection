@@ -6,7 +6,7 @@
     <DialogContent>
         @if (!_editing)
         {
-            <ConsoleDetails Model="Model" Pictures="Pictures" OnPicturesChanged="OnPicturesChanged" />
+            <ConsoleDetails Model="Model" Pictures="Pictures" />
         }
         else
         {
@@ -117,7 +117,7 @@
                             <PurchaseOriginField @bind-Value="Model.PurchaseOrigin" />
                         </MudItem>
                     }
-                    <FormSection Title="Picture & notes" Icon="@Icons.Material.Outlined.Image" />
+                    <FormSection Title="Pictures & notes" Icon="@Icons.Material.Outlined.Image" />
                     <MudItem xs="12">
                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                             <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.SportsEsports" Class="thumbnail-preview logo" />
@@ -126,8 +126,16 @@
                                           Placeholder="https://..." HelperText="Filled in from IGDB when available"
                                           Class="flex-grow-1" />
                         </MudStack>
-                        <OwnPicturesHint Pictures="Pictures" />
                     </MudItem>
+                    @if (Pictures is null)
+                    {
+                        <OwnPicturesHint />
+                    }
+                    else
+                    {
+                        <ItemPictures Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" Editable="true"
+                                      OnChanged="OnPicturesChanged" />
+                    }
                     <MudItem xs="12">
                         <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
                                       Lines="3" MaxLength="2000" />
@@ -166,7 +174,7 @@
     [Parameter]
     public bool ReadOnly { get; set; }
 
-    /// <summary>The pictures of an existing console, to manage them while it is shown read-only.</summary>
+    /// <summary>The pictures of an existing console: its details show them, its form also changes them.</summary>
     [Parameter]
     public ItemPicturesModel? Pictures { get; set; }
 
