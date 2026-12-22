@@ -21,6 +21,8 @@
     <ProjectReference Include="..\MyGameCollection.Presentation.BlazorWasm\MyGameCollection.Presentation.BlazorWasm.csproj" />
     <ProjectReference Include="..\MyGameCollection.Presentation.Contracts\MyGameCollection.Presentation.Contracts.csproj" />
     <ProjectReference Include="..\..\Application\MyGameCollection.Application.Business\MyGameCollection.Application.Business.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.AzureBlobStorage\MyGameCollection.Infrastructure.AzureBlobStorage.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.DiskStorage\MyGameCollection.Infrastructure.DiskStorage.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.EFC\MyGameCollection.Infrastructure.EFC.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.Identity\MyGameCollection.Infrastructure.Identity.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.IGDB\MyGameCollection.Infrastructure.IGDB.csproj" />

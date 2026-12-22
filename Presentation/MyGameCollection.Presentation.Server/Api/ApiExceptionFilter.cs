@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Services;
+using MyGameCollection.Application.Abstractions.Services.Pictures;
 
 namespace MyGameCollection.Presentation.Server.Api;
 
@@ -17,6 +18,7 @@ namespace MyGameCollection.Presentation.Server.Api;
 /// <item>404: <see cref="KeyNotFoundException"/>, the item does not exist (anymore).</item>
 /// <item>409: <see cref="InvalidOperationException"/>, not possible in the item's current state.</item>
 /// <item>503: <see cref="CatalogUnavailableException"/>, IGDB or ScanDex could not be reached.</item>
+/// <item>503: <see cref="PictureStorageUnavailableException"/>, the picture storage could not be reached.</item>
 /// </list>
 /// </remarks>
 public sealed class ApiExceptionFilter : IExceptionFilter
@@ -31,6 +33,7 @@ public sealed class ApiExceptionFilter : IExceptionFilter
             KeyNotFoundException => (StatusCodes.Status404NotFound, "Not found."),
             InvalidOperationException => (StatusCodes.Status409Conflict, "Not possible right now."),
             CatalogUnavailableException => (StatusCodes.Status503ServiceUnavailable, "The catalog is unavailable."),
+            PictureStorageUnavailableException => (StatusCodes.Status503ServiceUnavailable, "The picture storage is unavailable."),
             _ => (0, null)
         };
         if (title is null)

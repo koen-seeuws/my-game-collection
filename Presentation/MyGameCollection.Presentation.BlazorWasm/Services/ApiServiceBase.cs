@@ -17,7 +17,7 @@ namespace MyGameCollection.Presentation.BlazorWasm.Services;
 /// <item>403: <see cref="UnauthorizedAccessException"/>.</item>
 /// <item>404: <see cref="KeyNotFoundException"/>.</item>
 /// <item>409: <see cref="InvalidOperationException"/>.</item>
-/// <item>503: <see cref="CatalogUnavailableException"/>.</item>
+/// <item>503: <see cref="ServiceUnavailableException"/>.</item>
 /// <item>Anything else: <see cref="ApiException"/>.</item>
 /// </list>
 /// </remarks>
@@ -69,6 +69,14 @@ public abstract class ApiServiceBase
     protected async Task<TReply> PostAsync<TBody, TReply>(string uri, TBody body, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Post, uri) { Content = Json(body) }, cancellationToken);
+        return await ReadAsync<TReply>(response, cancellationToken)
+            ?? throw new ApiException($"The server sent no reply to POST {uri}.", HttpStatusCode.NoContent);
+    }
+
+    /// <summary>A POST with something else than JSON as body, e.g. a file.</summary>
+    protected async Task<TReply> PostContentAsync<TReply>(string uri, HttpContent content, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Post, uri) { Content = content }, cancellationToken);
         return await ReadAsync<TReply>(response, cancellationToken)
             ?? throw new ApiException($"The server sent no reply to POST {uri}.", HttpStatusCode.NoContent);
     }
@@ -130,7 +138,7 @@ public abstract class ApiServiceBase
             HttpStatusCode.Forbidden => new UnauthorizedAccessException(message),
             HttpStatusCode.NotFound => new KeyNotFoundException(message),
             HttpStatusCode.Conflict => new InvalidOperationException(message),
-            HttpStatusCode.ServiceUnavailable => new CatalogUnavailableException(message),
+            HttpStatusCode.ServiceUnavailable => new ServiceUnavailableException(message),
             _ => new ApiException(message, response.StatusCode)
         };
     }

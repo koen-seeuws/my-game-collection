@@ -70,7 +70,7 @@ public partial class Consoles : IDisposable
 
     private async Task OpenConsoleAsync(GetMyConsolesResponse console)
     {
-        if (await ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console), readOnly: true) is not { } model)
+        if (await ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console), console) is not { } model)
             return;
 
         await ExecuteAsync(() => ConsolesApi.UpdateConsoleAsync(console.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
@@ -102,18 +102,28 @@ public partial class Consoles : IDisposable
         }), $"'{console.Name}' is now part of your collection!");
     }
 
-    private async Task<ConsoleFormModel?> ShowConsoleDialogAsync(string title, ConsoleFormModel model, bool readOnly = false)
+    /// <summary>Shows the console form; an <paramref name="existing"/> console opens read-only, with its pictures.</summary>
+    private async Task<ConsoleFormModel?> ShowConsoleDialogAsync(string title, ConsoleFormModel model, GetMyConsolesResponse? existing = null)
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
-            { "ReadOnly", readOnly },
+            { "ReadOnly", existing is not null },
+            { "Pictures", existing is null ? null : ItemPicturesModel.From(existing) },
+            { "OnPicturesChanged", EventCallback.Factory.Create(this, ReloadAsync) },
             { "Platforms", PlatformsInUse() }
         };
         var dialog = await DialogService.ShowAsync<ConsoleDialog>(title, parameters,
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
 
         return await dialog.Result is { Canceled: false, Data: ConsoleFormModel result } ? result : null;
+    }
+
+    /// <summary>Reloads the consoles behind an open dialog, e.g. after one of their pictures changed.</summary>
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
     }
 
     private async Task ExecuteAsync(Func<Task> call, string successMessage)

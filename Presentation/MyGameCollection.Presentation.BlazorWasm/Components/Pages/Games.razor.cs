@@ -102,7 +102,7 @@ public partial class Games : IDisposable
         }), $"'{game.Title}' is now part of your collection!");
     }
 
-    /// <summary>Shows the game form; an <paramref name="existing"/> game opens read-only, with its add-ons.</summary>
+    /// <summary>Shows the game form; an <paramref name="existing"/> game opens read-only, with its add-ons and pictures.</summary>
     private async Task<GameFormModel?> ShowGameDialogAsync(string title, GameFormModel model, GetMyGamesResponse? existing = null)
     {
         var parameters = new DialogParameters
@@ -112,6 +112,8 @@ public partial class Games : IDisposable
             { "GameKey", existing?.Key },
             { "AddOns", existing?.AddOns ?? [] },
             { "OnAddOnsChanged", EventCallback.Factory.Create(this, ReloadAsync) },
+            { "Pictures", existing is null ? null : ItemPicturesModel.From(existing) },
+            { "OnPicturesChanged", EventCallback.Factory.Create(this, ReloadAsync) },
             { "Platforms", _platformsInUse },
             { "Companies", _games.SelectMany(g => g.Developers.Concat(g.Publishers)).ToList() }
         };
@@ -121,7 +123,7 @@ public partial class Games : IDisposable
         return await dialog.Result is { Canceled: false, Data: GameFormModel result } ? result : null;
     }
 
-    /// <summary>Reloads the games behind an open dialog, e.g. after one of their add-ons changed.</summary>
+    /// <summary>Reloads the games behind an open dialog, e.g. after one of their add-ons or pictures changed.</summary>
     private async Task ReloadAsync()
     {
         await LoadAsync();

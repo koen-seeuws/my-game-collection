@@ -7,7 +7,8 @@
     <DialogContent>
         @if (!_editing)
         {
-            <GameDetails Model="Model" GameKey="GameKey" AddOns="AddOns" OnAddOnsChanged="OnAddOnsChanged" />
+            <GameDetails Model="Model" GameKey="GameKey" AddOns="AddOns" OnAddOnsChanged="OnAddOnsChanged"
+                         Pictures="Pictures" OnPicturesChanged="OnPicturesChanged" />
         }
         else
         {
@@ -311,6 +312,7 @@
                                           Placeholder="https://..." HelperText="Filled in from IGDB when available"
                                           Class="flex-grow-1" />
                         </MudStack>
+                        <OwnPicturesHint Pictures="Pictures" />
                     </MudItem>
                     <MudItem xs="12">
                         <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
@@ -349,6 +351,14 @@
     /// <summary>Opens an existing game read-only; its form only shows after pressing Edit.</summary>
     [Parameter]
     public bool ReadOnly { get; set; }
+
+    /// <summary>The pictures of an existing game, to manage them while it is shown read-only.</summary>
+    [Parameter]
+    public ItemPicturesModel? Pictures { get; set; }
+
+    /// <summary>Raised after a picture was added or deleted, or another thumbnail was chosen, so the page behind can reload.</summary>
+    [Parameter]
+    public EventCallback OnPicturesChanged { get; set; }
 
     /// <summary>The key of an existing game, to manage its add-ons while it is shown read-only.</summary>
     [Parameter]
@@ -487,7 +497,7 @@
 
             _refreshResult = "Updated from IGDB. Save to keep the changes.";
         }
-        catch (CatalogUnavailableException)
+        catch (ServiceUnavailableException)
         {
             _refreshResult = "IGDB could not be reached. Try again later.";
         }
@@ -575,7 +585,7 @@
         {
             // Another game was picked meanwhile.
         }
-        catch (CatalogUnavailableException)
+        catch (ServiceUnavailableException)
         {
             // Editions are a nice-to-have: the game itself is already filled in.
         }
@@ -663,7 +673,7 @@
             });
             _submitResult = (true, $"Thanks! Barcode {barcode} is now on ScanDex as {game.Name} on {platform.Name}.");
         }
-        catch (Exception ex) when (ex is CatalogUnavailableException or InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (ex is ServiceUnavailableException or InvalidOperationException or ArgumentException)
         {
             _submitResult = (false, ex.Message);
         }

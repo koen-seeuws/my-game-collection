@@ -36,16 +36,17 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
-    public void Migrations_keep_a_database_created_before_the_migrations_as_it_is()
+    public void Migrations_only_add_what_is_new_to_a_database_created_before_the_migrations()
     {
         var database = ConnectionString("existing.db");
         CreateWithEntityFramework(database);
-        var before = DescribeSchema(database);
+        var expected = DescribeSchema(database);
+        DropTablesSinceTheMigrations(database);
 
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
-        DescribeSchema(database).Should().Equal(before);
-        AppliedVersions(database).Should().Equal(1L, 2L);
+        DescribeSchema(database).Should().Equal(expected);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L);
     }
 
     [Fact]
@@ -58,7 +59,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L);
     }
 
     private string ConnectionString(string fileName) => $"Data Source={Path.Combine(_directory, fileName)}";
@@ -77,6 +78,16 @@ public sealed class DatabaseMigrationTests : IDisposable
         scope.ServiceProvider.GetRequiredService<GameCollectionDbContext>().Database.EnsureCreated();
         scope.ServiceProvider.GetRequiredService<AccountsDbContext>()
             .GetService<IRelationalDatabaseCreator>().CreateTables();
+    }
+
+    /// <summary>Entity Framework creates today's tables; back then these did not exist yet.</summary>
+    private static void DropTablesSinceTheMigrations(string connectionString)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """DROP TABLE "GamePictures"; DROP TABLE "ConsolePictures"; DROP TABLE "AccessoryPictures";""";
+        command.ExecuteNonQuery();
     }
 
     /// <summary>Every table's columns, keys, indexes and foreign keys, one line each (FluentMigrator's VersionInfo left out).</summary>

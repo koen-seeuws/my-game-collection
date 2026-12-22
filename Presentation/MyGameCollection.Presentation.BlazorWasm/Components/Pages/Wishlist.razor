@@ -42,8 +42,10 @@ else
         <div class="item-grid mb-6">
             @foreach (var game in games)
             {
+                var pictures = ItemPicturesModel.From(game);
                 <ItemCard @key="game.Key" Title="@game.Title" Subtitle="@GameCardGrid.Subtitle(game)"
-                          ThumbnailUrl="@game.ThumbnailUrl" Icon="@Icons.Material.Outlined.VideogameAsset" Status="game.Status"
+                          ThumbnailUrl="@pictures.ThumbnailUrl" OwnPicture="pictures.ShownKey is not null"
+                          Icon="@Icons.Material.Outlined.VideogameAsset" Status="game.Status"
                           ShowStatus="false" Notes="@game.Notes"
                           OnOpen="() => OpenGameAsync(game)" OnDelete="() => DeleteGameAsync(game)"
                           OnAcquire="() => AcquireGameAsync(game)">
@@ -93,8 +95,10 @@ else
         <div class="item-grid wide mb-6">
             @foreach (var console in consoles)
             {
+                var pictures = ItemPicturesModel.From(console);
                 <ItemCard @key="console.Key" Title="@console.Name" Subtitle="@console.Manufacturer"
-                          ThumbnailUrl="@console.ThumbnailUrl" Icon="@Icons.Material.Outlined.SportsEsports" Logo="true"
+                          ThumbnailUrl="@pictures.ThumbnailUrl" OwnPicture="pictures.ShownKey is not null"
+                          Icon="@Icons.Material.Outlined.SportsEsports" Logo="true"
                           Status="console.Status" ShowStatus="false" Notes="@console.Notes"
                           OnOpen="() => OpenConsoleAsync(console)" OnDelete="() => DeleteConsoleAsync(console)"
                           OnAcquire="() => AcquireConsoleAsync(console)" />
@@ -119,8 +123,10 @@ else
         <div class="item-grid wide">
             @foreach (var accessory in accessories)
             {
+                var pictures = ItemPicturesModel.From(accessory);
                 <ItemCard @key="accessory.Key" Title="@accessory.Name" Subtitle="@(accessory.Platform ?? "Any system")"
-                          ThumbnailUrl="@accessory.ThumbnailUrl" Icon="@accessory.Type.ToIcon()" Logo="true"
+                          ThumbnailUrl="@pictures.ThumbnailUrl" OwnPicture="pictures.ShownKey is not null"
+                          Icon="@accessory.Type.ToIcon()" Logo="true"
                           Status="accessory.Status" ShowStatus="false" Notes="@accessory.Notes"
                           OnOpen="() => OpenAccessoryAsync(accessory)" OnDelete="() => DeleteAccessoryAsync(accessory)"
                           OnAcquire="() => AcquireAccessoryAsync(accessory)">

@@ -1,8 +1,8 @@
 @* A console's details, read-only, shown when opening it before choosing to edit.
    Grouped like the console form, so everything that was filled in can be found again. *@
 <div class="item-details">
-    <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.SportsEsports" Alt="@Model.Name"
-                   Class="item-details-thumbnail logo" />
+    <ItemThumbnail Url="@(Pictures is null ? Model.ThumbnailUrl : Pictures.ThumbnailUrl)" Icon="@Icons.Material.Outlined.SportsEsports" Alt="@Model.Name"
+                   Class="@($"item-details-thumbnail logo {(Pictures?.ShownKey is null ? null : "own-picture")}")" />
     <div class="item-details-body">
         <StatusChip Status="Model.Status" />
 
@@ -41,6 +41,11 @@
                 <FormSection Title="Notes" Icon="@Icons.Material.Outlined.StickyNote2" />
                 <DetailField Wide="true"><span class="detail-notes">@Model.Notes</span></DetailField>
             }
+
+            @if (Pictures is not null)
+            {
+                <ItemPictures Pictures="Pictures" ItemName="@Model.Name" OnChanged="PicturesChangedAsync" />
+            }
         </MudGrid>
     </div>
 </div>
@@ -48,5 +53,14 @@
 @code {
     [Parameter, EditorRequired] public ConsoleFormModel Model { get; set; } = default!;
 
+    /// <summary>The console's pictures, to manage them. Empty for a console that is not saved yet.</summary>
+    [Parameter] public ItemPicturesModel? Pictures { get; set; }
+
+    /// <summary>Raised after a picture was added or deleted, or another thumbnail was chosen.</summary>
+    [Parameter] public EventCallback OnPicturesChanged { get; set; }
+
     private bool Owned => Model.Status == CollectionStatus.Owned;
+
+    /// <summary>Handled here rather than by the page right away, so the thumbnail above is drawn again as well.</summary>
+    private Task PicturesChangedAsync() => OnPicturesChanged.InvokeAsync();
 }

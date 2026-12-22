@@ -75,6 +75,8 @@ internal static class ConsoleMappings
         PurchaseOrigin = console.PurchaseOrigin?.Map<PurchaseOrigin>(),
         Notes = console.Notes,
         ThumbnailUrl = console.ThumbnailUrl,
+        PictureKeys = console.PictureKeys,
+        ThumbnailPictureKey = console.ThumbnailPictureKey,
         CatalogId = console.CatalogId
     };
 }

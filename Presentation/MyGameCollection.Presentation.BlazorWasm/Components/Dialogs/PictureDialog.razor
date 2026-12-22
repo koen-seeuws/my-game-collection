@@ -1,0 +1,11 @@
+@* One picture, as large as the screen allows. *@
+<MudDialog ContentClass="picture-dialog">
+    <DialogContent>
+        <img src="@Url" alt="@Alt" referrerpolicy="no-referrer" />
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [Parameter, EditorRequired] public string Url { get; set; } = string.Empty;
+    [Parameter] public string Alt { get; set; } = string.Empty;
+}

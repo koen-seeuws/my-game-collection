@@ -9,8 +9,11 @@ public sealed class ApiValidationException(IReadOnlyList<string> errors) : Argum
     public IReadOnlyList<string> Errors { get; } = errors;
 }
 
-/// <summary>An external catalog (IGDB or ScanDex) could not be reached; the message says so for the user.</summary>
-public sealed class CatalogUnavailableException(string message) : Exception(message);
+/// <summary>
+/// Something the server depends on (IGDB, ScanDex or the picture storage) could not be reached; the message says so for
+/// the user.
+/// </summary>
+public sealed class ServiceUnavailableException(string message) : Exception(message);
 
 /// <summary>The API replied with an error that is not one of the use cases' own (e.g. 500 Internal Server Error).</summary>
 public sealed class ApiException(string message, HttpStatusCode statusCode) : Exception(message)

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components;
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
 
 /// <summary>Calls the server's <c>CatalogController</c> (<c>api/catalog</c>), the external catalog (IGDB).</summary>
-/// <remarks>Every method throws <see cref="CatalogUnavailableException"/> when IGDB can't be reached.</remarks>
+/// <remarks>Every method throws <see cref="ServiceUnavailableException"/> when IGDB can't be reached.</remarks>
 public sealed class CatalogApiService(HttpClient http, NavigationManager navigation) : ApiServiceBase(http, navigation)
 {
     public Task<IReadOnlyList<SearchCatalogGamesResponse>> SearchGamesAsync(string search, CancellationToken cancellationToken = default) =>

@@ -6,7 +6,7 @@
     <DialogContent>
         @if (!_editing)
         {
-            <ConsoleDetails Model="Model" />
+            <ConsoleDetails Model="Model" Pictures="Pictures" OnPicturesChanged="OnPicturesChanged" />
         }
         else
         {
@@ -126,6 +126,7 @@
                                           Placeholder="https://..." HelperText="Filled in from IGDB when available"
                                           Class="flex-grow-1" />
                         </MudStack>
+                        <OwnPicturesHint Pictures="Pictures" />
                     </MudItem>
                     <MudItem xs="12">
                         <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
@@ -164,6 +165,14 @@
     /// <summary>Opens an existing console read-only; its form only shows after pressing Edit.</summary>
     [Parameter]
     public bool ReadOnly { get; set; }
+
+    /// <summary>The pictures of an existing console, to manage them while it is shown read-only.</summary>
+    [Parameter]
+    public ItemPicturesModel? Pictures { get; set; }
+
+    /// <summary>Raised after a picture was added or deleted, or another thumbnail was chosen, so the page behind can reload.</summary>
+    [Parameter]
+    public EventCallback OnPicturesChanged { get; set; }
 
     private bool _editing;
 

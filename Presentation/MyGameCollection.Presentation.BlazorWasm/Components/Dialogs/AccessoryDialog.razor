@@ -4,7 +4,7 @@
     <DialogContent>
         @if (!_editing)
         {
-            <AccessoryDetails Model="Model" />
+            <AccessoryDetails Model="Model" Pictures="Pictures" OnPicturesChanged="OnPicturesChanged" />
         }
         else
         {
@@ -84,6 +84,7 @@
                                           Variant="Variant.Outlined" MaxLength="500" Immediate="true" Clearable="true"
                                           Placeholder="https://..." Class="flex-grow-1" />
                         </MudStack>
+                        <OwnPicturesHint Pictures="Pictures" />
                     </MudItem>
                     <MudItem xs="12">
                         <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
@@ -126,6 +127,14 @@
     /// <summary>Opens an existing accessory read-only; its form only shows after pressing Edit.</summary>
     [Parameter]
     public bool ReadOnly { get; set; }
+
+    /// <summary>The pictures of an existing accessory, to manage them while it is shown read-only.</summary>
+    [Parameter]
+    public ItemPicturesModel? Pictures { get; set; }
+
+    /// <summary>Raised after a picture was added or deleted, or another thumbnail was chosen, so the page behind can reload.</summary>
+    [Parameter]
+    public EventCallback OnPicturesChanged { get; set; }
 
     private bool _editing;
 

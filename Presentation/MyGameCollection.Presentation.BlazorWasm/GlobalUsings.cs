@@ -8,4 +8,5 @@ global using MyGameCollection.Presentation.Contracts.Collection;
 global using MyGameCollection.Presentation.Contracts.Consoles;
 global using MyGameCollection.Presentation.Contracts.Games;
 global using MyGameCollection.Presentation.Contracts.Invites;
+global using MyGameCollection.Presentation.Contracts.Pictures;
 global using MyGameCollection.Presentation.Contracts.Users;

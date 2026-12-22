@@ -79,7 +79,9 @@ else
         <div class="item-grid wide">
             @foreach (var accessory in accessories)
             {
-                <ItemCard @key="accessory.Key" Title="@accessory.Name" Subtitle="@Subtitle(accessory)" ThumbnailUrl="@accessory.ThumbnailUrl"
+                var pictures = ItemPicturesModel.From(accessory);
+                <ItemCard @key="accessory.Key" Title="@accessory.Name" Subtitle="@Subtitle(accessory)" ThumbnailUrl="@pictures.ThumbnailUrl"
+                          OwnPicture="pictures.ShownKey is not null"
                           Icon="@accessory.Type.ToIcon()" Logo="true" Status="accessory.Status" Notes="@accessory.Notes"
                           PurchasePrice="accessory.PurchasePrice" PurchaseDate="accessory.PurchaseDate"
                           OnOpen="() => OpenAccessoryAsync(accessory)" OnDelete="() => DeleteAccessoryAsync(accessory)"

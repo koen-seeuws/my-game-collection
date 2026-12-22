@@ -13,5 +13,6 @@ deploy/
 *.db
 *.db-shm
 *.db-wal
+/pictures/
 Dockerfile
 .dockerignore

@@ -111,6 +111,8 @@ internal static class GameMappings
         CompletedOn = game.CompletedOn,
         Notes = game.Notes,
         ThumbnailUrl = game.ThumbnailUrl,
+        PictureKeys = game.PictureKeys,
+        ThumbnailPictureKey = game.ThumbnailPictureKey,
         CatalogId = game.CatalogId,
         AddOns = game.AddOns.Select(x => x.ToResponse()).ToList()
     };

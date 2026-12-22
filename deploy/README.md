@@ -60,6 +60,13 @@ Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workfl
    Both stacks must have a different `STACK_NAME`, `DATA_DIR` and `TUNNEL_ALIAS`: they'd otherwise replace each
    other's containers, share a database folder, or the tunnel couldn't tell them apart. Keep `STACK_NAME` the same
    as the Portainer stack's name. The IGDB/ScanDex keys can be the same.
+
+   The pictures people add of their items are kept on the server, in `<DATA_DIR>/pictures`. To keep them in Azure
+   Blob Storage instead, set `PICTURE_STORAGE_PROVIDER` to `AzureBlobStorage` and `AZURE_STORAGE_CONNECTION_STRING` to
+   the storage account's connection string (Azure portal → the storage account → *Access keys*). The app creates a
+   private container named `pictures` in it; give each environment its own storage account. Changing the provider
+   later doesn't move the pictures that are there already: copy them yourself. Both providers use the same folder
+   structure, `{collection id}/{games|consoles|accessories}/{item id}/{picture id}`.
 4. **Deploy each stack.** On first start the app creates the database tables and, as long as there is no
    administrator, logs a one-time link to create the administrator account. Find it in the logs of the stack's
    `app` container (Portainer → *Containers* → *my-game-collection-app-1* or *my-game-collection-test-app-1* →
@@ -102,3 +109,6 @@ docker exec my-game-collection-db-1 pg_dump -U mygamecollection mygamecollection
 ```
 
 Copying the folder itself is only safe while the stack is stopped.
+
+The pictures people add are plain files in `<DATA_DIR>/pictures` (unless they're in Azure Blob Storage), which the dump
+doesn't include. Copy that folder too, any time; make the dump first, so every picture in it has its file.

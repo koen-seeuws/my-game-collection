@@ -48,6 +48,11 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyL
                 CompletedOn = game.CompletedOn,
                 Notes = game.Notes,
                 ThumbnailUrl = game.ThumbnailUrl,
+                PictureKeys = game.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),
+                ThumbnailPictureKey = game.Pictures
+                    .Where(picture => picture.IsThumbnail)
+                    .Select(picture => (Guid?)picture.Key)
+                    .FirstOrDefault(),
                 CatalogId = game.CatalogId,
                 Players = new PlayerModes
                 {

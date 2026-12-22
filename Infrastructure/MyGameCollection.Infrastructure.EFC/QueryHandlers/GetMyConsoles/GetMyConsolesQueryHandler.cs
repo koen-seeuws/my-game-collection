@@ -40,6 +40,11 @@ public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IRea
                 PurchaseOrigin = console.PurchaseOrigin,
                 Notes = console.Notes,
                 ThumbnailUrl = console.ThumbnailUrl,
+                PictureKeys = console.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),
+                ThumbnailPictureKey = console.Pictures
+                    .Where(picture => picture.IsThumbnail)
+                    .Select(picture => (Guid?)picture.Key)
+                    .FirstOrDefault(),
                 CatalogId = console.CatalogId
             })
             .ToListAsync(ct);

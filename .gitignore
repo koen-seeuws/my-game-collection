@@ -564,5 +564,8 @@ FodyWeavers.xsd
 *.db-shm
 *.db-wal
 
+# Own pictures of games, consoles and accessories (development, see PictureStorage in appsettings.json)
+/pictures/
+
 # Rider / IntelliJ project files
 .idea/

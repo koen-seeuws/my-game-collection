@@ -78,6 +78,8 @@ internal static class AccessoryMappings
         PurchasePrice = accessory.PurchasePrice,
         PurchaseOrigin = accessory.PurchaseOrigin?.Map<PurchaseOrigin>(),
         Notes = accessory.Notes,
-        ThumbnailUrl = accessory.ThumbnailUrl
+        ThumbnailUrl = accessory.ThumbnailUrl,
+        PictureKeys = accessory.PictureKeys,
+        ThumbnailPictureKey = accessory.ThumbnailPictureKey
     };
 }

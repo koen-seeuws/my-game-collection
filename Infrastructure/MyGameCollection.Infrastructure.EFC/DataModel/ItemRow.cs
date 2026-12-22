@@ -3,7 +3,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 namespace MyGameCollection.Infrastructure.EFC.DataModel;
 
 /// <summary>The columns of everything that is owned or wished for: games, consoles, accessories and add-ons.</summary>
-public abstract class ItemRow
+public abstract class ItemRow : IPositionedRow
 {
     public int Id { get; set; }
 

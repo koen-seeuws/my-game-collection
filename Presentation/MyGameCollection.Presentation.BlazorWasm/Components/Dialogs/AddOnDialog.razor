@@ -183,7 +183,7 @@
             _catalogAddOns = (await CatalogApi.GetGameAddOnsAsync(gameId, _cts.Token)).Select(addOn => addOn.ToModel()).ToList();
             _pickedAddOn = _catalogAddOns.FirstOrDefault(a => a.Id == Model.CatalogId);
         }
-        catch (Exception ex) when (ex is CatalogUnavailableException or OperationCanceledException)
+        catch (Exception ex) when (ex is ServiceUnavailableException or OperationCanceledException)
         {
             // The add-on can still be searched for or filled in by hand.
         }

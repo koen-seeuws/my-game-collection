@@ -1,4 +1,5 @@
 using FluentValidation;
+using MyGameCollection.Application.Abstractions.Services.Pictures;
 using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Validation;
@@ -75,6 +76,26 @@ public static class RuleBuilderExtensions
         ruleBuilder
             .NotEmpty()
             .WithMessage("Choose an item.");
+
+    public static IRuleBuilderOptions<T, CollectionItemType> ItemType<T>(this IRuleBuilder<T, CollectionItemType> ruleBuilder) =>
+        ruleBuilder
+            .IsInEnum()
+            .WithMessage("Choose a game, console or accessory.");
+
+    public static IRuleBuilderOptions<T, Guid> PictureKey<T>(this IRuleBuilder<T, Guid> ruleBuilder) =>
+        ruleBuilder
+            .NotEmpty()
+            .WithMessage("Choose a picture.");
+
+    /// <summary>A JPEG, PNG or WebP image of at most <see cref="CollectionItemLimits.MaxPictureBytes"/>.</summary>
+    public static IRuleBuilderOptions<T, byte[]> Picture<T>(this IRuleBuilderInitial<T, byte[]> ruleBuilder) =>
+        ruleBuilder
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("Choose a picture.")
+            .Must(content => content.Length <= CollectionItemLimits.MaxPictureBytes)
+            .WithMessage($"A picture cannot be larger than {CollectionItemLimits.MaxPictureBytes / 1024 / 1024} MB.")
+            .Must(content => PictureFormat.ContentTypeOf(content) is not null)
+            .WithMessage("The file is not a picture that can be added. Use a JPEG, PNG or WebP.");
 
     private static bool IsHttpUrl(string value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri)

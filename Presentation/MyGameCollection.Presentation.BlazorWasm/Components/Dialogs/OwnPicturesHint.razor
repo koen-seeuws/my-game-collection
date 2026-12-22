@@ -1,0 +1,18 @@
+@* Under the thumbnail URL in a form: where the owner's own pictures are, as those are not part of the form. *@
+@if (Pictures is null)
+{
+    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+        To use your own pictures, save first: they are added from the item's details.
+    </MudText>
+}
+else if (Pictures.ShownKey is not null)
+{
+    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+        One of your own pictures is the thumbnail now. You can go back to this one from the item's details.
+    </MudText>
+}
+
+@code {
+    /// <summary>The pictures of an item that exists already. Empty for a new one.</summary>
+    [Parameter] public ItemPicturesModel? Pictures { get; set; }
+}

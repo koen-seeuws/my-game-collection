@@ -77,7 +77,7 @@ public partial class Accessories : IDisposable
 
     private async Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
-        if (await ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory), readOnly: true) is not { } model)
+        if (await ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory), accessory) is not { } model)
             return;
 
         await ExecuteAsync(() => AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
@@ -109,12 +109,15 @@ public partial class Accessories : IDisposable
         }), $"'{accessory.Name}' is now part of your collection!");
     }
 
-    private async Task<AccessoryFormModel?> ShowAccessoryDialogAsync(string title, AccessoryFormModel model, bool readOnly = false)
+    /// <summary>Shows the accessory form; an <paramref name="existing"/> accessory opens read-only, with its pictures.</summary>
+    private async Task<AccessoryFormModel?> ShowAccessoryDialogAsync(string title, AccessoryFormModel model, GetMyAccessoriesResponse? existing = null)
     {
         var parameters = new DialogParameters<AccessoryDialog>
         {
             { d => d.Model, model },
-            { d => d.ReadOnly, readOnly },
+            { d => d.ReadOnly, existing is not null },
+            { d => d.Pictures, existing is null ? null : ItemPicturesModel.From(existing) },
+            { d => d.OnPicturesChanged, EventCallback.Factory.Create(this, ReloadAsync) },
             { d => d.Platforms, PlatformsInUse() },
             { d => d.Manufacturers, _accessories.Select(a => a.Manufacturer).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList() }
         };
@@ -122,6 +125,13 @@ public partial class Accessories : IDisposable
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
 
         return await dialog.Result is { Canceled: false, Data: AccessoryFormModel result } ? result : null;
+    }
+
+    /// <summary>Reloads the accessories behind an open dialog, e.g. after one of their pictures changed.</summary>
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
     }
 
     private async Task ExecuteAsync(Func<Task> call, string successMessage)

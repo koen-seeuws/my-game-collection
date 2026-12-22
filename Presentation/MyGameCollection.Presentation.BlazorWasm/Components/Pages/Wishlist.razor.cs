@@ -77,7 +77,8 @@ public partial class Wishlist : IDisposable
 
     private async Task OpenGameAsync(GetMyGamesResponse game)
     {
-        if (await ShowFormDialogAsync<GameDialog, GameFormModel>(game.Title, GameFormModel.From(game), readOnly: true, game) is not { } model)
+        if (await ShowFormDialogAsync<GameDialog, GameFormModel>(game.Title, GameFormModel.From(game),
+                ItemPicturesModel.From(game), game) is not { } model)
             return;
 
         await ExecuteAsync(() => GamesApi.UpdateGameAsync(game.Key, model.ToUpdateRequest()), $"'{model.Title}' updated.");
@@ -152,7 +153,8 @@ public partial class Wishlist : IDisposable
 
     private async Task OpenConsoleAsync(GetMyConsolesResponse console)
     {
-        if (await ShowFormDialogAsync<ConsoleDialog, ConsoleFormModel>(console.Name, ConsoleFormModel.From(console), readOnly: true) is not { } model)
+        if (await ShowFormDialogAsync<ConsoleDialog, ConsoleFormModel>(console.Name, ConsoleFormModel.From(console),
+                ItemPicturesModel.From(console)) is not { } model)
             return;
 
         await ExecuteAsync(() => ConsolesApi.UpdateConsoleAsync(console.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
@@ -192,7 +194,7 @@ public partial class Wishlist : IDisposable
     private async Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
         if (await ShowFormDialogAsync<AccessoryDialog, AccessoryFormModel>(accessory.Name, AccessoryFormModel.From(accessory),
-                readOnly: true) is not { } model)
+                ItemPicturesModel.From(accessory)) is not { } model)
             return;
 
         await ExecuteAsync(() => AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
@@ -219,14 +221,17 @@ public partial class Wishlist : IDisposable
 
     // ---- Helpers ----
 
-    private async Task<TModel?> ShowFormDialogAsync<TDialog, TModel>(string title, TModel model, bool readOnly = false,
+    /// <summary>Shows a form; an existing item, of which the <paramref name="pictures"/> are given, opens read-only.</summary>
+    private async Task<TModel?> ShowFormDialogAsync<TDialog, TModel>(string title, TModel model, ItemPicturesModel? pictures = null,
         GetMyGamesResponse? game = null)
         where TDialog : ComponentBase where TModel : class
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
-            { "ReadOnly", readOnly },
+            { "ReadOnly", pictures is not null },
+            { "Pictures", pictures },
+            { "OnPicturesChanged", EventCallback.Factory.Create(this, ReloadAsync) },
             { "Platforms", PlatformsInUse() }
         };
         if (typeof(TDialog) == typeof(GameDialog))
@@ -260,7 +265,7 @@ public partial class Wishlist : IDisposable
         await DialogService.ShowMessageBoxAsync("Delete", $"Are you sure you want to delete '{name}'?",
             yesText: "Delete", cancelText: "Cancel") == true;
 
-    /// <summary>Reloads the wishlist behind an open dialog, e.g. after an add-on of a game changed.</summary>
+    /// <summary>Reloads the wishlist behind an open dialog, e.g. after an add-on or picture changed.</summary>
     private async Task ReloadAsync()
     {
         await LoadAsync();
