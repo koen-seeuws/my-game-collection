@@ -10,9 +10,9 @@ namespace MyGameCollection.Presentation.Server.Api.Mapping;
 /// <summary>Turns add-on requests into commands.</summary>
 internal static class AddOnMappings
 {
-    public static AddAddOnCommand ToCommand(this AddAddOnRequest request) => new()
+    public static AddAddOnCommand ToCommand(this AddAddOnRequest request, Guid gameKey) => new()
     {
-        GameKey = request.GameKey,
+        GameKey = gameKey,
         Title = request.Title,
         Type = request.Type.Map<Domain.AddOnType>(),
         Format = request.Format.Map<Domain.GameFormat>(),
@@ -28,8 +28,9 @@ internal static class AddOnMappings
         CatalogId = request.CatalogId
     };
 
-    public static UpdateAddOnCommand ToCommand(this UpdateAddOnRequest request, Guid key) => new()
+    public static UpdateAddOnCommand ToCommand(this UpdateAddOnRequest request, Guid gameKey, Guid key) => new()
     {
+        GameKey = gameKey,
         Key = key,
         Title = request.Title,
         Type = request.Type.Map<Domain.AddOnType>(),
@@ -46,8 +47,9 @@ internal static class AddOnMappings
         CatalogId = request.CatalogId
     };
 
-    public static AcquireAddOnCommand ToAcquireAddOnCommand(this AcquireItemRequest request, Guid key) => new()
+    public static AcquireAddOnCommand ToAcquireAddOnCommand(this AcquireItemRequest request, Guid gameKey, Guid key) => new()
     {
+        GameKey = gameKey,
         Key = key,
         PurchaseDate = request.PurchaseDate,
         PurchasePrice = request.PurchasePrice,

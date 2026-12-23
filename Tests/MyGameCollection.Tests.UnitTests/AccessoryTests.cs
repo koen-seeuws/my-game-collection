@@ -2,7 +2,7 @@ using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 using MyGameCollection.Application.Validation.Validators.AddAccessory;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
-using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -11,42 +11,33 @@ public class AccessoryTests
     private static readonly DateOnly Today = new(2026, 11, 27);
 
     [Fact]
-    public void AddAccessory_AddsAccessoryWithNormalisedDetailsAndReturnsItsKey()
+    public void AddAccessory_CreatesAnAccessoryWithNormalisedDetails()
     {
-        var collection = Empty();
-
-        var key = collection.AddAccessory(" Zapper ", AccessoryType.Peripheral, platform: " NES ", manufacturer: "  ",
+        var accessory = Accessory.Create(Owner, " Zapper ", AccessoryType.Peripheral, platform: " NES ", manufacturer: "  ",
             colour: " Orange ", quantity: 2);
 
-        var accessory = collection.Accessories.Should().ContainSingle().Subject;
-        accessory.Key.Should().Be(key);
+        accessory.Key.Should().NotBeEmpty();
+        accessory.CollectionKey.Should().Be(Owner);
         accessory.Name.Should().Be("Zapper");
         accessory.Type.Should().Be(AccessoryType.Peripheral);
         accessory.Platform.Should().Be("NES");
         accessory.Manufacturer.Should().BeNull();
         accessory.Colour.Should().Be("Orange");
         accessory.Quantity.Should().Be(2);
-        collection.Games.Should().BeEmpty();
-        collection.Consoles.Should().BeEmpty();
     }
 
     [Fact]
     public void AddAccessory_WithoutPlatform_WorksWithAnySystem()
     {
-        var collection = Empty();
+        var accessory = Accessory.Create(Owner, "HDMI cable", AccessoryType.CableOrPower, platform: " ");
 
-        collection.AddAccessory("HDMI cable", AccessoryType.CableOrPower, platform: " ");
-
-        collection.Accessories[0].Platform.Should().BeNull();
+        accessory.Platform.Should().BeNull();
     }
 
     [Fact]
     public void AddAccessory_WithoutName_Throws()
     {
-        var collection = Empty();
-
-        collection.Invoking(c => c.AddAccessory(" ")).Should().Throw<ArgumentException>();
-        collection.Accessories.Should().BeEmpty();
+        FluentActions.Invoking(() => Accessory.Create(Owner, " ")).Should().Throw<ArgumentException>();
     }
 
     [Theory]
@@ -55,82 +46,44 @@ public class AccessoryTests
     [InlineData(CollectionItemLimits.MaxAccessoryQuantity + 1)]
     public void AddAccessory_QuantityOutOfRange_Throws(int quantity)
     {
-        var collection = Empty();
-
-        collection.Invoking(c => c.AddAccessory("Wii Remote", quantity: quantity))
+        FluentActions.Invoking(() => Accessory.Create(Owner, "Wii Remote", quantity: quantity))
             .Should().Throw<ArgumentOutOfRangeException>();
-        collection.Accessories.Should().BeEmpty();
     }
 
     [Fact]
     public void AddAccessory_UnknownType_Throws()
     {
-        var collection = Empty();
-
-        collection.Invoking(c => c.AddAccessory("Thing", (AccessoryType)99)).Should().Throw<ArgumentOutOfRangeException>();
+        FluentActions.Invoking(() => Accessory.Create(Owner, "Thing", (AccessoryType)99)).Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Fact]
     public void AddAccessory_OnWishlist_DropsPurchaseOrigin()
     {
-        var collection = Empty();
+        var accessory = Accessory.Create(Owner, "GameCube Controller", status: CollectionStatus.Wishlist, purchaseOrigin: PurchaseOrigin.New);
 
-        collection.AddAccessory("GameCube Controller", status: CollectionStatus.Wishlist, purchaseOrigin: PurchaseOrigin.New);
-
-        collection.Accessories[0].PurchaseOrigin.Should().BeNull();
+        accessory.PurchaseOrigin.Should().BeNull();
     }
 
     [Fact]
-    public void UpdateAccessory_ExistingKey_ReplacesDetails()
+    public void UpdateAccessory_ReplacesDetails()
     {
-        var accessory = Accessory();
-        var collection = WithAccessories(accessory);
+        var accessory = SomeAccessory();
 
-        collection.UpdateAccessory(accessory.Key, "DualShock 2", AccessoryType.Controller, platform: "PlayStation 2",
+        var updated = accessory.Update("DualShock 2", AccessoryType.Controller, platform: "PlayStation 2",
             colour: "Ocean Blue", quantity: 3);
 
-        collection.Accessories[0].Key.Should().Be(accessory.Key);
-        collection.Accessories[0].Colour.Should().Be("Ocean Blue");
-        collection.Accessories[0].Quantity.Should().Be(3);
-    }
-
-    [Fact]
-    public void UpdateAccessory_UnknownKey_ThrowsKeyNotFoundException()
-    {
-        var collection = WithAccessories(Accessory());
-
-        collection.Invoking(c => c.UpdateAccessory(Guid.NewGuid(), "Memory Card")).Should().Throw<KeyNotFoundException>();
-    }
-
-    [Fact]
-    public void DeleteAccessory_RemovesOnlyMatchingAccessory()
-    {
-        var keep = Accessory("Keep");
-        var remove = Accessory("Remove");
-        var collection = WithAccessories(keep, remove);
-
-        collection.DeleteAccessory(remove.Key);
-
-        collection.Accessories.Should().Equal(keep);
-    }
-
-    [Fact]
-    public void DeleteAccessory_UnknownKey_ThrowsKeyNotFoundException()
-    {
-        var collection = Empty();
-
-        collection.Invoking(c => c.DeleteAccessory(Guid.NewGuid())).Should().Throw<KeyNotFoundException>();
+        updated.Key.Should().Be(accessory.Key);
+        updated.Colour.Should().Be("Ocean Blue");
+        updated.Quantity.Should().Be(3);
     }
 
     [Fact]
     public void AcquireAccessory_WishlistAccessory_BecomesOwnedWithPurchaseDetails()
     {
-        var wished = Accessory(status: CollectionStatus.Wishlist);
-        var collection = WithAccessories(wished);
+        var wished = SomeAccessory(status: CollectionStatus.Wishlist);
 
-        collection.AcquireAccessory(wished.Key, Today, 25m, PurchaseOrigin.Secondhand);
+        var acquired = wished.Acquire(Today, 25m, PurchaseOrigin.Secondhand);
 
-        var acquired = collection.Accessories.Should().ContainSingle().Subject;
         acquired.Status.Should().Be(CollectionStatus.Owned);
         acquired.PurchaseDate.Should().Be(Today);
         acquired.PurchasePrice.Should().Be(25m);
@@ -140,20 +93,17 @@ public class AccessoryTests
     [Fact]
     public void AcquireAccessory_AlreadyOwned_ThrowsInvalidOperationException()
     {
-        var owned = Accessory();
-        var collection = WithAccessories(owned);
+        var owned = SomeAccessory();
 
-        collection.Invoking(c => c.AcquireAccessory(owned.Key, Today, 10m)).Should().Throw<InvalidOperationException>();
+        owned.Invoking(i => i.Acquire(Today, 10m)).Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
-    public void AcquireAccessory_NegativePrice_ThrowsAndLeavesItOnWishlist()
+    public void AcquireAccessory_NegativePrice_Throws()
     {
-        var wished = Accessory(status: CollectionStatus.Wishlist);
-        var collection = WithAccessories(wished);
+        var wished = SomeAccessory(status: CollectionStatus.Wishlist);
 
-        collection.Invoking(c => c.AcquireAccessory(wished.Key, Today, -5m)).Should().Throw<ArgumentOutOfRangeException>();
-        collection.Accessories[0].Status.Should().Be(CollectionStatus.Wishlist);
+        wished.Invoking(i => i.Acquire(Today, -5m)).Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Theory]

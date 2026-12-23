@@ -14,7 +14,7 @@ using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Presentation.BlazorWasm.Models;
 using MyGameCollection.Presentation.Contracts.Games;
-using Contracts = MyGameCollection.Presentation.Contracts;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -23,107 +23,87 @@ public class PictureTests
 {
     private const string IgdbCover = "https://images.igdb.com/igdb/image/upload/t_cover_big/co1234.jpg";
 
-    public static TheoryData<CollectionItemType> ItemTypes => new(Enum.GetValues<CollectionItemType>());
-
-    [Theory]
-    [MemberData(nameof(ItemTypes))]
-    public void Every_kind_of_item_can_have_pictures(CollectionItemType itemType)
+    [Fact]
+    public void Pictures_are_kept_in_the_order_they_were_added()
     {
-        var (collection, itemKey) = CollectionWith(itemType);
+        var console = SomeConsole().AddPicture("image/jpeg").AddPicture("image/png");
 
-        var first = collection.AddPicture(itemType, itemKey, "image/jpeg");
-        var second = collection.AddPicture(itemType, itemKey, "image/png");
-
-        collection.PicturesOf(itemType, itemKey).All.Should().Equal(
-            new ItemPicture { Key = first, ContentType = "image/jpeg" },
-            new ItemPicture { Key = second, ContentType = "image/png" });
+        console.Pictures.All.Select(p => p.ContentType).Should().Equal("image/jpeg", "image/png");
+        console.Pictures.All.Select(p => p.Key).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
     public void Choosing_an_own_picture_keeps_the_IGDB_thumbnail_to_go_back_to()
     {
-        var game = GameCollectionBuilder.Game() with { ThumbnailUrl = IgdbCover };
-        var collection = GameCollectionBuilder.WithGames(game);
-        var picture = collection.AddPicture(CollectionItemType.Game, game.Key, "image/jpeg");
-        collection.Games[0].Pictures.ThumbnailKey.Should().BeNull("adding a picture doesn't choose it");
+        var game = (SomeGame() with { ThumbnailUrl = IgdbCover }).AddPicture("image/jpeg");
+        var picture = game.Pictures.All[0].Key;
+        game.Pictures.ThumbnailKey.Should().BeNull("adding a picture doesn't choose it");
 
-        collection.SelectThumbnail(CollectionItemType.Game, game.Key, picture);
+        game = game.SelectThumbnail(picture);
 
-        collection.Games[0].Pictures.ThumbnailKey.Should().Be(picture);
-        collection.Games[0].ThumbnailUrl.Should().Be(IgdbCover);
+        game.Pictures.ThumbnailKey.Should().Be(picture);
+        game.ThumbnailUrl.Should().Be(IgdbCover);
 
-        collection.SelectThumbnail(CollectionItemType.Game, game.Key, null);
+        game = game.SelectThumbnail(null);
 
-        collection.Games[0].Pictures.ThumbnailKey.Should().BeNull();
-        collection.Games[0].Pictures.All.Should().ContainSingle();
-        collection.Games[0].ThumbnailUrl.Should().Be(IgdbCover);
+        game.Pictures.ThumbnailKey.Should().BeNull();
+        game.Pictures.All.Should().ContainSingle();
+        game.ThumbnailUrl.Should().Be(IgdbCover);
     }
 
     [Fact]
     public void Deleting_the_thumbnail_goes_back_to_the_IGDB_one()
     {
-        var game = GameCollectionBuilder.Game() with { ThumbnailUrl = IgdbCover };
-        var collection = GameCollectionBuilder.WithGames(game);
-        var kept = collection.AddPicture(CollectionItemType.Game, game.Key, "image/jpeg");
-        var deleted = collection.AddPicture(CollectionItemType.Game, game.Key, "image/jpeg");
-        collection.SelectThumbnail(CollectionItemType.Game, game.Key, deleted);
+        var game = (SomeGame() with { ThumbnailUrl = IgdbCover }).AddPicture("image/jpeg").AddPicture("image/jpeg");
+        var (kept, deleted) = (game.Pictures.All[0].Key, game.Pictures.All[1].Key);
 
-        collection.DeletePictures(CollectionItemType.Game, game.Key, [deleted]).Should().Equal(deleted);
+        game = game.SelectThumbnail(deleted).DeletePictures([deleted]);
 
-        collection.Games[0].Pictures.All.Should().ContainSingle().Which.Key.Should().Be(kept);
-        collection.Games[0].Pictures.ThumbnailKey.Should().BeNull();
-        collection.Games[0].ThumbnailUrl.Should().Be(IgdbCover);
+        game.Pictures.All.Should().ContainSingle().Which.Key.Should().Be(kept);
+        game.Pictures.ThumbnailKey.Should().BeNull();
+        game.ThumbnailUrl.Should().Be(IgdbCover);
     }
 
     [Fact]
     public void Deleting_another_picture_keeps_the_thumbnail()
     {
-        var (collection, itemKey) = CollectionWith(CollectionItemType.Console);
-        var thumbnail = collection.AddPicture(CollectionItemType.Console, itemKey, "image/jpeg");
-        var other = collection.AddPicture(CollectionItemType.Console, itemKey, "image/jpeg");
-        collection.SelectThumbnail(CollectionItemType.Console, itemKey, thumbnail);
+        var accessory = SomeAccessory().AddPicture("image/jpeg").AddPicture("image/jpeg");
+        var (thumbnail, other) = (accessory.Pictures.All[0].Key, accessory.Pictures.All[1].Key);
 
-        collection.DeletePictures(CollectionItemType.Console, itemKey, [other]).Should().Equal(other);
+        accessory = accessory.SelectThumbnail(thumbnail).DeletePictures([other]);
 
-        collection.Consoles[0].Pictures.ThumbnailKey.Should().Be(thumbnail);
+        accessory.Pictures.ThumbnailKey.Should().Be(thumbnail);
     }
 
     [Fact]
     public void A_picture_of_another_item_cannot_be_chosen_or_deleted()
     {
-        var mine = GameCollectionBuilder.Game();
-        var other = GameCollectionBuilder.Game("F-Zero");
-        var collection = GameCollectionBuilder.WithGames(mine, other);
-        var picture = collection.AddPicture(CollectionItemType.Game, other.Key, "image/jpeg");
+        var other = SomeGame("F-Zero").AddPicture("image/jpeg").Pictures.All[0].Key;
+        var mine = SomeGame().AddPicture("image/jpeg");
 
-        collection.Invoking(c => c.SelectThumbnail(CollectionItemType.Game, mine.Key, picture)).Should().Throw<InvalidOperationException>();
-        collection.DeletePictures(CollectionItemType.Game, mine.Key, [picture]).Should().BeEmpty();
-        collection.PicturesOf(CollectionItemType.Game, other.Key).All.Should().ContainSingle();
-        collection.Invoking(c => c.AddPicture(CollectionItemType.Console, mine.Key, "image/jpeg")).Should().Throw<KeyNotFoundException>();
+        mine.Invoking(g => g.SelectThumbnail(other)).Should().Throw<InvalidOperationException>();
+        mine.DeletePictures([other]).Pictures.All.Should().Equal(mine.Pictures.All);
+        mine.Pictures.Contains(other).Should().BeFalse();
     }
 
     [Fact]
     public void An_item_has_a_limited_number_of_pictures()
     {
-        var (collection, itemKey) = CollectionWith(CollectionItemType.Game);
-        for (var i = 0; i < CollectionItemLimits.MaxPictures; i++)
-            collection.AddPicture(CollectionItemType.Game, itemKey, "image/jpeg");
+        var game = Enumerable.Range(0, CollectionItemLimits.MaxPictures).Aggregate(SomeGame(), (g, _) => g.AddPicture("image/jpeg"));
 
-        collection.Invoking(c => c.AddPicture(CollectionItemType.Game, itemKey, "image/jpeg")).Should().Throw<InvalidOperationException>();
+        game.Invoking(g => g.AddPicture("image/jpeg")).Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
     public void Editing_an_item_keeps_its_pictures()
     {
-        var game = GameCollectionBuilder.Game();
-        var collection = GameCollectionBuilder.WithGames(game);
-        var picture = collection.AddPicture(CollectionItemType.Game, game.Key, "image/jpeg");
-        collection.SelectThumbnail(CollectionItemType.Game, game.Key, picture);
+        var game = SomeGame().AddPicture("image/jpeg");
+        var picture = game.Pictures.All[0].Key;
 
-        collection.UpdateGame(game.Key, "Super Mario World 2", game.Platform);
+        game = game.SelectThumbnail(picture).Update("Super Mario World 2", game.Platform);
 
-        collection.Games[0].Title.Should().Be("Super Mario World 2");
-        collection.Games[0].Pictures.ThumbnailKey.Should().Be(picture);
+        game.Title.Should().Be("Super Mario World 2");
+        game.Pictures.ThumbnailKey.Should().Be(picture);
     }
 
     [Theory]
@@ -290,20 +270,6 @@ public class PictureTests
             PictureKeys = keys,
             ThumbnailPictureKey = chosen
         });
-
-    private static (GameCollection Collection, Guid ItemKey) CollectionWith(CollectionItemType itemType)
-    {
-        var game = GameCollectionBuilder.Game();
-        var console = GameCollectionBuilder.Console();
-        var accessory = GameCollectionBuilder.Accessory();
-
-        return itemType switch
-        {
-            CollectionItemType.Game => (GameCollectionBuilder.WithGames(game), game.Key),
-            CollectionItemType.Console => (GameCollectionBuilder.WithConsoles(console), console.Key),
-            _ => (GameCollectionBuilder.WithAccessories(accessory), accessory.Key)
-        };
-    }
 }
 
 /// <summary>The smallest content that is recognised as a picture.</summary>

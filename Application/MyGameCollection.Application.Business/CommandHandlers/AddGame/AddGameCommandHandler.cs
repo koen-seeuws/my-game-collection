@@ -11,12 +11,12 @@ namespace MyGameCollection.Application.Business.CommandHandlers.AddGame;
 
 public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
 {
-    private readonly IRepository<GameCollection, string> _repository;
+    private readonly IRepository<Game, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
     private readonly ILogger<AddGameCommandHandler> _logger;
 
-    public AddGameCommandHandler(IRepository<GameCollection, string> repository, IPictureStorageService pictureStorage,
+    public AddGameCommandHandler(IRepository<Game, Guid> repository, IPictureStorageService pictureStorage,
         IUserContext userContext, ILogger<AddGameCommandHandler> logger)
     {
         _repository = repository;
@@ -27,11 +27,8 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
 
     public async Task HandleAsync(AddGameCommand command, CancellationToken cancellationToken)
     {
-        var owner = _userContext.UserId;
-        var collection = await _repository.GetAsync(owner, cancellationToken)
-            ?? throw new InvalidOperationException($"No game collection could be loaded for owner '{owner}'.");
-
-        var key = collection.AddGame(
+        var game = Game.Create(
+            _userContext.UserId,
             title: command.Title,
             platform: command.Platform,
             edition: command.Edition,
@@ -60,32 +57,33 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
         List<Guid> added = [];
         try
         {
-            // The images go before the collection: a picture in there always has an image.
+            // The images go before the game: a picture of it always has an image.
             foreach (var content in command.Pictures)
             {
                 var contentType = PictureFormat.ContentTypeOf(content)
                     ?? throw new ArgumentException("The file is not a picture that can be added.");
-                var pictureKey = collection.AddPicture(CollectionItemType.Game, key, contentType);
+                game = game.AddPicture(contentType);
+                var pictureKey = game.Pictures.All[^1].Key;
                 added.Add(pictureKey);
 
                 using var image = new MemoryStream(content, writable: false);
-                await _pictureStorage.UploadAsync(new PictureLocation(collection.AggregateKey, CollectionItemType.Game, key, pictureKey),
+                await _pictureStorage.UploadAsync(new PictureLocation(game.CollectionKey, CollectionItemType.Game, game.Key, pictureKey),
                     image, contentType, cancellationToken);
             }
 
             if (command.ThumbnailPictureIndex is { } index)
-                collection.SelectThumbnail(CollectionItemType.Game, key, added[index]);
+                game = game.SelectThumbnail(added[index]);
 
-            await _repository.SaveAsync(collection, cancellationToken);
+            await _repository.SaveAsync(game, cancellationToken);
         }
         catch
         {
             // Nothing is saved, so nothing refers to the new images.
-            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Game, key, added, _logger);
+            await _pictureStorage.TryDeleteAllAsync(game.CollectionKey, CollectionItemType.Game, game.Key, added, _logger);
             throw;
         }
 
         _logger.LogInformation("Added game {GameKey} with {PictureCount} pictures to the collection of {Owner}.",
-            key, added.Count, owner);
+            game.Key, added.Count, game.CollectionKey);
     }
 }

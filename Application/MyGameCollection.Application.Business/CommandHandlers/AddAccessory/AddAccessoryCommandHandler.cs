@@ -11,12 +11,12 @@ namespace MyGameCollection.Application.Business.CommandHandlers.AddAccessory;
 
 public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
 {
-    private readonly IRepository<GameCollection, string> _repository;
+    private readonly IRepository<Accessory, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
     private readonly ILogger<AddAccessoryCommandHandler> _logger;
 
-    public AddAccessoryCommandHandler(IRepository<GameCollection, string> repository, IPictureStorageService pictureStorage,
+    public AddAccessoryCommandHandler(IRepository<Accessory, Guid> repository, IPictureStorageService pictureStorage,
         IUserContext userContext, ILogger<AddAccessoryCommandHandler> logger)
     {
         _repository = repository;
@@ -27,11 +27,8 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
 
     public async Task HandleAsync(AddAccessoryCommand command, CancellationToken cancellationToken)
     {
-        var owner = _userContext.UserId;
-        var collection = await _repository.GetAsync(owner, cancellationToken)
-            ?? throw new InvalidOperationException($"No game collection could be loaded for owner '{owner}'.");
-
-        var key = collection.AddAccessory(
+        var accessory = Accessory.Create(
+            _userContext.UserId,
             name: command.Name,
             type: command.Type,
             platform: command.Platform,
@@ -52,32 +49,33 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
         List<Guid> added = [];
         try
         {
-            // The images go before the collection: a picture in there always has an image.
+            // The images go before the accessory: a picture of it always has an image.
             foreach (var content in command.Pictures)
             {
                 var contentType = PictureFormat.ContentTypeOf(content)
                     ?? throw new ArgumentException("The file is not a picture that can be added.");
-                var pictureKey = collection.AddPicture(CollectionItemType.Accessory, key, contentType);
+                accessory = accessory.AddPicture(contentType);
+                var pictureKey = accessory.Pictures.All[^1].Key;
                 added.Add(pictureKey);
 
                 using var image = new MemoryStream(content, writable: false);
-                await _pictureStorage.UploadAsync(new PictureLocation(collection.AggregateKey, CollectionItemType.Accessory, key, pictureKey),
+                await _pictureStorage.UploadAsync(new PictureLocation(accessory.CollectionKey, CollectionItemType.Accessory, accessory.Key, pictureKey),
                     image, contentType, cancellationToken);
             }
 
             if (command.ThumbnailPictureIndex is { } index)
-                collection.SelectThumbnail(CollectionItemType.Accessory, key, added[index]);
+                accessory = accessory.SelectThumbnail(added[index]);
 
-            await _repository.SaveAsync(collection, cancellationToken);
+            await _repository.SaveAsync(accessory, cancellationToken);
         }
         catch
         {
             // Nothing is saved, so nothing refers to the new images.
-            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Accessory, key, added, _logger);
+            await _pictureStorage.TryDeleteAllAsync(accessory.CollectionKey, CollectionItemType.Accessory, accessory.Key, added, _logger);
             throw;
         }
 
         _logger.LogInformation("Added accessory {AccessoryKey} with {PictureCount} pictures to the collection of {Owner}.",
-            key, added.Count, owner);
+            accessory.Key, added.Count, accessory.CollectionKey);
     }
 }

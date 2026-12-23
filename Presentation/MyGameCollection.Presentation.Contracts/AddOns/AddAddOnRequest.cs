@@ -3,7 +3,6 @@ namespace MyGameCollection.Presentation.Contracts.AddOns;
 /// <summary>An add-on to add to a game in the collection or on the wishlist.</summary>
 public record AddAddOnRequest
 {
-    public required Guid GameKey { get; init; }
     public required string Title { get; init; }
     public AddOnType Type { get; init; }
     public GameFormat Format { get; init; }

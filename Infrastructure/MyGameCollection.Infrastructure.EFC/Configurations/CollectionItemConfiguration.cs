@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MyGameCollection.Infrastructure.EFC.DataModel;
 
@@ -10,6 +11,12 @@ internal static class CollectionItemConfiguration
     {
         builder.ConfigureItemRow();
         builder.Property(i => i.Region).HasConversion<string>().HasMaxLength(20);
+
+        builder.HasOne(i => i.GameCollection)
+            .WithMany()
+            .HasForeignKey(i => i.GameCollectionId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
     }
 
     public static void ConfigureItemRow<TItem>(this EntityTypeBuilder<TItem> builder) where TItem : ItemRow

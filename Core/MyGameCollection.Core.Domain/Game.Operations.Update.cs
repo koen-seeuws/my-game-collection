@@ -2,11 +2,10 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Core.Domain;
 
-public static partial class GameCollectionOperations
+public partial record Game
 {
-    public static void UpdateGame(
-        this GameCollection collection,
-        Guid key,
+    /// <summary>Replaces what is known about the game, except its pictures and add-ons.</summary>
+    public Game Update(
         string title,
         string platform,
         string? edition = null,
@@ -32,8 +31,7 @@ public static partial class GameCollectionOperations
         string? thumbnailUrl = null,
         long? catalogId = null)
     {
-        var index = collection.IndexOfGame(key);
-        var updated = GameCollectionValidation.Validated(collection.Games[index] with
+        return ItemValidation.Validated(this with
         {
             Title = title,
             Platform = platform,
@@ -60,7 +58,5 @@ public static partial class GameCollectionOperations
             ThumbnailUrl = thumbnailUrl,
             CatalogId = catalogId
         });
-
-        collection.Games = collection.Games.SetItem(index, updated);
     }
 }

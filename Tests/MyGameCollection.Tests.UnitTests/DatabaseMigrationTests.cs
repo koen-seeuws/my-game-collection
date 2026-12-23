@@ -36,17 +36,17 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
-    public void Migrations_only_add_what_is_new_to_a_database_created_before_the_migrations()
+    public void Migrations_bring_a_database_created_before_the_migrations_up_to_date()
     {
         var database = ConnectionString("existing.db");
         CreateWithEntityFramework(database);
         var expected = DescribeSchema(database);
-        DropTablesSinceTheMigrations(database);
+        UndoTheChangesSinceTheMigrations(database);
 
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(expected);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L);
     }
 
     private string ConnectionString(string fileName) => $"Data Source={Path.Combine(_directory, fileName)}";
@@ -80,13 +80,18 @@ public sealed class DatabaseMigrationTests : IDisposable
             .GetService<IRelationalDatabaseCreator>().CreateTables();
     }
 
-    /// <summary>Entity Framework creates today's tables; back then these did not exist yet.</summary>
-    private static void DropTablesSinceTheMigrations(string connectionString)
+    /// <summary>Entity Framework creates today's tables; this is what they looked like back then.</summary>
+    private static void UndoTheChangesSinceTheMigrations(string connectionString)
     {
         using var connection = new SqliteConnection(connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = """DROP TABLE "GamePictures"; DROP TABLE "ConsolePictures"; DROP TABLE "AccessoryPictures";""";
+        command.CommandText = """
+            DROP TABLE "GamePictures"; DROP TABLE "ConsolePictures"; DROP TABLE "AccessoryPictures";
+            ALTER TABLE "Games" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE "Consoles" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE "Accessories" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;
+            """;
         command.ExecuteNonQuery();
     }
 

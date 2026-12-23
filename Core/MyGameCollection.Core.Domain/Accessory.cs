@@ -6,10 +6,8 @@ namespace MyGameCollection.Core.Domain;
 /// A controller, memory card, light gun, amiibo... anything that goes with a console but is not a console or a game.
 /// The catalog (IGDB) does not know accessories, so they are always entered by hand.
 /// </summary>
-public record Accessory
+public partial record Accessory : CollectionItem
 {
-    public required Guid Key { get; init; }
-
     /// <summary>What it is, e.g. "DualShock 2" or "Memory Card (8 MB)".</summary>
     public required string Name { get; init; }
 
@@ -46,7 +44,4 @@ public record Accessory
 
     /// <summary>Absolute http(s) URL of a picture. Kept when an own picture is the thumbnail.</summary>
     public string? ThumbnailUrl { get; init; }
-
-    /// <summary>The owner's own pictures, one of which can be the thumbnail instead of <see cref="ThumbnailUrl"/>.</summary>
-    public ItemPictures Pictures { get; init; } = ItemPictures.None;
 }

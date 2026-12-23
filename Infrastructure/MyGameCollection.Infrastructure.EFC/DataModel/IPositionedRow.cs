@@ -1,6 +1,6 @@
 namespace MyGameCollection.Infrastructure.EFC.DataModel;
 
-/// <summary>A row of something with its own domain key and a place in a list: an item, or a picture of one.</summary>
+/// <summary>A row of something with its own domain key and a place in a list: an add-on of a game, or a picture of an item.</summary>
 public interface IPositionedRow
 {
     /// <summary>The domain key (unique).</summary>

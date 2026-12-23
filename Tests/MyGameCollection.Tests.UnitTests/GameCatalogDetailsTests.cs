@@ -4,7 +4,7 @@ using MyGameCollection.Application.Validation.Validators.AddGame;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Infrastructure.IGDB;
-using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -14,12 +14,9 @@ public class GameCatalogDetailsTests
     [Fact]
     public void AddGame_KeepsCatalogDetailsTrimmed()
     {
-        var collection = Empty();
-
-        collection.AddGame("Super Mario Odyssey", "Nintendo Switch",
+        var game = Game.Create(Owner, "Super Mario Odyssey", "Nintendo Switch",
             series: " Super Mario ", type: GameType.MainGame, ageRating: " PEGI 7 ", catalogId: 26758);
 
-        var game = collection.Games[0];
         game.Series.Should().Be("Super Mario");
         game.Type.Should().Be(GameType.MainGame);
         game.AgeRating.Should().Be("PEGI 7");
@@ -29,44 +26,36 @@ public class GameCatalogDetailsTests
     [Fact]
     public void AddGame_WithBlankSeriesAndRating_LeavesThemEmpty()
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Tetris", "Game Boy", series: "  ", ageRating: "");
 
-        collection.AddGame("Tetris", "Game Boy", series: "  ", ageRating: "");
-
-        collection.Games[0].Series.Should().BeNull();
-        collection.Games[0].AgeRating.Should().BeNull();
+        game.Series.Should().BeNull();
+        game.AgeRating.Should().BeNull();
     }
 
     [Fact]
     public void UpdateGame_ReplacesAndClearsCatalogDetails()
     {
-        var collection = Empty();
-        var key = collection.AddGame("Super Mario 64", "Nintendo 64", series: "Super Mario", catalogId: 1074);
+        var game = Game.Create(Owner, "Super Mario 64", "Nintendo 64", series: "Super Mario", catalogId: 1074);
 
-        collection.UpdateGame(key, "Super Mario 64", "Nintendo 64");
+        game = game.Update("Super Mario 64", "Nintendo 64");
 
-        collection.Games[0].Series.Should().BeNull();
-        collection.Games[0].CatalogId.Should().BeNull();
+        game.Series.Should().BeNull();
+        game.CatalogId.Should().BeNull();
     }
 
     [Fact]
     public void AddGame_WithInvalidCatalogIdOrType_Throws()
     {
-        var collection = Empty();
-
-        collection.Invoking(c => c.AddGame("Zelda", "NES", catalogId: 0)).Should().Throw<ArgumentOutOfRangeException>();
-        collection.Invoking(c => c.AddGame("Zelda", "NES", type: (GameType)99)).Should().Throw<ArgumentOutOfRangeException>();
-        collection.Games.Should().BeEmpty();
+        FluentActions.Invoking(() => Game.Create(Owner, "Zelda", "NES", catalogId: 0)).Should().Throw<ArgumentOutOfRangeException>();
+        FluentActions.Invoking(() => Game.Create(Owner, "Zelda", "NES", type: (GameType)99)).Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Fact]
     public void AddConsole_KeepsCatalogId()
     {
-        var collection = Empty();
+        var console = GameConsole.Create(Owner, "Nintendo Switch", "Nintendo", catalogId: 130);
 
-        collection.AddConsole("Nintendo Switch", "Nintendo", catalogId: 130);
-
-        collection.Consoles[0].CatalogId.Should().Be(130);
+        console.CatalogId.Should().Be(130);
     }
 
     [Fact]

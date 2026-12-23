@@ -3,8 +3,8 @@ using static MyGameCollection.Core.Domain.Abstractions.CollectionItemLimits;
 
 namespace MyGameCollection.Core.Domain;
 
-/// <summary>Validates and normalises items before they enter the collection.</summary>
-internal static class GameCollectionValidation
+/// <summary>Validates and normalises an item before it changes.</summary>
+internal static class ItemValidation
 {
     public static Game Validated(Game game)
     {

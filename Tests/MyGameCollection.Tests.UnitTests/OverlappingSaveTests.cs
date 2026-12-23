@@ -4,6 +4,7 @@ using MyGameCollection.Core.Domain;
 using MyGameCollection.Infrastructure.EFC;
 using MyGameCollection.Infrastructure.EFC.Repositories;
 using MyGameCollection.Infrastructure.Migrations;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -30,46 +31,42 @@ public sealed class OverlappingSaveTests : IDisposable
     }
 
     [Fact]
-    public async Task A_game_added_in_the_meantime_is_kept()
+    public async Task Add_ons_that_two_tabs_add_to_a_game_are_both_kept()
     {
-        await SaveAsync(collection => collection.AddGame("Super Metroid", "Super Nintendo"));
+        var game = SomeGame("The Witcher 3").AddAddOn("Gwent cards");
+        await SaveAsync(game);
 
         await using var firstTab = new GameCollectionDbContext(_options);
         await using var secondTab = new GameCollectionDbContext(_options);
-        var first = await new GameCollectionRepository(firstTab).GetAsync(GameCollectionBuilder.Owner);
-        var second = await new GameCollectionRepository(secondTab).GetAsync(GameCollectionBuilder.Owner);
+        var first = await new GameRepository(firstTab).GetAsync(game.Key);
+        var second = await new GameRepository(secondTab).GetAsync(game.Key);
 
-        first!.AddGame("Star Fox", "Super Nintendo");
-        second!.AddGame("F-Zero", "Super Nintendo");
-        await new GameCollectionRepository(firstTab).SaveAsync(first);
-        await new GameCollectionRepository(secondTab).SaveAsync(second);
+        await new GameRepository(firstTab).SaveAsync(first!.AddAddOn("Hearts of Stone"));
+        await new GameRepository(secondTab).SaveAsync(second!.AddAddOn("Blood and Wine"));
 
-        (await LoadAsync()).Games.Select(g => g.Title).Should().BeEquivalentTo("Super Metroid", "Star Fox", "F-Zero");
+        (await LoadAsync(game.Key)).AddOns.Select(a => a.Title).Should().BeEquivalentTo("Gwent cards", "Hearts of Stone", "Blood and Wine");
     }
 
     [Fact]
-    public async Task An_aggregate_that_was_not_loaded_first_replaces_what_is_stored()
+    public async Task A_game_that_was_not_loaded_first_replaces_what_is_stored()
     {
-        await SaveAsync(collection => collection.AddGame("Super Metroid", "Super Nintendo"));
+        var game = SomeGame("The Witcher 3");
+        await SaveAsync(game.AddAddOn("Hearts of Stone"));
 
-        await using (var dbContext = new GameCollectionDbContext(_options))
-            await new GameCollectionRepository(dbContext).SaveAsync(new GameCollection { AggregateKey = GameCollectionBuilder.Owner.ToUpper() });
+        await SaveAsync(game);
 
-        (await LoadAsync()).Games.Should().BeEmpty();
+        (await LoadAsync(game.Key)).AddOns.Should().BeEmpty();
     }
 
-    private async Task SaveAsync(Action<GameCollection> change)
+    private async Task SaveAsync(Game game)
     {
         await using var dbContext = new GameCollectionDbContext(_options);
-        var repository = new GameCollectionRepository(dbContext);
-        var collection = await repository.GetAsync(GameCollectionBuilder.Owner);
-        change(collection!);
-        await repository.SaveAsync(collection!);
+        await new GameRepository(dbContext).SaveAsync(game);
     }
 
-    private async Task<GameCollection> LoadAsync()
+    private async Task<Game> LoadAsync(Guid key)
     {
         await using var dbContext = new GameCollectionDbContext(_options);
-        return (await new GameCollectionRepository(dbContext).GetAsync(GameCollectionBuilder.Owner))!;
+        return (await new GameRepository(dbContext).GetAsync(key))!;
     }
 }

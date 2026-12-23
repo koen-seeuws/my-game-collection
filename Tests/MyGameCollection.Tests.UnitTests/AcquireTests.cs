@@ -1,6 +1,6 @@
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
-using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -11,12 +11,10 @@ public class AcquireTests
     [Fact]
     public void AcquireGame_WishlistGame_BecomesOwnedWithPurchaseDetails()
     {
-        var wished = Game("Chrono Trigger", CollectionStatus.Wishlist);
-        var collection = WithGames(wished);
+        var wished = SomeGame("Chrono Trigger", CollectionStatus.Wishlist);
 
-        collection.AcquireGame(wished.Key, Today, 120m);
+        var acquired = wished.Acquire(Today, 120m);
 
-        var acquired = collection.Games.Should().ContainSingle().Subject;
         acquired.Key.Should().Be(wished.Key);
         acquired.Title.Should().Be("Chrono Trigger");
         acquired.Status.Should().Be(CollectionStatus.Owned);
@@ -27,51 +25,36 @@ public class AcquireTests
     [Fact]
     public void AcquireGame_WithoutPrice_IsAllowed()
     {
-        var wished = Game(status: CollectionStatus.Wishlist);
-        var collection = WithGames(wished);
+        var wished = SomeGame(status: CollectionStatus.Wishlist);
 
-        collection.AcquireGame(wished.Key, Today, null);
+        var acquired = wished.Acquire(Today, null);
 
-        collection.Games[0].PurchasePrice.Should().BeNull();
+        acquired.PurchasePrice.Should().BeNull();
     }
 
     [Fact]
     public void AcquireGame_AlreadyOwned_ThrowsInvalidOperationException()
     {
-        var owned = Game(status: CollectionStatus.Owned);
-        var collection = WithGames(owned);
+        var owned = SomeGame(status: CollectionStatus.Owned);
 
-        collection.Invoking(c => c.AcquireGame(owned.Key, Today, 10m)).Should().Throw<InvalidOperationException>();
-        collection.Games[0].Should().BeSameAs(owned);
+        owned.Invoking(i => i.Acquire(Today, 10m)).Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
-    public void AcquireGame_NegativePrice_ThrowsAndLeavesGameOnWishlist()
+    public void AcquireGame_NegativePrice_Throws()
     {
-        var wished = Game(status: CollectionStatus.Wishlist);
-        var collection = WithGames(wished);
+        var wished = SomeGame(status: CollectionStatus.Wishlist);
 
-        collection.Invoking(c => c.AcquireGame(wished.Key, Today, -5m)).Should().Throw<ArgumentOutOfRangeException>();
-        collection.Games[0].Status.Should().Be(CollectionStatus.Wishlist);
-    }
-
-    [Fact]
-    public void AcquireGame_UnknownKey_ThrowsKeyNotFoundException()
-    {
-        var collection = Empty();
-
-        collection.Invoking(c => c.AcquireGame(Guid.NewGuid(), Today, null)).Should().Throw<KeyNotFoundException>();
+        wished.Invoking(i => i.Acquire(Today, -5m)).Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Fact]
     public void AcquireConsole_WishlistConsole_BecomesOwnedWithPurchaseDetails()
     {
-        var wished = Console("Dreamcast", CollectionStatus.Wishlist);
-        var collection = WithConsoles(wished);
+        var wished = SomeConsole("Dreamcast", CollectionStatus.Wishlist);
 
-        collection.AcquireConsole(wished.Key, Today, 80m);
+        var acquired = wished.Acquire(Today, 80m);
 
-        var acquired = collection.Consoles.Should().ContainSingle().Subject;
         acquired.Status.Should().Be(CollectionStatus.Owned);
         acquired.PurchaseDate.Should().Be(Today);
         acquired.PurchasePrice.Should().Be(80m);
@@ -80,9 +63,8 @@ public class AcquireTests
     [Fact]
     public void AcquireConsole_AlreadyOwned_ThrowsInvalidOperationException()
     {
-        var owned = Console();
-        var collection = WithConsoles(owned);
+        var owned = SomeConsole();
 
-        collection.Invoking(c => c.AcquireConsole(owned.Key, Today, null)).Should().Throw<InvalidOperationException>();
+        owned.Invoking(i => i.Acquire(Today, null)).Should().Throw<InvalidOperationException>();
     }
 }

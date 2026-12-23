@@ -34,7 +34,9 @@ public static class ServiceCollectionExtensions
 
     private static IServiceCollection AddRepositories(this IServiceCollection services)
     {
-        services.AddScoped<IRepository<GameCollection, string>, GameCollectionRepository>();
+        services.AddScoped<IRepository<Game, Guid>, GameRepository>();
+        services.AddScoped<IRepository<GameConsole, Guid>, GameConsoleRepository>();
+        services.AddScoped<IRepository<Accessory, Guid>, AccessoryRepository>();
         services.AddScoped<IUnitOfWork, EntityFrameworkCoreUnitOfWork>();
 
         return services;

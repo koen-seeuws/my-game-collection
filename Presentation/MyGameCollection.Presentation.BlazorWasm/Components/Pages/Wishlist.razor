@@ -64,8 +64,8 @@ else
                 <ItemCard @key="addOn.Key" Title="@addOn.Title" Subtitle="@($"For {game.Title} · {game.Platform}")"
                           ThumbnailUrl="@addOn.ThumbnailUrl" Icon="@Icons.Material.Outlined.Extension" Status="addOn.Status"
                           ShowStatus="false" Notes="@addOn.Notes"
-                          OnOpen="() => OpenAddOnAsync(game, addOn)" OnDelete="() => DeleteAddOnAsync(addOn)"
-                          OnAcquire="() => AcquireAddOnAsync(addOn)">
+                          OnOpen="() => OpenAddOnAsync(game, addOn)" OnDelete="() => DeleteAddOnAsync(game, addOn)"
+                          OnAcquire="() => AcquireAddOnAsync(game, addOn)">
                     <div class="item-tags">
                         <span class="item-tag">@addOn.Type.ToDisplayName()</span>
                         @if (addOn.Format != GameFormat.Physical)

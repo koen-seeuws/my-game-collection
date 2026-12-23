@@ -109,18 +109,18 @@ public partial class Wishlist : IDisposable
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
     }
 
-    private async Task DeleteAddOnAsync(GetMyGamesResponse.AddOnResponse addOn)
+    private async Task DeleteAddOnAsync(GetMyGamesResponse game, GetMyGamesResponse.AddOnResponse addOn)
     {
         if (await ConfirmDeleteAsync(addOn.Title))
-            await ExecuteAsync(() => AddOnsApi.DeleteAddOnAsync(addOn.Key), $"'{addOn.Title}' deleted.");
+            await ExecuteAsync(() => AddOnsApi.DeleteAddOnAsync(game.Key, addOn.Key), $"'{addOn.Title}' deleted.");
     }
 
-    private async Task AcquireAddOnAsync(GetMyGamesResponse.AddOnResponse addOn)
+    private async Task AcquireAddOnAsync(GetMyGamesResponse game, GetMyGamesResponse.AddOnResponse addOn)
     {
         if (await ShowAcquireDialogAsync(addOn.Title, askOrigin: addOn.Format == GameFormat.Physical) is not { } model)
             return;
 
-        await ExecuteAsync(() => AddOnsApi.AcquireAddOnAsync(addOn.Key, new AcquireItemRequest
+        await ExecuteAsync(() => AddOnsApi.AcquireAddOnAsync(game.Key, addOn.Key, new AcquireItemRequest
         {
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,

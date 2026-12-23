@@ -52,10 +52,17 @@ public sealed class PictureUseCaseTests : IDisposable
         services.AddSqlLitePersistenceServices(new ConfigurationBuilder()
             .AddInMemoryCollection([new KeyValuePair<string, string?>("ConnectionStrings:Database", connectionString)])
             .Build());
-        var repository = services.Single(s => s.ServiceType == typeof(IRepository<GameCollection, string>)).ImplementationType!;
-        services.AddScoped<IRepository<GameCollection, string>>(provider => new UnreliableRepository(
-            (IRepository<GameCollection, string>)ActivatorUtilities.CreateInstance(provider, repository), _database));
+        MakeUnreliable<Game>(services);
+        MakeUnreliable<GameConsole>(services);
+        MakeUnreliable<Accessory>(services);
         _services = services.BuildServiceProvider();
+    }
+
+    private void MakeUnreliable<TItem>(IServiceCollection services) where TItem : CollectionItem
+    {
+        var repository = services.Single(s => s.ServiceType == typeof(IRepository<TItem, Guid>)).ImplementationType!;
+        services.AddScoped<IRepository<TItem, Guid>>(provider => new UnreliableRepository<TItem>(
+            (IRepository<TItem, Guid>)ActivatorUtilities.CreateInstance(provider, repository), _database));
     }
 
     private IUseCaseDispatcher Dispatcher => _services.GetRequiredService<IUseCaseDispatcher>();
@@ -246,7 +253,7 @@ public sealed class PictureUseCaseTests : IDisposable
 
     [Theory]
     [MemberData(nameof(ItemTypes))]
-    public async Task New_images_are_cleaned_up_when_the_collection_cannot_be_saved(CollectionItemType itemType)
+    public async Task New_images_are_cleaned_up_when_the_item_cannot_be_saved(CollectionItemType itemType)
     {
         _database.IsFull = true;
         await this.Awaiting(t => t.AddItemAsync(itemType, [PictureSamples.Jpeg])).Should().ThrowAsync<TimeoutException>();
@@ -439,13 +446,16 @@ public sealed class PictureUseCaseTests : IDisposable
         public bool IsFull { get; set; }
     }
 
-    private sealed class UnreliableRepository(IRepository<GameCollection, string> repository, Database database)
-        : IRepository<GameCollection, string>
+    private sealed class UnreliableRepository<TItem>(IRepository<TItem, Guid> repository, Database database)
+        : IRepository<TItem, Guid> where TItem : CollectionItem
     {
-        public Task<GameCollection?> GetAsync(string key, CancellationToken ct = default) => repository.GetAsync(key, ct);
+        public Task<TItem?> GetAsync(Guid key, CancellationToken ct = default) => repository.GetAsync(key, ct);
 
-        public Task SaveAsync(GameCollection aggregate, CancellationToken ct = default) =>
-            database.IsFull ? throw new TimeoutException() : repository.SaveAsync(aggregate, ct);
+        public Task SaveAsync(TItem item, CancellationToken ct = default) =>
+            database.IsFull ? throw new TimeoutException() : repository.SaveAsync(item, ct);
+
+        public Task DeleteAsync(TItem item, CancellationToken ct = default) =>
+            database.IsFull ? throw new TimeoutException() : repository.DeleteAsync(item, ct);
     }
 
     private sealed class MemoryPictureStorage : IPictureStorageService

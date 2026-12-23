@@ -246,7 +246,7 @@ public sealed class PictureStorageTests : IDisposable
     }
 
     private static PictureLocation NewLocation() =>
-        new(GameCollectionBuilder.Owner, CollectionItemType.Game, Guid.NewGuid(), Guid.NewGuid());
+        new(ItemBuilder.Owner, CollectionItemType.Game, Guid.NewGuid(), Guid.NewGuid());
 
     private static PictureFolder FolderOf(PictureLocation location) => new(location.CollectionId, location.ItemType, location.ItemKey);
 

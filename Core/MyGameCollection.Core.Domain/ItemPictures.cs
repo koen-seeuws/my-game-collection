@@ -13,6 +13,8 @@ public record ItemPictures
     /// <summary>The picture chosen as the item's thumbnail. Empty when none is: the item's thumbnail URL is used then.</summary>
     public Guid? ThumbnailKey { get; init; }
 
+    public bool Contains(Guid key) => All.Any(p => p.Key == key);
+
     internal ItemPictures Add(ItemPicture picture)
     {
         if (All.Count >= CollectionItemLimits.MaxPictures)
@@ -30,7 +32,7 @@ public record ItemPictures
 
     internal ItemPictures SelectThumbnail(Guid? key)
     {
-        if (key is not null && All.All(p => p.Key != key))
+        if (key is { } picture && !Contains(picture))
             throw new InvalidOperationException("The picture chosen as thumbnail was deleted in the meantime. Choose another one.");
 
         return this with { ThumbnailKey = key };

@@ -1,8 +1,13 @@
+using MyGameCollection.Application.Abstractions.Commands.AcquireAddOn;
 using MyGameCollection.Application.Abstractions.Commands.AddAddOn;
+using MyGameCollection.Application.Abstractions.Commands.DeleteAddOn;
+using MyGameCollection.Application.Abstractions.Commands.UpdateAddOn;
+using MyGameCollection.Application.Validation.Validators.AcquireAddOn;
 using MyGameCollection.Application.Validation.Validators.AddAddOn;
-using MyGameCollection.Core.Domain;
+using MyGameCollection.Application.Validation.Validators.DeleteAddOn;
+using MyGameCollection.Application.Validation.Validators.UpdateAddOn;
 using MyGameCollection.Core.Domain.Abstractions;
-using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -11,91 +16,66 @@ public class AddOnTests
     private static readonly DateOnly Today = new(2026, 11, 27);
 
     [Fact]
-    public void AddAddOn_AddsItToItsGameOnly()
+    public void AddAddOn_AddsItWithItsDetails()
     {
-        var witcher = Game("The Witcher 3");
-        var other = Game("Super Mario World");
-        var collection = WithGames(witcher, other);
-
-        var key = collection.AddAddOn(witcher.Key, " Hearts of Stone ", AddOnType.Expansion, GameFormat.Digital,
+        var game = SomeGame("The Witcher 3").AddAddOn(" Hearts of Stone ", AddOnType.Expansion, GameFormat.Digital,
             purchasePrice: 9.99m, catalogId: 12503);
 
-        var addOn = collection.Games[0].AddOns.Should().ContainSingle().Subject;
-        addOn.Key.Should().Be(key);
+        var addOn = game.AddOns.Should().ContainSingle().Subject;
+        addOn.Key.Should().NotBeEmpty();
         addOn.Title.Should().Be("Hearts of Stone");
         addOn.Type.Should().Be(AddOnType.Expansion);
         addOn.PurchasePrice.Should().Be(9.99m);
         addOn.CatalogId.Should().Be(12503);
-        collection.Games[1].Should().BeSameAs(other);
     }
 
     [Fact]
-    public void AddAddOn_UnknownGame_ThrowsKeyNotFoundException()
+    public void AddAddOn_WithoutTitle_Throws()
     {
-        var collection = WithGames(Game());
-
-        collection.Invoking(c => c.AddAddOn(Guid.NewGuid(), "Some DLC")).Should().Throw<KeyNotFoundException>();
-    }
-
-    [Fact]
-    public void AddAddOn_WithoutTitle_ThrowsAndAddsNothing()
-    {
-        var game = Game();
-        var collection = WithGames(game);
-
-        collection.Invoking(c => c.AddAddOn(game.Key, " ")).Should().Throw<ArgumentException>();
-        collection.Games[0].AddOns.Should().BeEmpty();
+        SomeGame().Invoking(g => g.AddAddOn(" ")).Should().Throw<ArgumentException>();
     }
 
     [Fact]
     public void AddAddOn_DigitalOrWishlist_DropsPurchaseOrigin()
     {
-        var game = Game();
-        var collection = WithGames(game);
+        var game = SomeGame()
+            .AddAddOn("Download", format: GameFormat.Digital, purchaseOrigin: PurchaseOrigin.Secondhand)
+            .AddAddOn("Wished", format: GameFormat.Physical, status: CollectionStatus.Wishlist, purchaseOrigin: PurchaseOrigin.Secondhand)
+            .AddAddOn("Box", format: GameFormat.Physical, purchaseOrigin: PurchaseOrigin.Secondhand);
 
-        collection.AddAddOn(game.Key, "Download", format: GameFormat.Digital, purchaseOrigin: PurchaseOrigin.Secondhand);
-        collection.AddAddOn(game.Key, "Wished", format: GameFormat.Physical, status: CollectionStatus.Wishlist,
-            purchaseOrigin: PurchaseOrigin.Secondhand);
-        collection.AddAddOn(game.Key, "Box", format: GameFormat.Physical, purchaseOrigin: PurchaseOrigin.Secondhand);
-
-        collection.Games[0].AddOns.Select(a => a.PurchaseOrigin).Should().Equal(null, null, PurchaseOrigin.Secondhand);
+        game.AddOns.Select(a => a.PurchaseOrigin).Should().Equal(null, null, PurchaseOrigin.Secondhand);
     }
 
     [Fact]
     public void UpdateAddOn_ChangesItAndKeepsItsKeyAndPosition()
     {
-        var collection = WithGames(Game());
-        var gameKey = collection.Games[0].Key;
-        var first = collection.AddAddOn(gameKey, "First");
-        var second = collection.AddAddOn(gameKey, "Second");
+        var game = SomeGame().AddAddOn("First").AddAddOn("Second").AddAddOn("Third");
+        var keys = game.AddOns.Select(a => a.Key).ToList();
 
-        collection.UpdateAddOn(second, "Season Pass", AddOnType.SeasonPass);
+        game = game.UpdateAddOn(keys[1], "Season Pass", AddOnType.SeasonPass);
 
-        collection.Games[0].AddOns.Select(a => (a.Key, a.Title, a.Type))
-            .Should().Equal((first, "First", AddOnType.Dlc), (second, "Season Pass", AddOnType.SeasonPass));
+        game.AddOns.Select(a => (a.Key, a.Title, a.Type)).Should().Equal(
+            (keys[0], "First", AddOnType.Dlc), (keys[1], "Season Pass", AddOnType.SeasonPass), (keys[2], "Third", AddOnType.Dlc));
     }
 
     [Fact]
     public void UpdateGame_KeepsItsAddOns()
     {
-        var collection = WithGames(Game());
-        var gameKey = collection.Games[0].Key;
-        collection.AddAddOn(gameKey, "Hearts of Stone");
+        var game = SomeGame().AddAddOn("Hearts of Stone");
 
-        collection.UpdateGame(gameKey, "The Witcher 3: Wild Hunt", "PC");
+        game = game.Update("The Witcher 3: Wild Hunt", "PC");
 
-        collection.Games[0].AddOns.Should().ContainSingle().Which.Title.Should().Be("Hearts of Stone");
+        game.AddOns.Should().ContainSingle().Which.Title.Should().Be("Hearts of Stone");
     }
 
     [Fact]
     public void AcquireAddOn_WishlistAddOn_BecomesOwned()
     {
-        var collection = WithGames(Game());
-        var key = collection.AddAddOn(collection.Games[0].Key, "Blood and Wine", status: CollectionStatus.Wishlist);
+        var game = SomeGame().AddAddOn("Blood and Wine", status: CollectionStatus.Wishlist);
 
-        collection.AcquireAddOn(key, Today, 19.99m);
+        game = game.AcquireAddOn(game.AddOns[0].Key, Today, 19.99m);
 
-        var addOn = collection.Games[0].AddOns.Should().ContainSingle().Subject;
+        var addOn = game.AddOns.Should().ContainSingle().Subject;
         addOn.Status.Should().Be(CollectionStatus.Owned);
         addOn.PurchaseDate.Should().Be(Today);
         addOn.PurchasePrice.Should().Be(19.99m);
@@ -104,36 +84,32 @@ public class AddOnTests
     [Fact]
     public void AcquireAddOn_AlreadyOwned_ThrowsInvalidOperationException()
     {
-        var collection = WithGames(Game());
-        var key = collection.AddAddOn(collection.Games[0].Key, "Blood and Wine");
+        var game = SomeGame().AddAddOn("Blood and Wine");
 
-        collection.Invoking(c => c.AcquireAddOn(key, Today, null)).Should().Throw<InvalidOperationException>();
+        game.Invoking(g => g.AcquireAddOn(g.AddOns[0].Key, Today, null)).Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
     public void DeleteAddOn_RemovesOnlyThatAddOn()
     {
-        var collection = WithGames(Game(), Game("Other"));
-        var gameKey = collection.Games[0].Key;
-        var kept = collection.AddAddOn(gameKey, "Kept");
-        var deleted = collection.AddAddOn(gameKey, "Deleted");
+        var game = SomeGame().AddAddOn("Kept").AddAddOn("Deleted");
+        var deleted = game.AddOns[1].Key;
 
-        collection.DeleteAddOn(deleted);
+        game = game.DeleteAddOn(deleted);
 
-        collection.Games[0].AddOns.Should().ContainSingle().Which.Key.Should().Be(kept);
-        collection.Invoking(c => c.DeleteAddOn(deleted)).Should().Throw<KeyNotFoundException>();
+        game.AddOns.Should().ContainSingle().Which.Title.Should().Be("Kept");
+        game.Invoking(g => g.DeleteAddOn(deleted)).Should().Throw<KeyNotFoundException>();
     }
 
     [Fact]
-    public void DeleteGame_TakesItsAddOnsAlong()
+    public void AnAddOnOfAnotherGame_CannotBeChanged()
     {
-        var collection = WithGames(Game());
-        var gameKey = collection.Games[0].Key;
-        var addOn = collection.AddAddOn(gameKey, "Hearts of Stone");
+        var other = SomeGame("Other").AddAddOn("Hearts of Stone", status: CollectionStatus.Wishlist).AddOns[0].Key;
+        var game = SomeGame().AddAddOn("Blood and Wine");
 
-        collection.DeleteGame(gameKey);
-
-        collection.Invoking(c => c.UpdateAddOn(addOn, "Hearts of Stone")).Should().Throw<KeyNotFoundException>();
+        game.Invoking(g => g.UpdateAddOn(other, "Mine now")).Should().Throw<KeyNotFoundException>();
+        game.Invoking(g => g.AcquireAddOn(other, Today, null)).Should().Throw<KeyNotFoundException>();
+        game.Invoking(g => g.DeleteAddOn(other)).Should().Throw<KeyNotFoundException>();
     }
 
     [Fact]
@@ -145,5 +121,18 @@ public class AddOnTests
         validator.Validate(new AddAddOnCommand { GameKey = Guid.Empty, Title = "Hearts of Stone" }).IsValid.Should().BeFalse();
         validator.Validate(new AddAddOnCommand { GameKey = Guid.NewGuid(), Title = "" }).IsValid.Should().BeFalse();
         validator.Validate(new AddAddOnCommand { GameKey = Guid.NewGuid(), Title = "X", Type = (AddOnType)99 }).IsValid.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ChangingAnAddOn_WithoutItsGame_IsInvalid()
+    {
+        var key = Guid.NewGuid();
+
+        new UpdateAddOnCommandInputValidator().Validate(new UpdateAddOnCommand { GameKey = Guid.Empty, Key = key, Title = "X" })
+            .Errors.Should().ContainSingle(e => e.PropertyName == "GameKey");
+        new AcquireAddOnCommandInputValidator().Validate(new AcquireAddOnCommand { GameKey = Guid.Empty, Key = key, PurchaseDate = Today })
+            .Errors.Should().ContainSingle(e => e.PropertyName == "GameKey");
+        new DeleteAddOnCommandInputValidator().Validate(new DeleteAddOnCommand { GameKey = Guid.Empty, Key = key })
+            .Errors.Should().ContainSingle(e => e.PropertyName == "GameKey");
     }
 }
