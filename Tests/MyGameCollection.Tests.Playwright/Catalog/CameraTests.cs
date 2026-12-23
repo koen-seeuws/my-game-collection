@@ -52,6 +52,7 @@ public sealed class CameraTests(TestEnvironment environment) : ScannerTest(envir
     [InlineData("NotAllowedError", "Permission denied",
         "The camera is blocked. Allow camera access for this site in your browser, then try again.")]
     [InlineData("NotFoundError", "Requested device not found", "No camera was found on this device.")]
+    [InlineData("NotReadableError", "Could not start video source", "The camera is in use by another app. Close it and try again.")]
     public async Task Scan_WhenTheCameraDoesNotStart_ExplainsWhy(string error, string browserMessage, string explanation)
     {
         var form = await OpenGameFormAsync();

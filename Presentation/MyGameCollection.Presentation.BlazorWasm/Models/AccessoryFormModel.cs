@@ -34,6 +34,7 @@ public sealed class AccessoryFormModel
 
     public DateTime? PurchaseDate { get; set; }
 
+    [Display(Name = "Price paid")]
     [Range(typeof(decimal), "0", "1000000")]
     public decimal? PurchasePrice { get; set; }
 

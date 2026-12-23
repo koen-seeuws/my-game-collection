@@ -51,7 +51,18 @@ else
         <MudPaper Elevation="0" Outlined="true" Class="pa-8 d-flex flex-column align-center">
             <MudIcon Icon="@Icons.Material.Outlined.SportsEsports" Size="Size.Large" Color="Color.Secondary" />
             <MudText Class="mt-2">
-                @(_consoles.Count == 0 ? "No consoles yet. Plug one in!" : "No consoles match your filters.")
+                @if (_consoles.Count > 0)
+                {
+                    <text>No consoles match your filters.</text>
+                }
+                else if (Collection.CanEdit)
+                {
+                    <text>No consoles yet. Plug one in!</text>
+                }
+                else
+                {
+                    <text>No consoles yet.</text>
+                }
             </MudText>
         </MudPaper>
     }

@@ -73,7 +73,18 @@ else
         <MudPaper Elevation="0" Outlined="true" Class="pa-8 d-flex flex-column align-center">
             <MudIcon Icon="@Icons.Material.Outlined.Gamepad" Size="Size.Large" Color="Color.Secondary" />
             <MudText Class="mt-2">
-                @(_accessories.Count == 0 ? "No accessories yet. Grab a controller!" : "No accessories match your filters.")
+                @if (_accessories.Count > 0)
+                {
+                    <text>No accessories match your filters.</text>
+                }
+                else if (Collection.CanEdit)
+                {
+                    <text>No accessories yet. Grab a controller!</text>
+                }
+                else
+                {
+                    <text>No accessories yet.</text>
+                }
             </MudText>
         </MudPaper>
     }

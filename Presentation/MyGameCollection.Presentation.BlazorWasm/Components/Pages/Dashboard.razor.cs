@@ -43,7 +43,7 @@ public partial class Dashboard : IDisposable
 
     /// <summary>"on 3 platforms · 4 add-ons".</summary>
     private string GamesDetail =>
-        $"on {_summary!.Platforms.Count(p => p.OwnedGames > 0)} platforms"
+        $"on {DisplayNames.Count(_summary!.Platforms.Count(p => p.OwnedGames > 0), "platform")}"
         + (_summary.OwnedAddOns > 0 ? $" · {DisplayNames.AddOns(_summary.OwnedAddOns)}" : "");
 
     /// <summary>"+ 7 accessories", when there are any.</summary>
@@ -52,7 +52,7 @@ public partial class Dashboard : IDisposable
 
     /// <summary>"2 games, 1 console" plus the add-ons and accessories, when there are any.</summary>
     private string WishlistDetail =>
-        $"{_summary!.WishlistGames} games, {_summary.WishlistConsoles} consoles"
+        $"{DisplayNames.Count(_summary!.WishlistGames, "game")}, {DisplayNames.Count(_summary.WishlistConsoles, "console")}"
         + (_summary.WishlistAddOns > 0 ? $", {DisplayNames.AddOns(_summary.WishlistAddOns)}" : "")
         + (_summary.WishlistAccessories > 0 ? $", {DisplayNames.Accessories(_summary.WishlistAccessories)}" : "");
 

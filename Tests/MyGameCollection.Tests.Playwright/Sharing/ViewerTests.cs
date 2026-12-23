@@ -105,6 +105,19 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
         await Expect(App.Button("Add a console")).ToHaveCountAsync(0);
     }
 
+    [Theory]
+    [InlineData("/games", "No games here yet.")]
+    [InlineData("/consoles", "No consoles yet.")]
+    [InlineData("/accessories", "No accessories yet.")]
+    public async Task Viewer_OfAnEmptyPage_IsNotAskedToAddSomething(string path, string text)
+    {
+        var (owner, _) = await SignInAsMemberAsync(CollectionRole.Viewer);
+
+        await OpenCollectionOfAsync(owner, path);
+
+        await Expect(Page.GetByText(text, new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+    }
+
     /// <summary>Opens a page of a collection with something of everything.</summary>
     /// <returns>The owner of the collection.</returns>
     private async Task<TestUser> OpenAsViewerAsync(string path)

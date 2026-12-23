@@ -71,4 +71,30 @@ public sealed class MenuTests(TestEnvironment environment) : PlaywrightTest(envi
         await Expect(Page.GetByText("Sorry, the content you are looking for does not exist.")).ToBeVisibleAsync();
         await Expect(Page).ToHaveTitleAsync("Not found");
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnknownAddress_OpenedDirectly_ShowsTheNotFoundPage(bool signedIn)
+    {
+        if (signedIn)
+            await SignInAsync();
+
+        var response = await Page.GotoAsync("/nothing-here");
+
+        response!.Status.Should().Be(404);
+        await Expect(App.Heading).ToHaveTextAsync("Not found");
+        await Expect(Page).ToHaveURLAsync("/nothing-here");
+    }
+
+    [Fact]
+    public async Task UnknownAddress_OfTheApi_RepliesWithoutAPage()
+    {
+        await SignInAsync();
+
+        var response = await Context.APIRequest.GetAsync("/api/nothing-here");
+
+        response.Status.Should().Be(404);
+        (await response.TextAsync()).Should().NotContain("<html");
+    }
 }
