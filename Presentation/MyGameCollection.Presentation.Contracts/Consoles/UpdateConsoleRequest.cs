@@ -1,3 +1,5 @@
+using MyGameCollection.Presentation.Contracts.Pictures;
+
 namespace MyGameCollection.Presentation.Contracts.Consoles;
 
 /// <summary>The new details of a console.</summary>
@@ -18,4 +20,7 @@ public record UpdateConsoleRequest
     public string? Notes { get; init; }
     public string? ThumbnailUrl { get; init; }
     public long? CatalogId { get; init; }
+
+    /// <summary>What changes about the owner's own pictures of the item. Empty when nothing does.</summary>
+    public PictureChangesRequest? Pictures { get; init; }
 }

@@ -5,11 +5,15 @@ using Microsoft.EntityFrameworkCore;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.CreateFirstAdminInvite;
 using MyGameCollection.Application.Business;
+using MyGameCollection.Infrastructure.AzureBlobStorage;
+using MyGameCollection.Infrastructure.DiskStorage;
 using MyGameCollection.Infrastructure.EFC;
 using MyGameCollection.Infrastructure.Identity;
 using MyGameCollection.Infrastructure.IGDB;
 using MyGameCollection.Infrastructure.Migrations;
+using MyGameCollection.Infrastructure.PictureDownload;
 using MyGameCollection.Infrastructure.ScanDex;
+using MyGameCollection.Presentation.Server;
 using MyGameCollection.Presentation.Server.Api;
 using MyGameCollection.Presentation.Server.Components;
 using MyGameCollection.Presentation.Server.Security;
@@ -31,6 +35,20 @@ else
     builder.Services.AddPostgresPersistenceServices(builder.Configuration);
     builder.Services.AddAccountServices(options => options.UseNpgsql(connectionString));
 }
+
+// Where the owners' own pictures are kept.
+switch (builder.Configuration.GetValue("PictureStorage:Provider", PictureStorageProvider.Disk))
+{
+    case PictureStorageProvider.AzureBlobStorage:
+        builder.Services.AddAzureBlobPictureStorage(builder.Configuration);
+        break;
+    default:
+        builder.Services.AddDiskPictureStorage(builder.Configuration);
+        break;
+}
+
+// Adding a picture from another website.
+builder.Services.AddPictureDownload();
 
 // Prefilling the add game / console forms from an IGDB search.
 builder.Services.AddIgdbServices(builder.Configuration);
@@ -66,6 +84,7 @@ builder.Services.AddOpenApi(options =>
         document.Info.Title = "My Game Collection API";
         return Task.CompletedTask;
     });
+    options.AddOperationTransformer<JsonPartOperationTransformer>();
     // Each endpoint's response nests its own parts (e.g. SearchCatalogGamesResponse.PlatformResponse); name them after
     // their parent too, or parts of different responses that share a name would become one schema.
     options.CreateSchemaReferenceId = typeInfo =>

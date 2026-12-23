@@ -5,7 +5,9 @@ using MyGameCollection.Application.Abstractions.Queries.FindGameByBarcode;
 using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Presentation.Contracts.Games;
+using MyGameCollection.Presentation.Contracts.Pictures;
 using MyGameCollection.Presentation.Contracts;
+using MyGameCollection.Presentation.Server.Api;
 using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
@@ -27,17 +29,25 @@ public sealed class GamesController : ControllerBase
     public async Task<IReadOnlyList<GetMyGamesResponse>> GetMyGames(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetMyGamesQuery(), cancellationToken)).Select(game => game.ToResponse()).ToList();
 
+    /// <summary>Adds a game, with its pictures.</summary>
     [HttpPost]
-    public async Task<IActionResult> AddGame(AddGameRequest request, CancellationToken cancellationToken)
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
+    public async Task<IActionResult> AddGame([FromJsonPart(ItemUpload.ItemPart)] AddGameRequest request,
+        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 
+    /// <summary>Changes a game and its pictures.</summary>
     [HttpPut("{key:guid}")]
-    public async Task<IActionResult> UpdateGame(Guid key, UpdateGameRequest request, CancellationToken cancellationToken)
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
+    public async Task<IActionResult> UpdateGame(Guid key, [FromJsonPart(ItemUpload.ItemPart)] UpdateGameRequest request,
+        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(key), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(key, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 

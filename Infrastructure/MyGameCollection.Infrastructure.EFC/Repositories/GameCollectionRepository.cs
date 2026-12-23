@@ -14,7 +14,12 @@ public class GameCollectionRepository : BaseRepository<Domain.GameCollection, st
     }
 
     protected override IQueryable<DataModel.GameCollection> Query() =>
-        DbSet.Include(c => c.Games).ThenInclude(g => g.AddOns).Include(c => c.Consoles).Include(c => c.Accessories).AsSplitQuery();
+        DbSet
+            .Include(c => c.Games).ThenInclude(g => g.AddOns)
+            .Include(c => c.Games).ThenInclude(g => g.Pictures)
+            .Include(c => c.Consoles).ThenInclude(c => c.Pictures)
+            .Include(c => c.Accessories).ThenInclude(a => a.Pictures)
+            .AsSplitQuery();
 
     protected override Expression<Func<DataModel.GameCollection, bool>> HasKey(string key) =>
         c => c.Owner.ToUpper() == key.ToUpper();
@@ -64,6 +69,7 @@ public class GameCollectionRepository : BaseRepository<Domain.GameCollection, st
                 Notes = g.Notes,
                 ThumbnailUrl = g.ThumbnailUrl,
                 CatalogId = g.CatalogId,
+                Pictures = ToItemPictures(g.Pictures),
                 AddOns = g.AddOns
                     .OrderBy(a => a.Position)
                     .Select(a => new Domain.AddOn
@@ -105,7 +111,8 @@ public class GameCollectionRepository : BaseRepository<Domain.GameCollection, st
                 PurchaseOrigin = c.PurchaseOrigin,
                 Notes = c.Notes,
                 ThumbnailUrl = c.ThumbnailUrl,
-                CatalogId = c.CatalogId
+                CatalogId = c.CatalogId,
+                Pictures = ToItemPictures(c.Pictures)
             })
             .ToImmutableList(),
         Accessories = entity.Accessories
@@ -128,7 +135,8 @@ public class GameCollectionRepository : BaseRepository<Domain.GameCollection, st
                 PurchasePrice = a.PurchasePrice,
                 PurchaseOrigin = a.PurchaseOrigin,
                 Notes = a.Notes,
-                ThumbnailUrl = a.ThumbnailUrl
+                ThumbnailUrl = a.ThumbnailUrl,
+                Pictures = ToItemPictures(a.Pictures)
             })
             .ToImmutableList()
     };
@@ -156,6 +164,8 @@ public class GameCollectionRepository : BaseRepository<Domain.GameCollection, st
                 row.Region = g.Region;
                 ApplyCommon(row, g.Condition, g.Completeness, g.Status, g.ReleaseDate, g.PurchaseDate,
                     g.PurchasePrice, g.PurchaseOrigin, g.Notes, g.ThumbnailUrl);
+                SynchronisePictures(row.Pictures, g.Pictures,
+                    create: p => new GamePicture { Key = p.Key, ContentType = p.ContentType });
 
                 Synchronise(row.AddOns, g.AddOns, a => a.Key,
                     create: a => new DataModel.AddOn { Key = a.Key, Title = a.Title },
@@ -182,6 +192,8 @@ public class GameCollectionRepository : BaseRepository<Domain.GameCollection, st
                 row.Region = c.Region;
                 ApplyCommon(row, c.Condition, c.Completeness, c.Status, c.ReleaseDate, c.PurchaseDate,
                     c.PurchasePrice, c.PurchaseOrigin, c.Notes, c.ThumbnailUrl);
+                SynchronisePictures(row.Pictures, c.Pictures,
+                    create: p => new ConsolePicture { Key = p.Key, ContentType = p.ContentType });
             });
 
         Synchronise(entity.Accessories, aggregate.Accessories, a => a.Key,
@@ -199,8 +211,29 @@ public class GameCollectionRepository : BaseRepository<Domain.GameCollection, st
                 // Accessories have no release date or catalog id: the catalog does not know them.
                 ApplyCommon(row, a.Condition, a.Completeness, a.Status, releaseDate: null, a.PurchaseDate,
                     a.PurchasePrice, a.PurchaseOrigin, a.Notes, a.ThumbnailUrl);
+                SynchronisePictures(row.Pictures, a.Pictures,
+                    create: p => new AccessoryPicture { Key = p.Key, ContentType = p.ContentType });
             });
     }
+
+    private static void SynchronisePictures<TPicture>(List<TPicture> rows, Domain.ItemPictures pictures,
+        Func<Domain.ItemPicture, TPicture> create)
+        where TPicture : PictureRow =>
+        Synchronise(rows, pictures.All, p => p.Key, create,
+            apply: (p, row) =>
+            {
+                row.ContentType = p.ContentType;
+                row.IsThumbnail = p.Key == pictures.ThumbnailKey;
+            });
+
+    private static Domain.ItemPictures ToItemPictures(IReadOnlyCollection<PictureRow> rows) => new()
+    {
+        All = rows
+            .OrderBy(p => p.Position)
+            .Select(p => new Domain.ItemPicture { Key = p.Key, ContentType = p.ContentType })
+            .ToImmutableList(),
+        ThumbnailKey = rows.FirstOrDefault(p => p.IsThumbnail)?.Key
+    };
 
     /// <summary>
     /// Makes the tracked child rows match the items of the aggregate: removes rows of deleted items,
@@ -208,7 +241,7 @@ public class GameCollectionRepository : BaseRepository<Domain.GameCollection, st
     /// </summary>
     private static void Synchronise<TItem, TRow>(List<TRow> rows, IReadOnlyList<TItem> items, Func<TItem, Guid> keyOf,
         Func<TItem, TRow> create, Action<TItem, TRow> apply)
-        where TRow : ItemRow
+        where TRow : IPositionedRow
     {
         var existing = rows.ToDictionary(r => r.Key);
         var keysInAggregate = items.Select(keyOf).ToHashSet();

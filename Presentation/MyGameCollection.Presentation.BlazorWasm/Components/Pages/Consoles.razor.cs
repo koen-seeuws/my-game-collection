@@ -60,21 +60,11 @@ public partial class Consoles : IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    private async Task AddConsoleAsync()
-    {
-        if (await ShowConsoleDialogAsync("Add console", new ConsoleFormModel { Status = CollectionStatus.Owned }) is not { } model)
-            return;
+    private Task AddConsoleAsync() => ShowConsoleDialogAsync("Add console", new ConsoleFormModel { Status = CollectionStatus.Owned },
+        ItemPicturesModel.ForNew(CollectionItemType.Console));
 
-        await ExecuteAsync(() => ConsolesApi.AddConsoleAsync(model.ToAddRequest()), $"'{model.Name}' added.");
-    }
-
-    private async Task OpenConsoleAsync(GetMyConsolesResponse console)
-    {
-        if (await ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console), readOnly: true) is not { } model)
-            return;
-
-        await ExecuteAsync(() => ConsolesApi.UpdateConsoleAsync(console.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
-    }
+    private Task OpenConsoleAsync(GetMyConsolesResponse console) => ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console),
+        ItemPicturesModel.From(console));
 
     private async Task DeleteConsoleAsync(GetMyConsolesResponse console)
     {
@@ -102,18 +92,19 @@ public partial class Consoles : IDisposable
         }), $"'{console.Name}' is now part of your collection!");
     }
 
-    private async Task<ConsoleFormModel?> ShowConsoleDialogAsync(string title, ConsoleFormModel model, bool readOnly = false)
+    /// <summary>Shows the console form; an existing console opens read-only, with its pictures.</summary>
+    private Task ShowConsoleDialogAsync(string title, ConsoleFormModel model, ItemPicturesModel pictures)
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
-            { "ReadOnly", readOnly },
+            { "ReadOnly", !pictures.IsNew },
+            { "Pictures", pictures },
+            { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
             { "Platforms", PlatformsInUse() }
         };
-        var dialog = await DialogService.ShowAsync<ConsoleDialog>(title, parameters,
+        return DialogService.ShowAsync<ConsoleDialog>(title, parameters,
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
-
-        return await dialog.Result is { Canceled: false, Data: ConsoleFormModel result } ? result : null;
     }
 
     private async Task ExecuteAsync(Func<Task> call, string successMessage)

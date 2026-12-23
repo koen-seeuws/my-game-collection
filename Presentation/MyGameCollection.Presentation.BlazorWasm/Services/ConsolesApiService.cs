@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using MyGameCollection.Presentation.BlazorWasm.Models;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
 
@@ -8,11 +9,12 @@ public sealed class ConsolesApiService(HttpClient http, NavigationManager naviga
     public Task<IReadOnlyList<GetMyConsolesResponse>> GetMyConsolesAsync(CancellationToken cancellationToken = default) =>
         GetAsync<IReadOnlyList<GetMyConsolesResponse>>("api/consoles", cancellationToken);
 
-    public Task AddConsoleAsync(AddConsoleRequest request, CancellationToken cancellationToken = default) =>
-        PostAsync("api/consoles", request, cancellationToken);
+    public Task AddConsoleAsync(AddConsoleRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
+        PostWithPicturesAsync("api/consoles", request, pictures, cancellationToken);
 
-    public Task UpdateConsoleAsync(Guid key, UpdateConsoleRequest request, CancellationToken cancellationToken = default) =>
-        PutAsync($"api/consoles/{key}", request, cancellationToken);
+    public Task UpdateConsoleAsync(Guid key, UpdateConsoleRequest request, IReadOnlyList<NewPicture> pictures,
+        CancellationToken cancellationToken = default) =>
+        PutWithPicturesAsync($"api/consoles/{key}", request, pictures, cancellationToken);
 
     public Task DeleteConsoleAsync(Guid key, CancellationToken cancellationToken = default) =>
         DeleteAsync($"api/consoles/{key}", cancellationToken);

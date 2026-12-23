@@ -67,21 +67,11 @@ public partial class Accessories : IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    private async Task AddAccessoryAsync()
-    {
-        if (await ShowAccessoryDialogAsync("Add accessory", new AccessoryFormModel { Status = CollectionStatus.Owned }) is not { } model)
-            return;
+    private Task AddAccessoryAsync() => ShowAccessoryDialogAsync("Add accessory", new AccessoryFormModel { Status = CollectionStatus.Owned },
+        ItemPicturesModel.ForNew(CollectionItemType.Accessory));
 
-        await ExecuteAsync(() => AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), $"'{model.Name}' added.");
-    }
-
-    private async Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory)
-    {
-        if (await ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory), readOnly: true) is not { } model)
-            return;
-
-        await ExecuteAsync(() => AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
-    }
+    private Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory) => ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory),
+        ItemPicturesModel.From(accessory));
 
     private async Task DeleteAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
@@ -109,19 +99,20 @@ public partial class Accessories : IDisposable
         }), $"'{accessory.Name}' is now part of your collection!");
     }
 
-    private async Task<AccessoryFormModel?> ShowAccessoryDialogAsync(string title, AccessoryFormModel model, bool readOnly = false)
+    /// <summary>Shows the accessory form; an existing accessory opens read-only, with its pictures.</summary>
+    private Task ShowAccessoryDialogAsync(string title, AccessoryFormModel model, ItemPicturesModel pictures)
     {
         var parameters = new DialogParameters<AccessoryDialog>
         {
             { d => d.Model, model },
-            { d => d.ReadOnly, readOnly },
+            { d => d.ReadOnly, !pictures.IsNew },
+            { d => d.Pictures, pictures },
+            { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
             { d => d.Platforms, PlatformsInUse() },
             { d => d.Manufacturers, _accessories.Select(a => a.Manufacturer).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList() }
         };
-        var dialog = await DialogService.ShowAsync<AccessoryDialog>(title, parameters,
+        return DialogService.ShowAsync<AccessoryDialog>(title, parameters,
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
-
-        return await dialog.Result is { Canceled: false, Data: AccessoryFormModel result } ? result : null;
     }
 
     private async Task ExecuteAsync(Func<Task> call, string successMessage)

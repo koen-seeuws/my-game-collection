@@ -23,9 +23,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Application\MyGameCollection.Application.Business\MyGameCollection.Application.Business.csproj" />
     <ProjectReference Include="..\..\Core\MyGameCollection.Core.Domain\MyGameCollection.Core.Domain.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.AzureBlobStorage\MyGameCollection.Infrastructure.AzureBlobStorage.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.DiskStorage\MyGameCollection.Infrastructure.DiskStorage.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.EFC\MyGameCollection.Infrastructure.EFC.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.Identity\MyGameCollection.Infrastructure.Identity.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.IGDB\MyGameCollection.Infrastructure.IGDB.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.PictureDownload\MyGameCollection.Infrastructure.PictureDownload.csproj" />
     <ProjectReference Include="..\..\Infrastructure\MyGameCollection.Infrastructure.ScanDex\MyGameCollection.Infrastructure.ScanDex.csproj" />
     <ProjectReference Include="..\..\Presentation\MyGameCollection.Presentation.BlazorWasm\MyGameCollection.Presentation.BlazorWasm.csproj" />
     <ProjectReference Include="..\..\Presentation\MyGameCollection.Presentation.Contracts\MyGameCollection.Presentation.Contracts.csproj" />

@@ -58,7 +58,9 @@ else
             @foreach (var console in consoles)
             {
                 var gameCount = GameCount(console);
-                <ItemCard @key="console.Key" Title="@console.Name" Subtitle="@Subtitle(console)" ThumbnailUrl="@console.ThumbnailUrl"
+                var pictures = ItemPicturesModel.From(console);
+                <ItemCard @key="console.Key" Title="@console.Name" Subtitle="@Subtitle(console)" ThumbnailUrl="@pictures.ThumbnailUrl"
+                          OwnPicture="pictures.ShownKey is not null"
                           Icon="@Icons.Material.Outlined.SportsEsports" Logo="true" Status="console.Status" Notes="@console.Notes"
                           PurchasePrice="console.PurchasePrice" PurchaseDate="console.PurchaseDate"
                           OnOpen="() => OpenConsoleAsync(console)" OnDelete="() => DeleteConsoleAsync(console)"

@@ -24,8 +24,14 @@ public record GetMyConsolesQueryReply
     public string? Notes { get; init; }
 
 
-    /// <summary>Absolute http(s) URL of a cover art or picture shown on the item's card.</summary>
+    /// <summary>Absolute http(s) URL of a cover art or picture, e.g. from IGDB.</summary>
     public string? ThumbnailUrl { get; init; }
+
+    /// <summary>The owner's own pictures, in the order they were added.</summary>
+    public IReadOnlyList<Guid> PictureKeys { get; init; } = [];
+
+    /// <summary>The own picture chosen as thumbnail. Empty when that is <see cref="ThumbnailUrl"/>.</summary>
+    public Guid? ThumbnailPictureKey { get; init; }
 
 
     /// <summary>The item's id in the external catalog (IGDB). Empty when not picked from the catalog.</summary>

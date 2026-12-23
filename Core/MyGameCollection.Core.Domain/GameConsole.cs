@@ -33,6 +33,9 @@ public record GameConsole
 
     public string? Notes { get; init; }
 
-    /// <summary>Absolute http(s) URL of a cover art or picture shown on the item's card.</summary>
+    /// <summary>Absolute http(s) URL of a cover art or picture, e.g. IGDB's. Kept when an own picture is the thumbnail.</summary>
     public string? ThumbnailUrl { get; init; }
+
+    /// <summary>The owner's own pictures, one of which can be the thumbnail instead of <see cref="ThumbnailUrl"/>.</summary>
+    public ItemPictures Pictures { get; init; } = ItemPictures.None;
 }

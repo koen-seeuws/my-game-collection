@@ -9,10 +9,13 @@
     <Project Path="Application/MyGameCollection.Application.Validation/MyGameCollection.Application.Validation.csproj" />
   </Folder>
   <Folder Name="/3. Infrastructure/">
+    <Project Path="Infrastructure/MyGameCollection.Infrastructure.AzureBlobStorage/MyGameCollection.Infrastructure.AzureBlobStorage.csproj" />
+    <Project Path="Infrastructure/MyGameCollection.Infrastructure.DiskStorage/MyGameCollection.Infrastructure.DiskStorage.csproj" />
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.EFC/MyGameCollection.Infrastructure.EFC.csproj" />
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.Identity/MyGameCollection.Infrastructure.Identity.csproj" />
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.IGDB/MyGameCollection.Infrastructure.IGDB.csproj" />
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.Migrations/MyGameCollection.Infrastructure.Migrations.csproj" />
+    <Project Path="Infrastructure/MyGameCollection.Infrastructure.PictureDownload/MyGameCollection.Infrastructure.PictureDownload.csproj" />
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.ScanDex/MyGameCollection.Infrastructure.ScanDex.csproj" />
   </Folder>
   <Folder Name="/4. Presentation/">

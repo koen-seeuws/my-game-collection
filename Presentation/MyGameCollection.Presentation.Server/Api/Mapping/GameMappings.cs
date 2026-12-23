@@ -13,7 +13,7 @@ namespace MyGameCollection.Presentation.Server.Api.Mapping;
 /// <summary>Turns game requests into commands, and game DTOs into responses.</summary>
 internal static class GameMappings
 {
-    public static AddGameCommand ToCommand(this AddGameRequest request) => new()
+    public static AddGameCommand ToCommand(this AddGameRequest request, IReadOnlyList<byte[]> pictures) => new()
     {
         Title = request.Title,
         Platform = request.Platform,
@@ -38,10 +38,12 @@ internal static class GameMappings
         CompletedOn = request.CompletedOn,
         Notes = request.Notes,
         ThumbnailUrl = request.ThumbnailUrl,
-        CatalogId = request.CatalogId
+        CatalogId = request.CatalogId,
+        Pictures = pictures,
+        ThumbnailPictureIndex = request.ThumbnailPictureIndex
     };
 
-    public static UpdateGameCommand ToCommand(this UpdateGameRequest request, Guid key) => new()
+    public static UpdateGameCommand ToCommand(this UpdateGameRequest request, Guid key, IReadOnlyList<byte[]> addedPictures) => new()
     {
         Key = key,
         Title = request.Title,
@@ -67,7 +69,8 @@ internal static class GameMappings
         CompletedOn = request.CompletedOn,
         Notes = request.Notes,
         ThumbnailUrl = request.ThumbnailUrl,
-        CatalogId = request.CatalogId
+        CatalogId = request.CatalogId,
+        Pictures = request.Pictures.ToPictureChanges(addedPictures)
     };
 
     public static AcquireGameCommand ToAcquireGameCommand(this AcquireItemRequest request, Guid key) => new()
@@ -111,6 +114,8 @@ internal static class GameMappings
         CompletedOn = game.CompletedOn,
         Notes = game.Notes,
         ThumbnailUrl = game.ThumbnailUrl,
+        PictureKeys = game.PictureKeys,
+        ThumbnailPictureKey = game.ThumbnailPictureKey,
         CatalogId = game.CatalogId,
         AddOns = game.AddOns.Select(x => x.ToResponse()).ToList()
     };

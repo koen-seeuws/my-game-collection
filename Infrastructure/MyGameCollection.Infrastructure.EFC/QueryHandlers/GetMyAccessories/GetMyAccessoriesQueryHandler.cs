@@ -40,7 +40,12 @@ public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery
                 PurchasePrice = accessory.PurchasePrice,
                 PurchaseOrigin = accessory.PurchaseOrigin,
                 Notes = accessory.Notes,
-                ThumbnailUrl = accessory.ThumbnailUrl
+                ThumbnailUrl = accessory.ThumbnailUrl,
+                PictureKeys = accessory.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),
+                ThumbnailPictureKey = accessory.Pictures
+                    .Where(picture => picture.IsThumbnail)
+                    .Select(picture => (Guid?)picture.Key)
+                    .FirstOrDefault()
             })
             .ToListAsync(ct);
     }

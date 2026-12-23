@@ -13,6 +13,7 @@
     --neon-line: rgba(56, 189, 248, 0.18);
     --neon-line-strong: rgba(56, 189, 248, 0.38);
     --neon-panel: linear-gradient(180deg, rgba(15, 32, 70, 0.88), rgba(9, 20, 46, 0.88));
+    --neon-lit-screen: radial-gradient(ellipse at 50% 30%, #E3EEFA, #BFD3EC 75%, #9FB9DD);
     --neon-heading-font: 'Orbitron', 'Exo 2', sans-serif;
     color-scheme: dark;
 }
@@ -226,6 +227,11 @@ body::after {
 .mud-dialog {
     border-color: var(--neon-line-strong);
     box-shadow: 0 0 40px rgba(34, 211, 238, 0.15), 0 24px 64px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* A form that is being saved. */
+.mud-dialog [inert] {
+    opacity: 0.5;
 }
 
 .mud-dialog .mud-dialog-title {
@@ -541,9 +547,22 @@ body::after {
 
 /* Platform logos are mostly drawn for light backgrounds (often black on transparent): show them on a lit screen. */
 .item-card-media.logo,
-.thumbnail-preview.logo {
-    background: radial-gradient(ellipse at 50% 30%, #E3EEFA, #BFD3EC 75%, #9FB9DD);
+.thumbnail-preview.logo,
+.item-picture .item-thumbnail.logo {
+    background: var(--neon-lit-screen);
     box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.35);
+}
+
+/* So is every other picture, which only shows when it is (partly) transparent. Once it is loaded, as the tiles of dark
+   covers would light up first otherwise; and a pixel smaller, so no line of light shows around a picture that isn't. */
+.item-thumbnail.loaded img,
+.picture-dialog img {
+    background: var(--neon-lit-screen) center / calc(100% - 2px) calc(100% - 2px) no-repeat;
+}
+
+.item-card-media.logo img,
+.item-picture .item-thumbnail.logo img {
+    background: none;
 }
 
 .item-card-media.logo .item-thumbnail-placeholder {
@@ -562,6 +581,12 @@ body::after {
 .item-card-media.logo img {
     object-fit: contain;
     padding: 16px 24px;
+}
+
+/* Pictures the owner took are no logos: they fill the tile. */
+.item-card-media.own-picture img {
+    object-fit: cover;
+    padding: 0;
 }
 
 .item-card-media:hover img {
@@ -1026,6 +1051,12 @@ body::after {
     padding: 8px;
 }
 
+.item-details-thumbnail.own-picture img,
+.item-details-thumbnail .own-picture img {
+    object-fit: cover;
+    padding: 0;
+}
+
 .item-details-body {
     flex: 1;
     min-width: 0;
@@ -1093,6 +1124,196 @@ body::after {
 .catalog-screenshots a:focus-visible img {
     border-color: var(--neon-cyan);
     box-shadow: 0 0 8px var(--neon-cyan-glow);
+}
+
+/* ---- Pictures of an item: IGDB's and the owner's own ---- */
+
+.item-pictures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.item-picture {
+    border: 1px solid var(--neon-line);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.item-picture.selected {
+    border-color: var(--mud-palette-primary);
+    box-shadow: inset 0 0 0 1px var(--mud-palette-primary), 0 0 12px var(--neon-cyan-glow);
+}
+
+.item-picture-open {
+    all: unset;
+    display: block;
+    width: 100%;
+    cursor: pointer;
+}
+
+.item-picture-open:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: -2px;
+}
+
+.item-picture .item-thumbnail {
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.14), rgba(244, 114, 208, 0.1));
+}
+
+.item-picture .item-thumbnail img {
+    object-fit: contain;
+}
+
+/* As large as the picture itself, so a picture that isn't square gets no lit bars next to it. */
+.item-picture .item-thumbnail:not(.logo) img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.item-picture-bar {
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--neon-line);
+}
+
+.item-picture-source {
+    flex: 1;
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.item-picture-source:only-child {
+    padding: 4px 8px;
+}
+
+.item-picture-buttons .mud-button-root {
+    white-space: nowrap;
+}
+
+/* Computers have no camera to take a picture of a game with: they get the file picker only. */
+@media not all and (pointer: coarse) {
+    .take-picture {
+        display: none;
+    }
+}
+
+.picture-dialog {
+    display: flex;
+    justify-content: center;
+}
+
+@media (max-width: 599px) {
+    .mud-dialog .mud-dialog-content.picture-dialog {
+        padding-inline: 8px;
+    }
+}
+
+.picture-dialog img {
+    max-width: 100%;
+    max-height: 80vh;
+    object-fit: contain;
+}
+
+.picture-dialog .picture-carousel {
+    width: 100%;
+    height: min(80vh, 100dvh - 170px);
+}
+
+/* When the width is no whole number of pixels, the edge of the next picture would show. */
+.picture-dialog .picture-slide {
+    padding-inline: 2px;
+}
+
+/* Small pictures aren't blown up. */
+.picture-dialog .picture-slide img {
+    width: auto;
+    height: auto;
+    max-height: 100%;
+}
+
+/* ---- Pictures to swipe through, one in view ---- */
+
+.picture-carousel {
+    position: relative;
+    overflow: hidden;
+}
+
+.picture-track {
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    /* Swiping past the last picture doesn't leave the page. */
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+/* Not visibility: what is hidden that way can't get the focus. */
+.picture-track.starting {
+    opacity: 0;
+}
+
+.picture-track:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: -2px;
+}
+
+.picture-slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    /* A quick swipe goes to the next picture, not past it. */
+    scroll-snap-stop: always;
+}
+
+.picture-slide .item-picture-open,
+.picture-slide .item-thumbnail {
+    width: 100%;
+    height: 100%;
+}
+
+.picture-carousel .picture-step,
+.picture-count {
+    position: absolute;
+    color: #E6F1FF;
+    background: rgba(7, 13, 31, 0.72);
+}
+
+.picture-carousel .picture-step {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.picture-carousel .picture-step:hover,
+.picture-carousel .picture-step:focus-visible {
+    color: var(--neon-cyan);
+    background: rgba(7, 13, 31, 0.9);
+}
+
+.picture-step.previous {
+    left: 4px;
+}
+
+.picture-step.next {
+    right: 4px;
+}
+
+.picture-count {
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    white-space: nowrap;
+    pointer-events: none;
 }
 
 /* ---- Add-ons of a game (DLC, expansions...) ---- */

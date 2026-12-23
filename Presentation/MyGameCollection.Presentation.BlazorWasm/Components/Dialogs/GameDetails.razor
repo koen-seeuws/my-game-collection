@@ -1,8 +1,7 @@
 @* A game's details, read-only, shown when opening it before choosing to edit.
    Grouped like the game form, so everything that was filled in can be found again. *@
 <div class="item-details">
-    <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.VideogameAsset" Alt="@Model.Title"
-                   Class="item-details-thumbnail" />
+    <ItemDetailsPicture Pictures="Pictures" ItemName="@Model.Title" WebUrl="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.VideogameAsset" />
     <div class="item-details-body">
         <StatusChip Status="Model.Status" />
 
@@ -113,6 +112,8 @@
                 <FormSection Title="Notes" Icon="@Icons.Material.Outlined.StickyNote2" />
                 <DetailField Wide="true"><span class="detail-notes">@Model.Notes</span></DetailField>
             }
+
+            <ItemPictures Pictures="Pictures" ItemName="@Model.Title" WebUrl="@Model.ThumbnailUrl" />
         </MudGrid>
         @if (GameKey is { } gameKey)
         {
@@ -125,6 +126,9 @@
 
 @code {
     [Parameter, EditorRequired] public GameFormModel Model { get; set; } = default!;
+
+    /// <summary>The game's pictures, to look at them.</summary>
+    [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
 
     /// <summary>The game's key, to manage its add-ons. Empty for a game that is not saved yet.</summary>
     [Parameter] public Guid? GameKey { get; set; }

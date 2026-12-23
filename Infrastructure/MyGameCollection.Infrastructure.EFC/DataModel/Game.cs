@@ -34,4 +34,6 @@ public class Game : CollectionItem
     public bool SplitScreen { get; set; }
 
     public List<AddOn> AddOns { get; set; } = [];
+
+    public List<GamePicture> Pictures { get; set; } = [];
 }

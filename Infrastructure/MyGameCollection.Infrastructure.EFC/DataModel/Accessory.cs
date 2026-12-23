@@ -11,4 +11,6 @@ public class Accessory : CollectionItem
     public string? Model { get; set; }
     public string? Colour { get; set; }
     public int Quantity { get; set; } = 1;
+
+    public List<AccessoryPicture> Pictures { get; set; } = [];
 }

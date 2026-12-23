@@ -4,7 +4,9 @@ using MyGameCollection.Application.Abstractions.Commands.DeleteAccessory;
 using MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Presentation.Contracts.Accessories;
+using MyGameCollection.Presentation.Contracts.Pictures;
 using MyGameCollection.Presentation.Contracts;
+using MyGameCollection.Presentation.Server.Api;
 using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
@@ -26,17 +28,25 @@ public sealed class AccessoriesController : ControllerBase
     public async Task<IReadOnlyList<GetMyAccessoriesResponse>> GetMyAccessories(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetMyAccessoriesQuery(), cancellationToken)).Select(accessory => accessory.ToResponse()).ToList();
 
+    /// <summary>Adds an accessory, with its pictures.</summary>
     [HttpPost]
-    public async Task<IActionResult> AddAccessory(AddAccessoryRequest request, CancellationToken cancellationToken)
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
+    public async Task<IActionResult> AddAccessory([FromJsonPart(ItemUpload.ItemPart)] AddAccessoryRequest request,
+        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 
+    /// <summary>Changes an accessory and its pictures.</summary>
     [HttpPut("{key:guid}")]
-    public async Task<IActionResult> UpdateAccessory(Guid key, UpdateAccessoryRequest request, CancellationToken cancellationToken)
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
+    public async Task<IActionResult> UpdateAccessory(Guid key, [FromJsonPart(ItemUpload.ItemPart)] UpdateAccessoryRequest request,
+        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(key), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(key, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 

@@ -1,4 +1,6 @@
 using FluentValidation;
+using MyGameCollection.Application.Abstractions.Commands;
+using MyGameCollection.Application.Abstractions.Services.Pictures;
 using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Validation;
@@ -75,6 +77,33 @@ public static class RuleBuilderExtensions
         ruleBuilder
             .NotEmpty()
             .WithMessage("Choose an item.");
+
+    /// <summary>What changes about an item's pictures (see <see cref="PictureChangesValidator"/>).</summary>
+    public static IRuleBuilderOptions<T, PictureChanges> PictureChanges<T>(this IRuleBuilder<T, PictureChanges> ruleBuilder) =>
+        ruleBuilder.SetValidator(new PictureChangesValidator());
+
+    /// <summary>New pictures of an item: at most <see cref="CollectionItemLimits.MaxPictures"/>.</summary>
+    public static IRuleBuilderOptions<T, IReadOnlyList<byte[]>> PictureCount<T>(this IRuleBuilder<T, IReadOnlyList<byte[]>> ruleBuilder) =>
+        ruleBuilder
+            .Must(pictures => pictures.Count <= CollectionItemLimits.MaxPictures)
+            .WithMessage($"An item cannot have more than {CollectionItemLimits.MaxPictures} pictures.");
+
+    /// <summary>Empty, or the position of one of the new pictures.</summary>
+    public static IRuleBuilderOptions<T, int?> PictureIndex<T>(this IRuleBuilder<T, int?> ruleBuilder,
+        Func<T, IReadOnlyList<byte[]>> pictures) =>
+        ruleBuilder
+            .Must((command, index) => index is null || (index >= 0 && index < pictures(command).Count))
+            .WithMessage("Choose one of the item's pictures as its thumbnail.");
+
+    /// <summary>A JPEG, PNG or WebP image of at most <see cref="CollectionItemLimits.MaxPictureBytes"/>.</summary>
+    public static IRuleBuilderOptions<T, byte[]> Picture<T>(this IRuleBuilderInitialCollection<T, byte[]> ruleBuilder) =>
+        ruleBuilder
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("Choose a picture.")
+            .Must(content => content.Length <= CollectionItemLimits.MaxPictureBytes)
+            .WithMessage($"A picture cannot be larger than {CollectionItemLimits.MaxPictureBytes / 1024 / 1024} MB.")
+            .Must(content => PictureFormat.ContentTypeOf(content) is not null)
+            .WithMessage("The file is not a picture that can be added. Use a JPEG, PNG or WebP.");
 
     private static bool IsHttpUrl(string value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri)

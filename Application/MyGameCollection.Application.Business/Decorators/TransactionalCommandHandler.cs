@@ -22,7 +22,8 @@ internal sealed class TransactionalCommandHandler<TCommand> : ICommandHandler<TC
 
         await _inner.HandleAsync(command, cancellationToken);
 
-        await transaction.CommitAsync(cancellationToken);
+        // The work is done: a caller that goes away now doesn't undo it.
+        await transaction.CommitAsync(CancellationToken.None);
     }
 }
 
@@ -45,7 +46,8 @@ internal sealed class TransactionalCommandHandler<TCommand, TCommandReply> : ICo
 
         var reply = await _inner.HandleAsync(command, cancellationToken);
 
-        await transaction.CommitAsync(cancellationToken);
+        // The work is done: a caller that goes away now doesn't undo it.
+        await transaction.CommitAsync(CancellationToken.None);
 
         return reply;
     }

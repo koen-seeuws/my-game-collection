@@ -27,6 +27,13 @@ public record GetMyGamesResponse
     public DateOnly? CompletedOn { get; init; }
     public string? Notes { get; init; }
     public string? ThumbnailUrl { get; init; }
+
+    /// <summary>The owner's own pictures, in the order they were added.</summary>
+    public IReadOnlyList<Guid> PictureKeys { get; init; } = [];
+
+    /// <summary>The own picture chosen as thumbnail. Empty when that is <see cref="ThumbnailUrl"/>.</summary>
+    public Guid? ThumbnailPictureKey { get; init; }
+
     public long? CatalogId { get; init; }
     public IReadOnlyList<AddOnResponse> AddOns { get; init; } = [];
 

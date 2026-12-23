@@ -122,7 +122,7 @@
             if (_results.Count == 0)
                 _message = (Severity.Info, $"Nothing found for '{text}'. Adjust the search, or fill in the form yourself.");
         }
-        catch (Exception ex) when (ex is CatalogUnavailableException or ArgumentException)
+        catch (Exception ex) when (ex is ServiceUnavailableException or ArgumentException)
         {
             _message = (Severity.Warning, ex.Message);
         }
@@ -184,7 +184,7 @@
             _text = ItemName(item);
             _message = (Severity.Success, $"Barcode {barcode} is '{ItemName(item)}'. Filled in from IGDB; you can still change anything below.");
         }
-        catch (Exception ex) when (ex is CatalogUnavailableException or ArgumentException)
+        catch (Exception ex) when (ex is ServiceUnavailableException or ArgumentException)
         {
             _message = (Severity.Warning, ex.Message);
         }

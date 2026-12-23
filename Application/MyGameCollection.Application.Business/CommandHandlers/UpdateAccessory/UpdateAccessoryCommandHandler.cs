@@ -1,18 +1,24 @@
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.UpdateAccessory;
 using MyGameCollection.Application.Abstractions.Persistence;
+using MyGameCollection.Application.Abstractions.Services.Pictures;
+using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
+using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.UpdateAccessory;
 
 public class UpdateAccessoryCommandHandler : ICommandHandler<UpdateAccessoryCommand>
 {
     private readonly IRepository<GameCollection, string> _repository;
+    private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
 
-    public UpdateAccessoryCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext)
+    public UpdateAccessoryCommandHandler(IRepository<GameCollection, string> repository, IPictureStorageService pictureStorage,
+        IUserContext userContext)
     {
         _repository = repository;
+        _pictureStorage = pictureStorage;
         _userContext = userContext;
     }
 
@@ -41,6 +47,39 @@ public class UpdateAccessoryCommandHandler : ICommandHandler<UpdateAccessoryComm
             notes: command.Notes,
             thumbnailUrl: command.ThumbnailUrl);
 
-        await _repository.SaveAsync(collection, cancellationToken);
+        // Before adding any: that makes room when the item has the most pictures it can have.
+        var deleted = collection.DeletePictures(CollectionItemType.Accessory, command.Key, command.Pictures.Deleted);
+
+        List<Guid> added = [];
+        try
+        {
+            // The images go before the collection: a picture in there always has an image.
+            foreach (var content in command.Pictures.Added)
+            {
+                var contentType = PictureFormat.ContentTypeOf(content)
+                    ?? throw new ArgumentException("The file is not a picture that can be added.");
+                var pictureKey = collection.AddPicture(CollectionItemType.Accessory, command.Key, contentType);
+                added.Add(pictureKey);
+
+                using var image = new MemoryStream(content, writable: false);
+                await _pictureStorage.UploadAsync(new PictureLocation(collection.AggregateKey, CollectionItemType.Accessory, command.Key, pictureKey),
+                    image, contentType, cancellationToken);
+            }
+
+            if (command.Pictures.Thumbnail is { } thumbnail)
+                collection.SelectThumbnail(CollectionItemType.Accessory, command.Key, thumbnail.AddedIndex is { } index ? added[index] : thumbnail.PictureKey);
+
+            await _repository.SaveAsync(collection, cancellationToken);
+
+            // Last, as this can't be undone, and not stopped halfway when the browser goes away. When it fails, the
+            // transaction is rolled back and the pictures are still there to delete again.
+            await _pictureStorage.DeleteAllAsync(collection.AggregateKey, CollectionItemType.Accessory, command.Key, deleted, CancellationToken.None);
+        }
+        catch
+        {
+            // Nothing is saved, so nothing refers to the new images.
+            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Accessory, command.Key, added);
+            throw;
+        }
     }
 }

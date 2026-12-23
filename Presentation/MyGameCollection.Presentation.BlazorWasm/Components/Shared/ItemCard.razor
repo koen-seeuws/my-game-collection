@@ -1,6 +1,6 @@
 @* A game or console in the collection, shown as a card with its thumbnail. *@
 <MudCard Elevation="2" Class="item-card">
-    <div class="item-card-media @(Logo ? "logo" : "cover")" @onclick="OnOpen" title="Open @Title">
+    <div class="item-card-media @(Logo ? "logo" : "cover") @(OwnPicture ? "own-picture" : null)" @onclick="OnOpen" title="Open @Title">
         <ItemThumbnail Url="@ThumbnailUrl" Icon="@Icon" Alt="@Title" />
         @if (ShowStatus && Status == CollectionStatus.Wishlist)
         {
@@ -55,6 +55,9 @@
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter] public string? Subtitle { get; set; }
     [Parameter] public string? ThumbnailUrl { get; set; }
+
+    /// <summary>The thumbnail is a picture the owner took: it fills the tile, also where a logo would be fitted on it.</summary>
+    [Parameter] public bool OwnPicture { get; set; }
 
     /// <summary>Placeholder icon when there is no thumbnail.</summary>
     [Parameter] public string Icon { get; set; } = Icons.Material.Outlined.VideogameAsset;

@@ -32,4 +32,16 @@ public record AddAccessoryCommand : ICommand
 
     /// <summary>Absolute http(s) URL of a picture shown on the item's card.</summary>
     public string? ThumbnailUrl { get; init; }
+
+    /// <summary>
+    /// The owner's own pictures of the item, in the order they are added: JPEG, PNG or WebP images of at most
+    /// <see cref="CollectionItemLimits.MaxPictureBytes"/> each.
+    /// </summary>
+    public IReadOnlyList<byte[]> Pictures { get; init; } = [];
+
+    /// <summary>
+    /// The position in <see cref="Pictures"/>, counted from 0, of the one that represents the item. Empty when that is the
+    /// one at <see cref="ThumbnailUrl"/>.
+    /// </summary>
+    public int? ThumbnailPictureIndex { get; init; }
 }

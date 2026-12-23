@@ -1,3 +1,5 @@
+using MyGameCollection.Presentation.Contracts.Pictures;
+
 namespace MyGameCollection.Presentation.Contracts.Games;
 
 /// <summary>The new details of a game in the collection or on the wishlist.</summary>
@@ -27,4 +29,7 @@ public record UpdateGameRequest
     public string? Notes { get; init; }
     public string? ThumbnailUrl { get; init; }
     public long? CatalogId { get; init; }
+
+    /// <summary>What changes about the owner's own pictures of the item. Empty when nothing does.</summary>
+    public PictureChangesRequest? Pictures { get; init; }
 }

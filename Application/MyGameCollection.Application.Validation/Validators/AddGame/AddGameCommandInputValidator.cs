@@ -30,5 +30,8 @@ public sealed class AddGameCommandInputValidator : CommandInputValidatorBase<Add
         RuleFor(c => c.Notes).OptionalText(CollectionItemLimits.MaxNotesLength);
         RuleFor(c => c.ThumbnailUrl).OptionalHttpUrl();
         RuleFor(c => c.CatalogId).CatalogId();
+        RuleFor(c => c.Pictures).PictureCount();
+        RuleForEach(c => c.Pictures).Picture();
+        RuleFor(c => c.ThumbnailPictureIndex).PictureIndex(c => c.Pictures);
     }
 }

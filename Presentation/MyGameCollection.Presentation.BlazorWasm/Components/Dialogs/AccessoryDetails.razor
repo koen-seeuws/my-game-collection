@@ -1,8 +1,7 @@
 @* An accessory's details, read-only, shown when opening it before choosing to edit.
    Grouped like the accessory form, so everything that was filled in can be found again. *@
 <div class="item-details">
-    <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Model.Type.ToIcon()" Alt="@Model.Name"
-                   Class="item-details-thumbnail logo" />
+    <ItemDetailsPicture Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" Icon="@Model.Type.ToIcon()" Logo="true" />
     <div class="item-details-body">
         <StatusChip Status="Model.Status" />
 
@@ -46,12 +45,17 @@
                 <FormSection Title="Notes" Icon="@Icons.Material.Outlined.StickyNote2" />
                 <DetailField Wide="true"><span class="detail-notes">@Model.Notes</span></DetailField>
             }
+
+            <ItemPictures Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" />
         </MudGrid>
     </div>
 </div>
 
 @code {
     [Parameter, EditorRequired] public AccessoryFormModel Model { get; set; } = default!;
+
+    /// <summary>The accessory's pictures, to look at them.</summary>
+    [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
 
     private bool Owned => Model.Status == CollectionStatus.Owned;
 }

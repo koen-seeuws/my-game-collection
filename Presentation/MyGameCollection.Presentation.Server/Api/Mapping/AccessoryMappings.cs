@@ -11,7 +11,7 @@ namespace MyGameCollection.Presentation.Server.Api.Mapping;
 /// <summary>Turns accessory requests into commands, and accessory DTOs into responses.</summary>
 internal static class AccessoryMappings
 {
-    public static AddAccessoryCommand ToCommand(this AddAccessoryRequest request) => new()
+    public static AddAccessoryCommand ToCommand(this AddAccessoryRequest request, IReadOnlyList<byte[]> pictures) => new()
     {
         Name = request.Name,
         Type = request.Type.Map<Domain.AccessoryType>(),
@@ -28,10 +28,12 @@ internal static class AccessoryMappings
         PurchasePrice = request.PurchasePrice,
         PurchaseOrigin = request.PurchaseOrigin?.Map<Domain.PurchaseOrigin>(),
         Notes = request.Notes,
-        ThumbnailUrl = request.ThumbnailUrl
+        ThumbnailUrl = request.ThumbnailUrl,
+        Pictures = pictures,
+        ThumbnailPictureIndex = request.ThumbnailPictureIndex
     };
 
-    public static UpdateAccessoryCommand ToCommand(this UpdateAccessoryRequest request, Guid key) => new()
+    public static UpdateAccessoryCommand ToCommand(this UpdateAccessoryRequest request, Guid key, IReadOnlyList<byte[]> addedPictures) => new()
     {
         Key = key,
         Name = request.Name,
@@ -49,7 +51,8 @@ internal static class AccessoryMappings
         PurchasePrice = request.PurchasePrice,
         PurchaseOrigin = request.PurchaseOrigin?.Map<Domain.PurchaseOrigin>(),
         Notes = request.Notes,
-        ThumbnailUrl = request.ThumbnailUrl
+        ThumbnailUrl = request.ThumbnailUrl,
+        Pictures = request.Pictures.ToPictureChanges(addedPictures)
     };
 
     public static AcquireAccessoryCommand ToAcquireAccessoryCommand(this AcquireItemRequest request, Guid key) => new()
@@ -78,6 +81,8 @@ internal static class AccessoryMappings
         PurchasePrice = accessory.PurchasePrice,
         PurchaseOrigin = accessory.PurchaseOrigin?.Map<PurchaseOrigin>(),
         Notes = accessory.Notes,
-        ThumbnailUrl = accessory.ThumbnailUrl
+        ThumbnailUrl = accessory.ThumbnailUrl,
+        PictureKeys = accessory.PictureKeys,
+        ThumbnailPictureKey = accessory.ThumbnailPictureKey
     };
 }

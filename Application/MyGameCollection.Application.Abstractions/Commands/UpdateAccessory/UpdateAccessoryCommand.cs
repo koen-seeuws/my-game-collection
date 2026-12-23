@@ -33,4 +33,7 @@ public record UpdateAccessoryCommand : ICommand
 
     /// <summary>Absolute http(s) URL of a picture shown on the item's card.</summary>
     public string? ThumbnailUrl { get; init; }
+
+    /// <summary>What changes about the owner's own pictures of the item.</summary>
+    public PictureChanges Pictures { get; init; } = PictureChanges.None;
 }

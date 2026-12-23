@@ -25,4 +25,10 @@ public static class CollectionItemLimits
 
     /// <summary>The most identical accessories (e.g. four of the same controller) one entry can count.</summary>
     public const int MaxAccessoryQuantity = 99;
+
+    /// <summary>The most pictures of their own someone can add to one item.</summary>
+    public const int MaxPictures = 20;
+
+    /// <summary>The largest picture that can be added: 10 MB.</summary>
+    public const int MaxPictureBytes = 10 * 1024 * 1024;
 }

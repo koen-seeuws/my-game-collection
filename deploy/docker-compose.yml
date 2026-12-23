@@ -15,8 +15,10 @@
 #   TUNNEL_NETWORK        the Docker network of your cloudflared tunnel (default cloudflared); it must already exist
 #   TUNNEL_ALIAS          the app's name on that network; the tunnel points at http://<TUNNEL_ALIAS>:8080
 #   DATA_DIR              folder on the server for the app's data; must be an absolute path: the database lives in
-#                         its postgres subfolder
+#                         its postgres subfolder, the pictures people add in its pictures subfolder
 #   IMAGE_TAG             latest = the newest version tag, test = the newest merge to main, or a version like 1.2.0
+#   PICTURE_STORAGE_PROVIDER   where the pictures people add are kept: Disk (default) or AzureBlobStorage
+#   AZURE_STORAGE_CONNECTION_STRING   the Azure storage account's connection string; only for AzureBlobStorage
 #   IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, SCANDEX_ACCESS_TOKEN   optional catalog lookups
 
 name: ${STACK_NAME:-my-game-collection}
@@ -28,6 +30,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      pictures-folder:
+        condition: service_completed_successfully
     # No ports on the server: the app is only reachable through the Cloudflare Tunnel.
     networks:
       default:
@@ -39,9 +43,24 @@ services:
       # Trust X-Forwarded-Proto/-For from cloudflared, which terminates HTTPS, so redirects and cookies use https.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       PublicBaseUrl: "${PUBLIC_BASE_URL:-}"
+      PictureStorage__Provider: "${PICTURE_STORAGE_PROVIDER:-Disk}"
+      PictureStorage__Disk__Path: /data/pictures
+      PictureStorage__AzureBlobStorage__ConnectionString: "${AZURE_STORAGE_CONNECTION_STRING:-}"
       Igdb__ClientId: "${IGDB_CLIENT_ID:-}"
       Igdb__ClientSecret: "${IGDB_CLIENT_SECRET:-}"
       ScanDex__AccessToken: "${SCANDEX_ACCESS_TOKEN:-}"
+    volumes:
+      - ${DATA_DIR:-/opt/stacks/my-game-collection}/pictures:/data/pictures
+
+  # Runs once per deploy, then stops: Docker creates the pictures folder as root, but the app doesn't run as root.
+  pictures-folder:
+    image: ghcr.io/koen-seeuws/my-game-collection:${IMAGE_TAG:-latest}
+    restart: "no"
+    network_mode: none
+    user: "0"
+    entrypoint: ["sh", "-c", "chown $$APP_UID /data/pictures"]
+    volumes:
+      - ${DATA_DIR:-/opt/stacks/my-game-collection}/pictures:/data/pictures
 
   db:
     image: postgres:17
