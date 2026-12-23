@@ -1,15 +1,29 @@
+using Microsoft.Extensions.Options;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.SearchCatalogConsoles;
 using MyGameCollection.Application.Abstractions.Services.GameCatalog;
 
-namespace MyGameCollection.Application.Business.QueryHandlers.SearchCatalogConsoles;
+namespace MyGameCollection.Infrastructure.IGDB.QueryHandlers.SearchCatalogConsoles;
 
-public sealed class SearchCatalogConsolesQueryHandler(IGameCatalogService catalog)
+internal sealed class SearchCatalogConsolesQueryHandler(IgdbClient igdb, IOptions<IgdbOptions> options)
     : IQueryHandler<SearchCatalogConsolesQuery, IReadOnlyList<SearchCatalogConsolesQueryReply>>
 {
     public async Task<IReadOnlyList<SearchCatalogConsolesQueryReply>> HandleAsync(SearchCatalogConsolesQuery query,
-        CancellationToken cancellationToken) =>
-        (await catalog.SearchConsolesAsync(query.Search, cancellationToken)).Select(ToReply).ToList();
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(query.Search))
+            return [];
+
+        var platforms = await igdb.QueryAsync<IgdbPlatform>("platforms",
+            $"search {IgdbClient.Quote(query.Search.Trim())}; fields {IgdbConsoles.Fields}; limit {options.Value.SearchLimit};",
+            cancellationToken);
+
+        return platforms
+            .Where(platform => !string.IsNullOrWhiteSpace(platform.Name))
+            .Select(IgdbConsoles.ToCatalogConsole)
+            .Select(ToReply)
+            .ToList();
+    }
 
     private static SearchCatalogConsolesQueryReply ToReply(CatalogConsoleDto source) => new()
     {

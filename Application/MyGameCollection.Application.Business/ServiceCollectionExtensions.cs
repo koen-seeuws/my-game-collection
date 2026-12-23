@@ -20,7 +20,10 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Query handlers that combine services (e.g. barcode lookup then catalog), rather than read the database.</summary>
+    /// <summary>
+    /// Query handlers that combine services (e.g. barcode lookup then catalog) or apply rules of their own. The ones
+    /// that only read from one source are in the infrastructure project of that source.
+    /// </summary>
     private static IServiceCollection AddQueryHandlers(this IServiceCollection services)
     {
         var registrations = typeof(ServiceCollectionExtensions).Assembly.GetTypes()
