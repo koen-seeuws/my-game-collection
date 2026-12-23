@@ -1,15 +1,32 @@
+using Microsoft.Extensions.Options;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.SearchCatalogGames;
 using MyGameCollection.Application.Abstractions.Services.GameCatalog;
 
-namespace MyGameCollection.Application.Business.QueryHandlers.SearchCatalogGames;
+namespace MyGameCollection.Infrastructure.IGDB.QueryHandlers.SearchCatalogGames;
 
-public sealed class SearchCatalogGamesQueryHandler(IGameCatalogService catalog)
+internal sealed class SearchCatalogGamesQueryHandler(IgdbClient igdb, IOptions<IgdbOptions> options)
     : IQueryHandler<SearchCatalogGamesQuery, IReadOnlyList<SearchCatalogGamesQueryReply>>
 {
     public async Task<IReadOnlyList<SearchCatalogGamesQueryReply>> HandleAsync(SearchCatalogGamesQuery query,
-        CancellationToken cancellationToken) =>
-        (await catalog.SearchGamesAsync(query.Search, cancellationToken)).Select(ToReply).ToList();
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(query.Search))
+            return [];
+
+        // version_parent = null leaves out editions (GOTY, Deluxe...) that would otherwise crowd the results, and
+        // add-ons are added to their game instead.
+        var games = await igdb.QueryAsync<IgdbGame>("games",
+            $"search {IgdbClient.Quote(query.Search.Trim())}; fields {IgdbGames.Fields}; " +
+            $"where version_parent = null & game_type != {IgdbGameDetails.AddOnTypeIds}; " +
+            $"limit {options.Value.SearchLimit};", cancellationToken);
+
+        return games
+            .Where(game => !string.IsNullOrWhiteSpace(game.Name))
+            .Select(IgdbGames.ToCatalogGame)
+            .Select(ToReply)
+            .ToList();
+    }
 
     private static SearchCatalogGamesQueryReply ToReply(CatalogGameDto source) => new()
     {

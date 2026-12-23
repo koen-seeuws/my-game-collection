@@ -2,9 +2,9 @@ using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.GetCatalogConsole;
 using MyGameCollection.Application.Abstractions.Services.GameCatalog;
 
-namespace MyGameCollection.Application.Business.QueryHandlers.GetCatalogConsole;
+namespace MyGameCollection.Infrastructure.IGDB.QueryHandlers.GetCatalogConsole;
 
-public sealed class GetCatalogConsoleQueryHandler(IGameCatalogService catalog)
+internal sealed class GetCatalogConsoleQueryHandler(IGameCatalogService catalog)
     : IQueryHandler<GetCatalogConsoleQuery, GetCatalogConsoleQueryReply?>
 {
     public async Task<GetCatalogConsoleQueryReply?> HandleAsync(GetCatalogConsoleQuery query, CancellationToken cancellationToken) =>

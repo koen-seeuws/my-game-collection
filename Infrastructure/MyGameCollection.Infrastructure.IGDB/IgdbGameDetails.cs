@@ -24,6 +24,10 @@ internal static class IgdbGameDetails
     /// <summary>IGDB's game type ids of add-ons, which need their game to play: DLC, Expansion and Pack / Addon.</summary>
     public const string AddOnTypeIds = "(1,2,13)";
 
+    /// <summary>What the add-on lookups ask for of an add-on.</summary>
+    public static readonly string AddOnFields =
+        $"name, game_type, parent_game.name, first_release_date, {IgdbReleaseDates.Fields("release_dates")}, cover.image_id";
+
     /// <summary>
     /// IGDB's game type ids (see its game_types endpoint), grouped into the ones a collection tells apart. Empty for
     /// add-ons, which are no games of their own (see <see cref="AddOnType"/>).
