@@ -1,8 +1,7 @@
 @* A console's details, read-only, shown when opening it before choosing to edit.
    Grouped like the console form, so everything that was filled in can be found again. *@
 <div class="item-details">
-    <ItemThumbnail Url="@(Pictures is null ? Model.ThumbnailUrl : Pictures.ThumbnailUrl)" Icon="@Icons.Material.Outlined.SportsEsports" Alt="@Model.Name"
-                   Class="@($"item-details-thumbnail logo {(Pictures?.ShownKey is null ? null : "own-picture")}")" />
+    <ItemDetailsPicture Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.SportsEsports" Logo="true" />
     <div class="item-details-body">
         <StatusChip Status="Model.Status" />
 

@@ -1,0 +1,38 @@
+@inject IDialogService DialogService
+
+@* The picture at the top of an item's details: its thumbnail, from where the item's other pictures can be swiped through. *@
+@if (Pictures?.All is { Count: > 1 } pictures)
+{
+    <PictureCarousel Pictures="pictures" ItemName="@ItemName" Class="@Classes"
+                     Start="@pictures.TakeWhile(p => p.Key != Pictures.ShownKey).Count()"
+                     OnOpen="index => PictureDialog.ShowAsync(DialogService, ItemName, pictures, index)" />
+}
+else
+{
+    <ItemThumbnail Url="@(Pictures is null ? WebUrl : Pictures.ThumbnailUrl)" Icon="@Icon" Alt="@ItemName"
+                   Class="@($"{Classes} {(Pictures?.ShownKey is null ? null : "own-picture")}")" />
+}
+
+@code {
+    /// <summary>The item's pictures. Empty for an item that is not saved yet.</summary>
+    [Parameter, EditorRequired] public ItemPicturesModel? Pictures { get; set; }
+
+    [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
+
+    /// <summary>The item's thumbnail URL.</summary>
+    [Parameter, EditorRequired] public string? WebUrl { get; set; }
+
+    /// <summary>Shown when the item has no (working) picture.</summary>
+    [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+
+    /// <summary>Whether the picture at the thumbnail URL is a logo rather than a cover.</summary>
+    [Parameter] public bool Logo { get; set; }
+
+    private string Classes => Logo ? "item-details-thumbnail logo" : "item-details-thumbnail";
+
+    protected override void OnParametersSet()
+    {
+        if (Pictures is not null)
+            Pictures.WebUrl = WebUrl;
+    }
+}

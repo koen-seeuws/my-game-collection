@@ -13,16 +13,12 @@
         <FormSection Title="Pictures" Icon="@Icons.Material.Outlined.PhotoLibrary" />
     }
     <MudItem xs="12">
-        @if (Pictures.HasWebUrl || Pictures.Keys.Count > 0)
+        @if (Pictures.All is { Count: > 0 } pictures)
         {
             <div class="item-pictures">
-                @if (Pictures.HasWebUrl)
+                @for (var i = 0; i < pictures.Count; i++)
                 {
-                    @Tile(null, Pictures.WebUrl!, Pictures.WebSource)
-                }
-                @foreach (var key in Pictures.Keys)
-                {
-                    @Tile(key, Pictures.UrlOf(key), "Yours")
+                    @Tile(pictures, i)
                 }
             </div>
         }
@@ -110,14 +106,14 @@
     }
 
     /// <summary>One picture. The one at the item's thumbnail URL has no key, and is not ours to delete.</summary>
-    private RenderFragment Tile(Guid? key, string url, string source)
+    private RenderFragment Tile(IReadOnlyList<ShownPicture> pictures, int index)
     {
+        var (key, url, source, name) = pictures[index];
         var isThumbnail = Pictures.ShownKey == key;
-        var name = key is { } own ? $"your picture {Pictures.Keys.ToList().IndexOf(own) + 1}" : $"the {source} picture";
 
         return @<div @key="url" class="item-picture @(Editable && isThumbnail ? "selected" : null)">
             <button type="button" class="item-picture-open" title="Enlarge" aria-label="@($"Enlarge {name}")"
-                    @onclick="() => EnlargeAsync(url)">
+                    @onclick="() => PictureDialog.ShowAsync(DialogService, ItemName, pictures, index)">
                 <ItemThumbnail Url="@url" Icon="@Icons.Material.Outlined.BrokenImage" Alt="@($"{ItemName}, {name}")" />
             </button>
             <div class="item-picture-bar">
@@ -250,13 +246,6 @@
         if (Pictures.ThumbnailKey == key)
             Pictures.ThumbnailKey = null;
         await ChangedAsync("Picture deleted.");
-    }
-
-    private async Task EnlargeAsync(string url)
-    {
-        var parameters = new DialogParameters<PictureDialog> { { d => d.Url, url }, { d => d.Alt, ItemName } };
-        await DialogService.ShowAsync<PictureDialog>(ItemName, parameters,
-            new DialogOptions { MaxWidth = MaxWidth.Large, CloseButton = true, CloseOnEscapeKey = true });
     }
 
     private async Task ChangedAsync(string message)

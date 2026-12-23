@@ -1,8 +1,7 @@
 @* A game's details, read-only, shown when opening it before choosing to edit.
    Grouped like the game form, so everything that was filled in can be found again. *@
 <div class="item-details">
-    <ItemThumbnail Url="@(Pictures is null ? Model.ThumbnailUrl : Pictures.ThumbnailUrl)" Icon="@Icons.Material.Outlined.VideogameAsset" Alt="@Model.Title"
-                   Class="@($"item-details-thumbnail {(Pictures?.ShownKey is null ? null : "own-picture")}")" />
+    <ItemDetailsPicture Pictures="Pictures" ItemName="@Model.Title" WebUrl="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.VideogameAsset" />
     <div class="item-details-body">
         <StatusChip Status="Model.Status" />
 

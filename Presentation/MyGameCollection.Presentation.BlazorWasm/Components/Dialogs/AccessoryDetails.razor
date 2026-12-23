@@ -1,8 +1,7 @@
 @* An accessory's details, read-only, shown when opening it before choosing to edit.
    Grouped like the accessory form, so everything that was filled in can be found again. *@
 <div class="item-details">
-    <ItemThumbnail Url="@(Pictures is null ? Model.ThumbnailUrl : Pictures.ThumbnailUrl)" Icon="@Model.Type.ToIcon()" Alt="@Model.Name"
-                   Class="@($"item-details-thumbnail logo {(Pictures?.ShownKey is null ? null : "own-picture")}")" />
+    <ItemDetailsPicture Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" Icon="@Model.Type.ToIcon()" Logo="true" />
     <div class="item-details-body">
         <StatusChip Status="Model.Status" />
 

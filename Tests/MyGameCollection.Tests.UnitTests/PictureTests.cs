@@ -209,6 +209,28 @@ public class PictureTests
         Pictures("https://example.com/notigdb.com.png", [], chosen: null).WebSource.Should().Be("Web");
     }
 
+    [Fact]
+    public void All_ShowsTheWebPictureBeforeTheOwnOnes()
+    {
+        Guid first = Guid.NewGuid(), second = Guid.NewGuid();
+
+        var pictures = Pictures("https://images.igdb.com/cover.png", [first, second], chosen: second);
+
+        pictures.All.Select(p => (p.Key, p.Url, p.Source, p.Name)).Should().Equal(
+            (null, "https://images.igdb.com/cover.png", "IGDB", "the IGDB picture"),
+            (first, pictures.UrlOf(first), "Yours", "your picture 1"),
+            (second, pictures.UrlOf(second), "Yours", "your picture 2"));
+    }
+
+    [Fact]
+    public void All_WithoutAThumbnailUrl_HasTheOwnPicturesOnly()
+    {
+        var key = Guid.NewGuid();
+
+        Pictures(null, [key], chosen: null).All.Select(p => p.Key).Should().Equal(key);
+        Pictures(" ", [], chosen: null).All.Should().BeEmpty();
+    }
+
     private static ItemPicturesModel Pictures(string? url, IReadOnlyList<Guid> keys, Guid? chosen) =>
         ItemPicturesModel.From(new GetMyGamesResponse
         {

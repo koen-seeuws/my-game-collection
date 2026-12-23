@@ -38,6 +38,18 @@ public sealed class ItemPicturesModel
             ? "IGDB"
             : "Web";
 
+    /// <summary>All pictures in the order they are shown: the one at <see cref="WebUrl"/>, then the owner's own.</summary>
+    public IReadOnlyList<ShownPicture> All
+    {
+        get
+        {
+            var pictures = Keys.Select((key, i) => new ShownPicture(key, UrlOf(key), "Yours", $"your picture {i + 1}"));
+            return HasWebUrl
+                ? [new ShownPicture(null, WebUrl!, WebSource, $"the {WebSource} picture"), .. pictures]
+                : [.. pictures];
+        }
+    }
+
     public string UrlOf(Guid pictureKey) => PicturesApiService.UrlOf(ItemType, ItemKey, pictureKey);
 
     public static ItemPicturesModel From(GetMyGamesResponse game) => new()
