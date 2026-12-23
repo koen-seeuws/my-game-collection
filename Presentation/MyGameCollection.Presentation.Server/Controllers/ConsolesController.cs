@@ -12,7 +12,7 @@ using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
-/// <summary>The consoles in the signed-in user's collection and wishlist, and finding consoles by a barcode.</summary>
+/// <summary>The consoles in the signed-in user's collection and wishlist, or in one that is shared with them (<c>?collection=</c>), and finding consoles by a barcode.</summary>
 [ApiController]
 [Authorize]
 [Route("api/consoles")]
@@ -26,17 +26,19 @@ public sealed class ConsolesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IReadOnlyList<GetMyConsolesResponse>> GetMyConsoles(CancellationToken cancellationToken) =>
-        (await _dispatcher.QueryAsync(new GetMyConsolesQuery(), cancellationToken)).Select(console => console.ToResponse()).ToList();
+    public async Task<IReadOnlyList<GetMyConsolesResponse>> GetMyConsoles([FromQuery(Name = "collection")] string? collectionKey,
+        CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetMyConsolesQuery { CollectionKey = collectionKey }, cancellationToken)).Select(console => console.ToResponse()).ToList();
 
     /// <summary>Adds a console, with its pictures.</summary>
     [HttpPost]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
     public async Task<IActionResult> AddConsole([FromJsonPart(ItemUpload.ItemPart)] AddConsoleRequest request,
-        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
+        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, [FromQuery(Name = "collection")] string? collectionKey,
+        CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(collectionKey, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 

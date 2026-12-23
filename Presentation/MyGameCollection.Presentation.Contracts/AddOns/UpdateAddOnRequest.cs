@@ -3,6 +3,9 @@ namespace MyGameCollection.Presentation.Contracts.AddOns;
 /// <summary>The new details of an add-on.</summary>
 public record UpdateAddOnRequest
 {
+    /// <summary>The version that was changed. When it has another one by now, nothing is saved (409 Conflict).</summary>
+    public required int Version { get; init; }
+
     public required string Title { get; init; }
     public AddOnType Type { get; init; }
     public GameFormat Format { get; init; }

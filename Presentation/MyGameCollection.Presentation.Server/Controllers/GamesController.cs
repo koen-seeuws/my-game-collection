@@ -12,7 +12,7 @@ using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
-/// <summary>The games in the signed-in user's collection and wishlist, and finding games by their barcode.</summary>
+/// <summary>The games in the signed-in user's collection and wishlist, or in one that is shared with them (<c>?collection=</c>), and finding games by their barcode.</summary>
 [ApiController]
 [Authorize]
 [Route("api/games")]
@@ -26,17 +26,19 @@ public sealed class GamesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IReadOnlyList<GetMyGamesResponse>> GetMyGames(CancellationToken cancellationToken) =>
-        (await _dispatcher.QueryAsync(new GetMyGamesQuery(), cancellationToken)).Select(game => game.ToResponse()).ToList();
+    public async Task<IReadOnlyList<GetMyGamesResponse>> GetMyGames([FromQuery(Name = "collection")] string? collectionKey,
+        CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetMyGamesQuery { CollectionKey = collectionKey }, cancellationToken)).Select(game => game.ToResponse()).ToList();
 
     /// <summary>Adds a game, with its pictures.</summary>
     [HttpPost]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
     public async Task<IActionResult> AddGame([FromJsonPart(ItemUpload.ItemPart)] AddGameRequest request,
-        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
+        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, [FromQuery(Name = "collection")] string? collectionKey,
+        CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(collectionKey, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 

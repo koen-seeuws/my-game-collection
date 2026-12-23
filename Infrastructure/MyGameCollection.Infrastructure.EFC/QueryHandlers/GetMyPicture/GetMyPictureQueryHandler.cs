@@ -25,7 +25,7 @@ public class GetMyPictureQueryHandler : IQueryHandler<GetMyPictureQuery, GetMyPi
 
     public async Task<GetMyPictureQueryReply?> HandleAsync(GetMyPictureQuery query, CancellationToken ct = default)
     {
-        // Only pictures that are in the user's own collection are looked up in the storage.
+        // Only pictures in the user's own collection, or in one that is shared with them, are looked up in the storage.
         if (await FindAsync(query, ct) is not { } picture)
             return null;
 
@@ -45,21 +45,24 @@ public class GetMyPictureQueryHandler : IQueryHandler<GetMyPictureQuery, GetMyPi
 
     private async Task<StoredPicture?> FindAsync(GetMyPictureQuery query, CancellationToken ct)
     {
-        var owner = _userContext.UserId;
+        var userId = _userContext.UserId;
 
         var pictures = query.ItemType switch
         {
             CollectionItemType.Game => _dbContext.GamePictures
                 .Where(p => p.Key == query.PictureKey && p.Game.Key == query.ItemKey
-                    && p.Game.GameCollection.Owner.ToUpper() == owner.ToUpper())
+                    && (p.Game.GameCollection.Owner.ToUpper() == userId.ToUpper()
+                        || p.Game.GameCollection.Members.Any(m => m.UserId.ToUpper() == userId.ToUpper())))
                 .Select(p => new StoredPicture(p.Game.GameCollection.Owner, p.ContentType)),
             CollectionItemType.Console => _dbContext.ConsolePictures
                 .Where(p => p.Key == query.PictureKey && p.Console.Key == query.ItemKey
-                    && p.Console.GameCollection.Owner.ToUpper() == owner.ToUpper())
+                    && (p.Console.GameCollection.Owner.ToUpper() == userId.ToUpper()
+                        || p.Console.GameCollection.Members.Any(m => m.UserId.ToUpper() == userId.ToUpper())))
                 .Select(p => new StoredPicture(p.Console.GameCollection.Owner, p.ContentType)),
             CollectionItemType.Accessory => _dbContext.AccessoryPictures
                 .Where(p => p.Key == query.PictureKey && p.Accessory.Key == query.ItemKey
-                    && p.Accessory.GameCollection.Owner.ToUpper() == owner.ToUpper())
+                    && (p.Accessory.GameCollection.Owner.ToUpper() == userId.ToUpper()
+                        || p.Accessory.GameCollection.Members.Any(m => m.UserId.ToUpper() == userId.ToUpper())))
                 .Select(p => new StoredPicture(p.Accessory.GameCollection.Owner, p.ContentType)),
             _ => throw new ArgumentOutOfRangeException(nameof(query), query.ItemType, "Unknown item type.")
         };

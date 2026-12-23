@@ -11,8 +11,9 @@ namespace MyGameCollection.Presentation.Server.Api.Mapping;
 /// <summary>Turns console requests into commands, and console DTOs into responses.</summary>
 internal static class ConsoleMappings
 {
-    public static AddConsoleCommand ToCommand(this AddConsoleRequest request, IReadOnlyList<byte[]> pictures) => new()
+    public static AddConsoleCommand ToCommand(this AddConsoleRequest request, string? collectionKey, IReadOnlyList<byte[]> pictures) => new()
     {
+        CollectionKey = collectionKey,
         Name = request.Name,
         Manufacturer = request.Manufacturer,
         Model = request.Model,
@@ -35,6 +36,7 @@ internal static class ConsoleMappings
     public static UpdateConsoleCommand ToCommand(this UpdateConsoleRequest request, Guid key, IReadOnlyList<byte[]> addedPictures) => new()
     {
         Key = key,
+        Version = request.Version,
         Name = request.Name,
         Manufacturer = request.Manufacturer,
         Model = request.Model,
@@ -64,6 +66,7 @@ internal static class ConsoleMappings
     public static GetMyConsolesResponse ToResponse(this GetMyConsolesQueryReply console) => new()
     {
         Key = console.Key,
+        Version = console.Version,
         Name = console.Name,
         Manufacturer = console.Manufacturer,
         Model = console.Model,

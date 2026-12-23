@@ -5,6 +5,9 @@ namespace MyGameCollection.Presentation.Contracts.Consoles;
 /// <summary>The new details of a console.</summary>
 public record UpdateConsoleRequest
 {
+    /// <summary>The version that was changed. When it has another one by now, nothing is saved (409 Conflict).</summary>
+    public required int Version { get; init; }
+
     public required string Name { get; init; }
     public required string Manufacturer { get; init; }
     public string? Model { get; init; }

@@ -2,7 +2,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
 
-/// <summary>Figures about the signed-in user's whole collection.</summary>
+/// <summary>Figures about a whole collection.</summary>
 public record GetMyCollectionSummaryQueryReply
 {
     public required int OwnedGames { get; init; }
@@ -21,8 +21,8 @@ public record GetMyCollectionSummaryQueryReply
     public required int WishlistAccessories { get; init; }
 
 
-    /// <summary>The sum of the purchase prices of everything owned.</summary>
-    public required decimal TotalSpent { get; init; }
+    /// <summary>The sum of the purchase prices of everything owned. Empty when the user may not see prices.</summary>
+    public required decimal? TotalSpent { get; init; }
 
 
     /// <summary>One entry per platform that has games or an owned console, most games first.</summary>

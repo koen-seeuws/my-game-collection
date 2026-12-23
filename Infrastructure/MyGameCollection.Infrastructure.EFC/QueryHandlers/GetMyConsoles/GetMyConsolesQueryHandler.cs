@@ -2,23 +2,25 @@ using MyGameCollection.Core.Domain.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
+using MyGameCollection.Infrastructure.EFC.Access;
 
 namespace MyGameCollection.Infrastructure.EFC.QueryHandlers.GetMyConsoles;
 
 public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IReadOnlyList<GetMyConsolesQueryReply>>
 {
     private readonly GameCollectionDbContext _dbContext;
-    private readonly IUserContext _userContext;
+    private readonly ReadableCollections _readableCollections;
 
-    public GetMyConsolesQueryHandler(GameCollectionDbContext dbContext, IUserContext userContext)
+    public GetMyConsolesQueryHandler(GameCollectionDbContext dbContext, ReadableCollections readableCollections)
     {
         _dbContext = dbContext;
-        _userContext = userContext;
+        _readableCollections = readableCollections;
     }
 
     public async Task<IReadOnlyList<GetMyConsolesQueryReply>> HandleAsync(GetMyConsolesQuery query, CancellationToken ct = default)
     {
-        var owner = _userContext.UserId;
+        var (owner, role) = await _readableCollections.GetAsync(query.CollectionKey, ct);
+        var seesPricesAndNotes = role.SeesPricesAndNotes();
 
         return await _dbContext.Consoles
             .Where(console => console.GameCollection.Owner.ToUpper() == owner.ToUpper())
@@ -26,6 +28,7 @@ public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IRea
             .Select(console => new GetMyConsolesQueryReply
             {
                 Key = console.Key,
+                Version = console.Version,
                 Name = console.Name,
                 Manufacturer = console.Manufacturer,
                 Model = console.Model,
@@ -36,9 +39,9 @@ public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IRea
                 Status = console.Status,
                 ReleaseDate = console.ReleaseYear == null ? null : new ReleaseDate(console.ReleaseYear.Value, console.ReleaseMonth, console.ReleaseDay),
                 PurchaseDate = console.PurchaseDate,
-                PurchasePrice = console.PurchasePrice,
+                PurchasePrice = seesPricesAndNotes ? console.PurchasePrice : null,
                 PurchaseOrigin = console.PurchaseOrigin,
-                Notes = console.Notes,
+                Notes = seesPricesAndNotes ? console.Notes : null,
                 ThumbnailUrl = console.ThumbnailUrl,
                 PictureKeys = console.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),
                 ThumbnailPictureKey = console.Pictures

@@ -29,6 +29,7 @@ public class UpdateAccessoryCommandHandler : ICommandHandler<UpdateAccessoryComm
     public async Task HandleAsync(UpdateAccessoryCommand command, CancellationToken cancellationToken)
     {
         var accessory = await _editableAccessories.GetAsync(command.Key, cancellationToken);
+        accessory.EnsureUnchangedSince(command.Version);
 
         accessory = accessory.Update(
             name: command.Name,

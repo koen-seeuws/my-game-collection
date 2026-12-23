@@ -2,6 +2,9 @@
 @implements IDisposable
 @inject CurrentUser CurrentUser
 @inject AccountApiService AccountApi
+@inject CollectionApiService CollectionApi
+@inject OpenCollection Collection
+@inject ILogger<MainLayout> Logger
 @inject NavigationManager Navigation
 
 @* The neon sci-fi look only exists as a dark theme. *@
@@ -30,12 +33,26 @@
     </MudAppBar>
 
     <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Class="neon-drawer">
+        @if (Collection.All.Count > 1)
+        {
+            <div class="collection-picker">
+                <MudSelect T="string" Value="@(Collection.Key ?? string.Empty)" ValueChanged="Open" Label="Collection" Dense="true"
+                           Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="CollectionName">
+                    @foreach (var collection in Collection.All)
+                    {
+                        var key = collection.Role == CollectionRole.Owner ? string.Empty : collection.Key;
+                        <MudSelectItem T="string" Value="key">@CollectionName(key)</MudSelectItem>
+                    }
+                </MudSelect>
+            </div>
+        }
         <MudNavMenu>
-            <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
-            <MudNavLink Href="games" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.SportsEsports">Games</MudNavLink>
-            <MudNavLink Href="consoles" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.VideogameAsset">Consoles</MudNavLink>
-            <MudNavLink Href="accessories" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Gamepad">Accessories</MudNavLink>
-            <MudNavLink Href="wishlist" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Favorite">Wishlist</MudNavLink>
+            <MudNavLink Href="@Collection.Link("/")" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
+            <MudNavLink Href="@Collection.Link("games")" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.SportsEsports">Games</MudNavLink>
+            <MudNavLink Href="@Collection.Link("consoles")" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.VideogameAsset">Consoles</MudNavLink>
+            <MudNavLink Href="@Collection.Link("accessories")" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Gamepad">Accessories</MudNavLink>
+            <MudNavLink Href="@Collection.Link("wishlist")" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Favorite">Wishlist</MudNavLink>
+            <MudNavLink Href="sharing" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Group">Sharing</MudNavLink>
             @if (CurrentUser.IsAdmin)
             {
                 <MudNavLink Href="admin" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.AdminPanelSettings">Admin</MudNavLink>
@@ -45,7 +62,34 @@
 
     <MudMainContent>
         <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
-            @Body
+            @if (Collection.Role is null && CurrentUser.IsSignedIn)
+            {
+                if (_loading)
+                {
+                    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+                }
+                else
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+                        @(Collection.All.Count > 0
+                            ? "This collection is not shared with you (any more)."
+                            : "This collection could not be loaded. Try again later.")
+                        <MudLink Href="/">Open your own collection</MudLink>
+                    </MudAlert>
+                }
+            }
+            else
+            {
+                @if (!Collection.IsOwn)
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Icon="@Icons.Material.Filled.Group" Class="mb-4">
+                        This is the collection of <b>@Collection.OwnerName</b>.
+                        @(Collection.CanEdit ? "You can change it: they see what you do." : "You can look, but not change anything.")
+                    </MudAlert>
+                }
+                @* Another collection starts with a new page, without anything left of the previous one. *@
+                <div @key="@(Collection.Key ?? string.Empty)">@Body</div>
+            }
         </MudContainer>
     </MudMainContent>
 </MudLayout>
@@ -109,7 +153,50 @@
         LayoutProperties = new LayoutProperties { DefaultBorderRadius = "6px" }
     };
 
-    protected override void OnInitialized() => CurrentUser.Changed += OnUserChanged;
+    /// <summary>The pages that show a collection, and so can show another one.</summary>
+    private static readonly string[] CollectionPages = ["games", "consoles", "accessories", "wishlist"];
+
+    /// <summary>Whether it is being found out which collections the user can open.</summary>
+    private bool _loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CurrentUser.Changed += OnUserChanged;
+        Collection.Changed += OnCollectionsChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+        await LoadCollectionsAsync();
+    }
+
+    private async Task LoadCollectionsAsync()
+    {
+        if (!CurrentUser.IsSignedIn || _loading)
+            return;
+
+        _loading = true;
+        try
+        {
+            Collection.SetAll(await CollectionApi.GetMyCollectionsAsync());
+        }
+        catch (Exception ex)
+        {
+            // The user's own collection can be shown without it.
+            Logger.LogError(ex, "Could not load which collections are shared.");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string CollectionName(string? key) =>
+        string.IsNullOrEmpty(key) ? "My collection" : Collection.All.FirstOrDefault(c => c.Key == key)?.OwnerName ?? "Unknown";
+
+    /// <summary>Shows the same page of another collection.</summary>
+    private void Open(string? key)
+    {
+        var page = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath.Trim('/');
+        Navigation.NavigateTo(OpenCollection.Link(CollectionPages.Contains(page) ? $"/{page}" : "/", string.IsNullOrEmpty(key) ? null : key));
+    }
 
     private async Task SignOutAsync()
     {
@@ -117,7 +204,31 @@
         Navigation.NavigateTo("account/login", forceLoad: true);
     }
 
-    private void OnUserChanged() => InvokeAsync(StateHasChanged);
+    private void OnUserChanged() => InvokeAsync(ReloadCollectionsAsync);
 
-    public void Dispose() => CurrentUser.Changed -= OnUserChanged;
+    private async Task ReloadCollectionsAsync()
+    {
+        var loading = LoadCollectionsAsync();
+        StateHasChanged();
+        await loading;
+        StateHasChanged();
+    }
+
+    private void OnCollectionsChanged() => InvokeAsync(StateHasChanged);
+
+    /// <summary>The menu links to the open collection; one that isn't known may have been shared just now.</summary>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(async () =>
+    {
+        if (Collection.Role is null)
+            await ReloadCollectionsAsync();
+        else
+            StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        CurrentUser.Changed -= OnUserChanged;
+        Collection.Changed -= OnCollectionsChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
 }

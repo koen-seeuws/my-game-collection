@@ -5,6 +5,9 @@ namespace MyGameCollection.Presentation.BlazorWasm.Models;
 /// <summary>Input for adding or editing a console (same rules as the domain).</summary>
 public sealed class ConsoleFormModel : ReleaseDateFormModel
 {
+    /// <summary>The version of the saved item that was opened; not used for a new one.</summary>
+    public int Version { get; private init; }
+
     [Required, StringLength(200)]
     public string Name { get; set; } = string.Empty;
 
@@ -42,6 +45,7 @@ public sealed class ConsoleFormModel : ReleaseDateFormModel
 
     public static ConsoleFormModel From(GetMyConsolesResponse console) => new()
     {
+        Version = console.Version,
         Name = console.Name,
         Manufacturer = console.Manufacturer,
         Model = console.Model,
@@ -80,6 +84,7 @@ public sealed class ConsoleFormModel : ReleaseDateFormModel
 
     public UpdateConsoleRequest ToUpdateRequest() => new()
     {
+        Version = Version,
         Name = Name,
         Manufacturer = Manufacturer,
         Model = Model,

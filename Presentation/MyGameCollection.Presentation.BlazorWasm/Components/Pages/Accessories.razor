@@ -50,11 +50,14 @@ else
                 <MudSelectItem Value="AccessorySort.Name">Name</MudSelectItem>
                 <MudSelectItem Value="AccessorySort.RecentlyBought">Recently bought</MudSelectItem>
             </MudSelect>
-            <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="() => AddAccessoryAsync()">
-                Add accessory
-            </MudButton>
+            @if (Collection.CanEdit)
+            {
+                <MudSpacer />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="() => AddAccessoryAsync()">
+                    Add accessory
+                </MudButton>
+            }
         </MudStack>
     </MudPaper>
 
@@ -89,7 +92,7 @@ else
                     <Badge>
                         @if (accessory.Quantity > 1)
                         {
-                            <MudTooltip Text="@($"You have {accessory.Quantity} of these")">
+                            <MudTooltip Text="@($"{accessory.Quantity} of these")">
                                 <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled">
                                     ×@accessory.Quantity
                                 </MudChip>

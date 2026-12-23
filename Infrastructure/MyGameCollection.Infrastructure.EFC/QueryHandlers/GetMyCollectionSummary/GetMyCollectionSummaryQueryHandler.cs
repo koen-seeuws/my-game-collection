@@ -2,23 +2,24 @@ using Microsoft.EntityFrameworkCore;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
 using MyGameCollection.Core.Domain.Abstractions;
+using MyGameCollection.Infrastructure.EFC.Access;
 
 namespace MyGameCollection.Infrastructure.EFC.QueryHandlers.GetMyCollectionSummary;
 
 public record GetMyCollectionSummaryQueryHandler : IQueryHandler<GetMyCollectionSummaryQuery, GetMyCollectionSummaryQueryReply>
 {
     private readonly GameCollectionDbContext _dbContext;
-    private readonly IUserContext _userContext;
+    private readonly ReadableCollections _readableCollections;
 
-    public GetMyCollectionSummaryQueryHandler(GameCollectionDbContext dbContext, IUserContext userContext)
+    public GetMyCollectionSummaryQueryHandler(GameCollectionDbContext dbContext, ReadableCollections readableCollections)
     {
         _dbContext = dbContext;
-        _userContext = userContext;
+        _readableCollections = readableCollections;
     }
 
     public async Task<GetMyCollectionSummaryQueryReply> HandleAsync(GetMyCollectionSummaryQuery query, CancellationToken ct = default)
     {
-        var owner = _userContext.UserId;
+        var (owner, role) = await _readableCollections.GetAsync(query.CollectionKey, ct);
 
         // Only the few columns needed are loaded; the figures are computed in memory because SQLite
         // cannot aggregate decimals, and a personal collection is small enough for that.
@@ -74,8 +75,10 @@ public record GetMyCollectionSummaryQueryHandler : IQueryHandler<GetMyCollection
             WishlistAddOns = addOns.Count - ownedAddOns.Count,
             OwnedAccessories = ownedAccessories.Sum(a => a.Quantity),
             WishlistAccessories = accessories.Count - ownedAccessories.Count,
-            TotalSpent = ownedGames.Sum(g => g.PurchasePrice ?? 0) + ownedConsoles.Sum(c => c.PurchasePrice ?? 0)
-                         + ownedAddOns.Sum(a => a.PurchasePrice ?? 0) + ownedAccessories.Sum(a => a.PurchasePrice ?? 0),
+            TotalSpent = role.SeesPricesAndNotes()
+                ? ownedGames.Sum(g => g.PurchasePrice ?? 0) + ownedConsoles.Sum(c => c.PurchasePrice ?? 0)
+                  + ownedAddOns.Sum(a => a.PurchasePrice ?? 0) + ownedAccessories.Sum(a => a.PurchasePrice ?? 0)
+                : null,
             Platforms = platforms,
             OwnedGamesByFormat = Enum.GetValues<GameFormat>()
                 .ToDictionary(f => f, f => ownedGames.Count(g => g.Format == f)),

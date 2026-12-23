@@ -14,6 +14,7 @@ public partial class Wishlist : IDisposable
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private AccessoriesApiService AccessoriesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Wishlist> Logger { get; set; } = default!;
@@ -49,7 +50,7 @@ public partial class Wishlist : IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load the wishlist.");
-            Snackbar.Add($"Could not load your wishlist: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Could not load the wishlist: {ex.Message}", Severity.Error);
         }
         finally
         {
@@ -89,13 +90,17 @@ public partial class Wishlist : IDisposable
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
-        }), $"'{game.Title}' is now part of your collection!");
+        }), $"'{game.Title}' is now part of the collection!");
     }
 
     // ---- Add-ons ----
 
     private Task OpenAddOnAsync(GetMyGamesResponse game, GetMyGamesResponse.AddOnResponse addOn)
     {
+        // An add-on only has a form; its game shows it to somebody who may only look.
+        if (!Collection.CanEdit)
+            return OpenGameAsync(game);
+
         var parameters = new DialogParameters<AddOnDialog>
         {
             { d => d.Model, AddOnFormModel.From(addOn) },
@@ -125,7 +130,7 @@ public partial class Wishlist : IDisposable
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
-        }), $"'{addOn.Title}' is now part of your collection!");
+        }), $"'{addOn.Title}' is now part of the collection!");
     }
 
     // ---- Consoles ----
@@ -152,7 +157,7 @@ public partial class Wishlist : IDisposable
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
-        }), $"'{console.Name}' is now part of your collection!");
+        }), $"'{console.Name}' is now part of the collection!");
     }
 
     // ---- Accessories ----
@@ -179,7 +184,7 @@ public partial class Wishlist : IDisposable
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
-        }), $"'{accessory.Name}' is now part of your collection!");
+        }), $"'{accessory.Name}' is now part of the collection!");
     }
 
     // ---- Helpers ----
@@ -243,7 +248,7 @@ public partial class Wishlist : IDisposable
         {
             Snackbar.Add("That item no longer exists.", Severity.Warning);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
             Snackbar.Add(ex.Message, Severity.Warning);
         }

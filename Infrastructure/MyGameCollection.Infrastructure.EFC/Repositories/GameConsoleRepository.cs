@@ -22,6 +22,7 @@ public class GameConsoleRepository : CollectionItemRepository<Domain.GameConsole
     {
         Key = row.Key,
         CollectionKey = row.GameCollection.Owner,
+        Version = row.Version,
         Name = row.Name,
         Manufacturer = row.Manufacturer,
         Model = row.Model,

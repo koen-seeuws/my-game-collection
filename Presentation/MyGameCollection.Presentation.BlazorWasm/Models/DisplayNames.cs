@@ -78,6 +78,21 @@ public static class DisplayNames
     public static bool IsFinished(this PlayStatus? status) =>
         status is PlayStatus.Completed or PlayStatus.HundredPercent;
 
+    /// <summary>What somebody with this role can do, after "They can" or "You can".</summary>
+    public static string ToDisplayName(this CollectionRole role) => role switch
+    {
+        CollectionRole.Viewer => "Look",
+        CollectionRole.Editor => "Look and edit",
+        _ => "Do everything"
+    };
+
+    public static string ToDescription(this CollectionRole role) => role switch
+    {
+        CollectionRole.Viewer => "They see everything except prices and notes, and can't change anything.",
+        CollectionRole.Editor => "They also see prices and notes, and can add, change and delete everything in it.",
+        _ => "It is their collection."
+    };
+
     public static string ToDisplayName(this CollectionStatus status) => status switch
     {
         CollectionStatus.Owned => "Owned",

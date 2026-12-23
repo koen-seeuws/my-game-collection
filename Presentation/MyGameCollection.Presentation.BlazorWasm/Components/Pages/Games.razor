@@ -12,7 +12,7 @@ else
 {
     <MudPaper Elevation="1" Class="pa-3 mb-4 item-toolbar">
         <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
-            <MudTextField @bind-Value="_search" Placeholder="Search title, platform, genre, developer, add-on or notes" Adornment="Adornment.Start"
+            <MudTextField @bind-Value="_search" Placeholder="@(Collection.SeesPricesAndNotes ? "Search title, platform, genre, developer, add-on or notes" : "Search title, platform, genre, developer or add-on")" Adornment="Adornment.Start"
                           AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" Clearable="true"
                           Style="min-width: 240px; max-width: 360px" />
             <MudToggleGroup T="CollectionStatus?" @bind-Value="_statusFilter" Size="Size.Small" Color="Color.Primary"
@@ -61,15 +61,21 @@ else
                 <MudSelectItem Value="GameSort.Title">Title</MudSelectItem>
                 <MudSelectItem Value="GameSort.ReleaseDate">Release date</MudSelectItem>
                 <MudSelectItem Value="GameSort.RecentlyPurchased">Recently purchased</MudSelectItem>
-                <MudSelectItem Value="GameSort.Price">Price paid</MudSelectItem>
+                @if (Collection.SeesPricesAndNotes)
+                {
+                    <MudSelectItem Value="GameSort.Price">Price paid</MudSelectItem>
+                }
                 <MudSelectItem Value="GameSort.RecentlyCompleted">Recently completed</MudSelectItem>
             </MudSelect>
             <MudSwitch T="bool" @bind-Value="_groupByPlatform" Color="Color.Primary" Label="Group by platform" />
-            <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="() => AddGameAsync()">
-                Add game
-            </MudButton>
+            @if (Collection.CanEdit)
+            {
+                <MudSpacer />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="() => AddGameAsync()">
+                    Add game
+                </MudButton>
+            }
         </MudStack>
     </MudPaper>
 
@@ -85,7 +91,18 @@ else
         <MudPaper Elevation="0" Outlined="true" Class="pa-8 d-flex flex-column align-center">
             <MudIcon Icon="@Icons.Material.Outlined.VideogameAsset" Size="Size.Large" Color="Color.Secondary" />
             <MudText Class="mt-2">
-                @(_games.Count == 0 ? "No games here yet. Blow on that cartridge and add your first one!" : "No games match your filters.")
+                @if (_games.Count > 0)
+                {
+                    <text>No games match your filters.</text>
+                }
+                else if (Collection.CanEdit)
+                {
+                    <text>No games here yet. Blow on that cartridge and add the first one!</text>
+                }
+                else
+                {
+                    <text>No games here yet.</text>
+                }
             </MudText>
         </MudPaper>
     }

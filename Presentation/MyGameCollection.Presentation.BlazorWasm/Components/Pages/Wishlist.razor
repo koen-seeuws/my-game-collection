@@ -11,8 +11,14 @@
 else
 {
     <MudText Typo="Typo.body2" Class="mb-4">
-        Everything you are still hunting for. Found one? Hit <MudIcon Icon="@Icons.Material.Filled.AddTask" Size="Size.Small" Color="Color.Success" Style="vertical-align: middle" />
-        to move it into your collection.
+        @(Collection.IsOwn ? "Everything you are still hunting for." : $"Everything {Collection.OwnerName} is still hunting for.")
+        @if (Collection.CanEdit)
+        {
+            <text>
+                Found one? Hit <MudIcon Icon="@Icons.Material.Filled.AddTask" Size="Size.Small" Color="Color.Success" Style="vertical-align: middle" />
+                to move it into the collection.
+            </text>
+        }
     </MudText>
 
     @if (_loading)
@@ -28,14 +34,17 @@ else
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="item-group-title">
         <MudText Typo="Typo.h6">Games <span class="item-group-count">@games.Count</span></MudText>
         <MudSpacer />
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="() => WishForGameAsync()">
-            Wish for a game
-        </MudButton>
+        @if (Collection.CanEdit)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="() => WishForGameAsync()">
+                Wish for a game
+            </MudButton>
+        }
     </MudStack>
     @if (games.Count == 0)
     {
-        <MudText Class="mud-text-secondary mb-6">No games on your wishlist.</MudText>
+        <MudText Class="mud-text-secondary mb-6">No games on the wishlist.</MudText>
     }
     else
     {
@@ -81,14 +90,17 @@ else
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="item-group-title">
         <MudText Typo="Typo.h6">Consoles <span class="item-group-count">@consoles.Count</span></MudText>
         <MudSpacer />
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="() => WishForConsoleAsync()">
-            Wish for a console
-        </MudButton>
+        @if (Collection.CanEdit)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="() => WishForConsoleAsync()">
+                Wish for a console
+            </MudButton>
+        }
     </MudStack>
     @if (consoles.Count == 0)
     {
-        <MudText Class="mud-text-secondary mb-6">No consoles on your wishlist.</MudText>
+        <MudText Class="mud-text-secondary mb-6">No consoles on the wishlist.</MudText>
     }
     else
     {
@@ -109,14 +121,17 @@ else
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="item-group-title">
         <MudText Typo="Typo.h6">Accessories <span class="item-group-count">@accessories.Count</span></MudText>
         <MudSpacer />
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="() => WishForAccessoryAsync()">
-            Wish for an accessory
-        </MudButton>
+        @if (Collection.CanEdit)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="() => WishForAccessoryAsync()">
+                Wish for an accessory
+            </MudButton>
+        }
     </MudStack>
     @if (accessories.Count == 0)
     {
-        <MudText Class="mud-text-secondary">No accessories on your wishlist.</MudText>
+        <MudText Class="mud-text-secondary">No accessories on the wishlist.</MudText>
     }
     else
     {

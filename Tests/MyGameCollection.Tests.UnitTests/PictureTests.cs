@@ -208,7 +208,7 @@ public class PictureTests
     }
 
     private static List<ValidationFailure> Validate(PictureChanges pictures) => new UpdateConsoleCommandInputValidator()
-        .Validate(new UpdateConsoleCommand { Key = Guid.NewGuid(), Name = "Game Boy", Manufacturer = "Nintendo", Pictures = pictures })
+        .Validate(new UpdateConsoleCommand { Key = Guid.NewGuid(), Version = 0, Name = "Game Boy", Manufacturer = "Nintendo", Pictures = pictures })
         .Errors;
 
     [Fact]
@@ -245,8 +245,8 @@ public class PictureTests
 
         pictures.All.Select(p => (p.Key, p.Url, p.Source, p.Name)).Should().Equal(
             (null, "https://images.igdb.com/cover.png", "IGDB", "the IGDB picture"),
-            (first, pictures.UrlOf(first), "Yours", "your picture 1"),
-            (second, pictures.UrlOf(second), "Yours", "your picture 2"));
+            (first, pictures.UrlOf(first), "Own", "own picture 1"),
+            (second, pictures.UrlOf(second), "Own", "own picture 2"));
     }
 
     [Fact]

@@ -32,6 +32,7 @@ internal static class AddOnMappings
     {
         GameKey = gameKey,
         Key = key,
+        Version = request.Version,
         Title = request.Title,
         Type = request.Type.Map<Domain.AddOnType>(),
         Format = request.Format.Map<Domain.GameFormat>(),

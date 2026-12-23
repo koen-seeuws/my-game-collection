@@ -12,7 +12,7 @@ using Domain = MyGameCollection.Core.Domain.Abstractions;
 namespace MyGameCollection.Presentation.Server.Controllers;
 
 /// <summary>
-/// Shows the signed-in user's own pictures of a game, console or accessory. They are added and deleted by saving the item.
+/// Shows the pictures an owner took of a game, console or accessory. They are added and deleted by saving the item.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -41,7 +41,7 @@ public sealed class PicturesController : ControllerBase
         if (picture is null)
             return NotFound();
 
-        // A picture never changes: another one gets another key. Only the owner's own browser may keep it.
+        // A picture never changes: another one gets another key. Only the browser of somebody who may see it keeps it.
         Response.Headers[HeaderNames.CacheControl] = "private, max-age=31536000, immutable";
         Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
         return File(picture.Content, picture.ContentType);

@@ -14,6 +14,7 @@ public static class ServiceCollectionExtensions
         services.AddCommandInputValidators();
         services.AddCommandHandlers();
         services.AddQueryHandlers();
+        services.AddScoped<EditableCollections>();
         services.AddScoped(typeof(EditableItems<>));
 
         // Runs each use case in its own DI scope.

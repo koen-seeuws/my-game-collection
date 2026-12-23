@@ -12,6 +12,7 @@ public partial class Accessories : IDisposable
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private AccessoriesApiService AccessoriesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Accessories> Logger { get; set; } = default!;
@@ -47,7 +48,7 @@ public partial class Accessories : IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load the accessories.");
-            Snackbar.Add($"Could not load your accessories: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Could not load the accessories: {ex.Message}", Severity.Error);
         }
         finally
         {
@@ -98,7 +99,7 @@ public partial class Accessories : IDisposable
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
-        }), $"'{accessory.Name}' is now part of your collection!");
+        }), $"'{accessory.Name}' is now part of the collection!");
     }
 
     /// <summary>Shows the accessory form; an existing accessory opens read-only, with its pictures.</summary>
@@ -128,7 +129,7 @@ public partial class Accessories : IDisposable
         {
             Snackbar.Add("That accessory no longer exists.", Severity.Warning);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
             Snackbar.Add(ex.Message, Severity.Warning);
         }

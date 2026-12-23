@@ -3,6 +3,7 @@ using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 using MyGameCollection.Application.Abstractions.Persistence;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
+using MyGameCollection.Application.Business.Access;
 using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
@@ -13,22 +14,24 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
 {
     private readonly IRepository<Accessory, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
-    private readonly IUserContext _userContext;
+    private readonly EditableCollections _editableCollections;
     private readonly ILogger<AddAccessoryCommandHandler> _logger;
 
     public AddAccessoryCommandHandler(IRepository<Accessory, Guid> repository, IPictureStorageService pictureStorage,
-        IUserContext userContext, ILogger<AddAccessoryCommandHandler> logger)
+        EditableCollections editableCollections, ILogger<AddAccessoryCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
-        _userContext = userContext;
+        _editableCollections = editableCollections;
         _logger = logger;
     }
 
     public async Task HandleAsync(AddAccessoryCommand command, CancellationToken cancellationToken)
     {
+        var collectionKey = await _editableCollections.GetKeyAsync(command.CollectionKey, cancellationToken);
+
         var accessory = Accessory.Create(
-            _userContext.UserId,
+            collectionKey,
             name: command.Name,
             type: command.Type,
             platform: command.Platform,

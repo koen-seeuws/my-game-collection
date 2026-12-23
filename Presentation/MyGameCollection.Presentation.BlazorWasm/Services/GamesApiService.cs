@@ -4,13 +4,16 @@ using MyGameCollection.Presentation.BlazorWasm.Models;
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
 
 /// <summary>Calls the server's <c>GamesController</c> (<c>api/games</c>).</summary>
-public sealed class GamesApiService(HttpClient http, NavigationManager navigation) : ApiServiceBase(http, navigation)
+public sealed class GamesApiService(HttpClient http, NavigationManager navigation, OpenCollection collection)
+    : ApiServiceBase(http, navigation)
 {
+    /// <summary>The games in the open collection.</summary>
     public Task<IReadOnlyList<GetMyGamesResponse>> GetMyGamesAsync(CancellationToken cancellationToken = default) =>
-        GetAsync<IReadOnlyList<GetMyGamesResponse>>("api/games", cancellationToken);
+        GetAsync<IReadOnlyList<GetMyGamesResponse>>(collection.Link("api/games"), cancellationToken);
 
+    /// <summary>Adds it to the open collection.</summary>
     public Task AddGameAsync(AddGameRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
-        PostWithPicturesAsync("api/games", request, pictures, cancellationToken);
+        PostWithPicturesAsync(collection.Link("api/games"), request, pictures, cancellationToken);
 
     public Task UpdateGameAsync(Guid key, UpdateGameRequest request, IReadOnlyList<NewPicture> pictures,
         CancellationToken cancellationToken = default) =>

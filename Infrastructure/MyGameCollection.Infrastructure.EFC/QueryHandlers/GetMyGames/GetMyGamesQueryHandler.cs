@@ -2,23 +2,25 @@ using MyGameCollection.Core.Domain.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
+using MyGameCollection.Infrastructure.EFC.Access;
 
 namespace MyGameCollection.Infrastructure.EFC.QueryHandlers.GetMyGames;
 
 public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyList<GetMyGamesQueryReply>>
 {
     private readonly GameCollectionDbContext _dbContext;
-    private readonly IUserContext _userContext;
+    private readonly ReadableCollections _readableCollections;
 
-    public GetMyGamesQueryHandler(GameCollectionDbContext dbContext, IUserContext userContext)
+    public GetMyGamesQueryHandler(GameCollectionDbContext dbContext, ReadableCollections readableCollections)
     {
         _dbContext = dbContext;
-        _userContext = userContext;
+        _readableCollections = readableCollections;
     }
 
     public async Task<IReadOnlyList<GetMyGamesQueryReply>> HandleAsync(GetMyGamesQuery query, CancellationToken ct = default)
     {
-        var owner = _userContext.UserId;
+        var (owner, role) = await _readableCollections.GetAsync(query.CollectionKey, ct);
+        var seesPricesAndNotes = role.SeesPricesAndNotes();
 
         var games = await _dbContext.Games
             .Where(game => game.GameCollection.Owner.ToUpper() == owner.ToUpper())
@@ -26,6 +28,7 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyL
             .Select(game => new GetMyGamesQueryReply
             {
                 Key = game.Key,
+                Version = game.Version,
                 Title = game.Title,
                 Platform = game.Platform,
                 Edition = game.Edition,
@@ -42,11 +45,11 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyL
                 Status = game.Status,
                 ReleaseDate = game.ReleaseYear == null ? null : new ReleaseDate(game.ReleaseYear.Value, game.ReleaseMonth, game.ReleaseDay),
                 PurchaseDate = game.PurchaseDate,
-                PurchasePrice = game.PurchasePrice,
+                PurchasePrice = seesPricesAndNotes ? game.PurchasePrice : null,
                 PurchaseOrigin = game.PurchaseOrigin,
                 PlayStatus = game.PlayStatus,
                 CompletedOn = game.CompletedOn,
-                Notes = game.Notes,
+                Notes = seesPricesAndNotes ? game.Notes : null,
                 ThumbnailUrl = game.ThumbnailUrl,
                 PictureKeys = game.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),
                 ThumbnailPictureKey = game.Pictures
@@ -69,6 +72,7 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyL
                     .Select(addOn => new GetMyGamesQueryReply.AddOnReply
                     {
                         Key = addOn.Key,
+                        Version = addOn.Version,
                         Title = addOn.Title,
                         Type = addOn.Type,
                         Format = addOn.Format,
@@ -77,9 +81,9 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyL
                         Status = addOn.Status,
                         ReleaseDate = addOn.ReleaseYear == null ? null : new ReleaseDate(addOn.ReleaseYear.Value, addOn.ReleaseMonth, addOn.ReleaseDay),
                         PurchaseDate = addOn.PurchaseDate,
-                        PurchasePrice = addOn.PurchasePrice,
+                        PurchasePrice = seesPricesAndNotes ? addOn.PurchasePrice : null,
                         PurchaseOrigin = addOn.PurchaseOrigin,
-                        Notes = addOn.Notes,
+                        Notes = seesPricesAndNotes ? addOn.Notes : null,
                         ThumbnailUrl = addOn.ThumbnailUrl,
                         CatalogId = addOn.CatalogId
                     })

@@ -4,13 +4,16 @@ using MyGameCollection.Presentation.BlazorWasm.Models;
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
 
 /// <summary>Calls the server's <c>ConsolesController</c> (<c>api/consoles</c>).</summary>
-public sealed class ConsolesApiService(HttpClient http, NavigationManager navigation) : ApiServiceBase(http, navigation)
+public sealed class ConsolesApiService(HttpClient http, NavigationManager navigation, OpenCollection collection)
+    : ApiServiceBase(http, navigation)
 {
+    /// <summary>The consoles in the open collection.</summary>
     public Task<IReadOnlyList<GetMyConsolesResponse>> GetMyConsolesAsync(CancellationToken cancellationToken = default) =>
-        GetAsync<IReadOnlyList<GetMyConsolesResponse>>("api/consoles", cancellationToken);
+        GetAsync<IReadOnlyList<GetMyConsolesResponse>>(collection.Link("api/consoles"), cancellationToken);
 
+    /// <summary>Adds it to the open collection.</summary>
     public Task AddConsoleAsync(AddConsoleRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
-        PostWithPicturesAsync("api/consoles", request, pictures, cancellationToken);
+        PostWithPicturesAsync(collection.Link("api/consoles"), request, pictures, cancellationToken);
 
     public Task UpdateConsoleAsync(Guid key, UpdateConsoleRequest request, IReadOnlyList<NewPicture> pictures,
         CancellationToken cancellationToken = default) =>

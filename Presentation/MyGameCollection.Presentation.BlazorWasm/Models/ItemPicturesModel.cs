@@ -63,7 +63,7 @@ public sealed class ItemPicturesModel
     {
         get
         {
-            var pictures = Keys.Select((key, i) => new ShownPicture(key, UrlOf(key), "Yours", $"your picture {i + 1}"));
+            var pictures = Keys.Select((key, i) => new ShownPicture(key, UrlOf(key), "Own", $"own picture {i + 1}"));
             return HasWebUrl
                 ? [new ShownPicture(null, WebUrl!, WebSource, $"the {WebSource} picture"), .. pictures]
                 : [.. pictures];

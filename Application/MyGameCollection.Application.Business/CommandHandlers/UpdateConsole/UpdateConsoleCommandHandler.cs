@@ -29,6 +29,7 @@ public class UpdateConsoleCommandHandler : ICommandHandler<UpdateConsoleCommand>
     public async Task HandleAsync(UpdateConsoleCommand command, CancellationToken cancellationToken)
     {
         var console = await _editableConsoles.GetAsync(command.Key, cancellationToken);
+        console.EnsureUnchangedSince(command.Version);
 
         console = console.Update(
             name: command.Name,

@@ -1,3 +1,5 @@
+@inject OpenCollection Collection
+
 @* A console's details, read-only, shown when opening it before choosing to edit.
    Grouped like the console form, so everything that was filled in can be found again. *@
 <div class="item-details">
@@ -18,7 +20,7 @@
             }
             <DetailField Label="Released">@(Model.ReleaseDate?.ToString() ?? "Unknown")</DetailField>
 
-            <FormSection Title="Your copy" Icon="@Icons.Material.Outlined.Inventory2" />
+            <FormSection Title="This copy" Icon="@Icons.Material.Outlined.Inventory2" />
             <DetailField Label="Region">@Model.Region.ToDisplayName()</DetailField>
             <DetailField Label="Completeness">@Model.Completeness.ToDisplayName()</DetailField>
             @if (Owned)
@@ -29,9 +31,12 @@
                 <DetailField Label="Purchased">
                     @(Model.PurchaseDate is { } purchased ? DisplayNames.Date(DateOnly.FromDateTime(purchased)) : "Unknown")
                 </DetailField>
-                <DetailField Label="Price paid">
-                    @(Model.PurchasePrice is not null ? DisplayNames.Money(Model.PurchasePrice) : "Unknown")
-                </DetailField>
+                @if (Collection.SeesPricesAndNotes)
+                {
+                    <DetailField Label="Price paid">
+                        @(Model.PurchasePrice is not null ? DisplayNames.Money(Model.PurchasePrice) : "Unknown")
+                    </DetailField>
+                }
                 <DetailField Label="Bought">@(Model.PurchaseOrigin?.ToDisplayName() ?? "Unknown")</DetailField>
             }
 

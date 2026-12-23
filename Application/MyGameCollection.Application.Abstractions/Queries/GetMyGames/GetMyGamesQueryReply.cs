@@ -2,10 +2,14 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Queries.GetMyGames;
 
-/// <summary>A game in the signed-in user's collection or wishlist, with its add-ons.</summary>
+/// <summary>A game in the collection or on its wishlist, with its add-ons.</summary>
 public record GetMyGamesQueryReply
 {
     public required Guid Key { get; init; }
+
+    /// <summary>To notice changes somebody else makes before a change to this version is saved.</summary>
+    public required int Version { get; init; }
+
     public required string Title { get; init; }
     public required string Platform { get; init; }
 
@@ -51,6 +55,8 @@ public record GetMyGamesQueryReply
     public required CollectionStatus Status { get; init; }
     public ReleaseDate? ReleaseDate { get; init; }
     public DateOnly? PurchaseDate { get; init; }
+
+    /// <summary>Empty when unknown, or when the user may not see prices.</summary>
     public decimal? PurchasePrice { get; init; }
 
 
@@ -65,6 +71,7 @@ public record GetMyGamesQueryReply
     /// <summary>When the game was completed (or 100%'d); empty when unknown.</summary>
     public DateOnly? CompletedOn { get; init; }
 
+    /// <summary>Empty when there are none, or when the user may not see them.</summary>
     public string? Notes { get; init; }
 
 
@@ -90,6 +97,10 @@ public record GetMyGamesQueryReply
     public record AddOnReply
     {
         public required Guid Key { get; init; }
+
+        /// <summary>To notice changes somebody else makes before a change to this version is saved.</summary>
+        public required int Version { get; init; }
+
         public required string Title { get; init; }
         public required AddOnType Type { get; init; }
 
@@ -102,11 +113,15 @@ public record GetMyGamesQueryReply
         public required CollectionStatus Status { get; init; }
         public ReleaseDate? ReleaseDate { get; init; }
         public DateOnly? PurchaseDate { get; init; }
+
+        /// <summary>Empty when unknown, or when the user may not see prices.</summary>
         public decimal? PurchasePrice { get; init; }
 
 
         /// <summary>Bought new or secondhand; empty when unknown.</summary>
         public PurchaseOrigin? PurchaseOrigin { get; init; }
+
+        /// <summary>Empty when there are none, or when the user may not see them.</summary>
         public string? Notes { get; init; }
 
 

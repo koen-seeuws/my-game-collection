@@ -2,7 +2,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Queries.GetMyPicture;
 
-/// <summary>One of the signed-in user's own pictures. Empty when they have no such picture.</summary>
+/// <summary>A picture the owner took of an item in the signed-in user's collection, or in one that is shared with them. Empty when there is no such picture.</summary>
 public record GetMyPictureQuery : IQuery<GetMyPictureQueryReply?>
 {
     public required CollectionItemType ItemType { get; init; }

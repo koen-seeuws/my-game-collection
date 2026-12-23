@@ -1,23 +1,26 @@
 using Microsoft.EntityFrameworkCore;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
+using MyGameCollection.Core.Domain.Abstractions;
+using MyGameCollection.Infrastructure.EFC.Access;
 
 namespace MyGameCollection.Infrastructure.EFC.QueryHandlers.GetMyAccessories;
 
 public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery, IReadOnlyList<GetMyAccessoriesQueryReply>>
 {
     private readonly GameCollectionDbContext _dbContext;
-    private readonly IUserContext _userContext;
+    private readonly ReadableCollections _readableCollections;
 
-    public GetMyAccessoriesQueryHandler(GameCollectionDbContext dbContext, IUserContext userContext)
+    public GetMyAccessoriesQueryHandler(GameCollectionDbContext dbContext, ReadableCollections readableCollections)
     {
         _dbContext = dbContext;
-        _userContext = userContext;
+        _readableCollections = readableCollections;
     }
 
     public async Task<IReadOnlyList<GetMyAccessoriesQueryReply>> HandleAsync(GetMyAccessoriesQuery query, CancellationToken ct = default)
     {
-        var owner = _userContext.UserId;
+        var (owner, role) = await _readableCollections.GetAsync(query.CollectionKey, ct);
+        var seesPricesAndNotes = role.SeesPricesAndNotes();
 
         return await _dbContext.Accessories
             .Where(accessory => accessory.GameCollection.Owner.ToUpper() == owner.ToUpper())
@@ -26,6 +29,7 @@ public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery
             .Select(accessory => new GetMyAccessoriesQueryReply
             {
                 Key = accessory.Key,
+                Version = accessory.Version,
                 Name = accessory.Name,
                 Type = accessory.Type,
                 Platform = accessory.Platform,
@@ -38,9 +42,9 @@ public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery
                 Completeness = accessory.Completeness,
                 Status = accessory.Status,
                 PurchaseDate = accessory.PurchaseDate,
-                PurchasePrice = accessory.PurchasePrice,
+                PurchasePrice = seesPricesAndNotes ? accessory.PurchasePrice : null,
                 PurchaseOrigin = accessory.PurchaseOrigin,
-                Notes = accessory.Notes,
+                Notes = seesPricesAndNotes ? accessory.Notes : null,
                 ThumbnailUrl = accessory.ThumbnailUrl,
                 PictureKeys = accessory.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),
                 ThumbnailPictureKey = accessory.Pictures

@@ -5,6 +5,9 @@ namespace MyGameCollection.Presentation.Contracts.Games;
 /// <summary>The new details of a game in the collection or on the wishlist.</summary>
 public record UpdateGameRequest
 {
+    /// <summary>The version that was changed. When it has another one by now, nothing is saved (409 Conflict).</summary>
+    public required int Version { get; init; }
+
     public required string Title { get; init; }
     public required string Platform { get; init; }
     public string? Edition { get; init; }
