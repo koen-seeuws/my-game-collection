@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using MyGameCollection.Application.Abstractions.Commands.SubmitGameBarcode;
 using MyGameCollection.Application.Abstractions.Queries.FindConsoleByBarcode;
@@ -96,7 +97,7 @@ public class BarcodeLookupTests
     public async Task ScanDex_NeedsAnAccessToken()
     {
         var service = new ScanDexBarcodeCatalogService(new HttpClient(new StubHandler(HttpStatusCode.OK, Matched)),
-            Options.Create(new ScanDexOptions()));
+            Options.Create(new ScanDexOptions()), NullLogger<ScanDexBarcodeCatalogService>.Instance);
 
         await FluentActions.Awaiting(() => service.FindAsync(Barcode.Parse("12345678")))
             .Should().ThrowAsync<CatalogUnavailableException>().WithMessage("*ScanDex:AccessToken*");
@@ -225,7 +226,8 @@ public class BarcodeLookupTests
     };
 
     private static ScanDexBarcodeCatalogService ScanDex(HttpMessageHandler handler) =>
-        new(new HttpClient(handler), Options.Create(new ScanDexOptions { AccessToken = "secret-token" }));
+        new(new HttpClient(handler), Options.Create(new ScanDexOptions { AccessToken = "secret-token" }),
+            NullLogger<ScanDexBarcodeCatalogService>.Instance);
 
     private sealed class StubHandler(HttpStatusCode status, string json) : HttpMessageHandler
     {

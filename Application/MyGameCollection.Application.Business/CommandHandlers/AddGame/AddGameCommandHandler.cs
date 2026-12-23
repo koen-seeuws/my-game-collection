@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddGame;
 using MyGameCollection.Application.Abstractions.Persistence;
@@ -13,13 +14,15 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
+    private readonly ILogger<AddGameCommandHandler> _logger;
 
     public AddGameCommandHandler(IRepository<GameCollection, string> repository, IPictureStorageService pictureStorage,
-        IUserContext userContext)
+        IUserContext userContext, ILogger<AddGameCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
         _userContext = userContext;
+        _logger = logger;
     }
 
     public async Task HandleAsync(AddGameCommand command, CancellationToken cancellationToken)
@@ -78,8 +81,11 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
         catch
         {
             // Nothing is saved, so nothing refers to the new images.
-            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Game, key, added);
+            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Game, key, added, _logger);
             throw;
         }
+
+        _logger.LogInformation("Added game {GameKey} with {PictureCount} pictures to the collection of {Owner}.",
+            key, added.Count, owner);
     }
 }

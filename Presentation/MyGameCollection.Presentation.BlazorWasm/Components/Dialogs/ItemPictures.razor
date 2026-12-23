@@ -1,6 +1,7 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
+@inject ILogger<ItemPictures> Logger
 @implements IAsyncDisposable
 
 @* The pictures of a game, console or accessory: the one from IGDB and the owner's own. Its details only show them; its
@@ -184,14 +185,16 @@
                     Pictures.Add(new NewPicture(names[i], await ReadAsync(content, picture.Length),
                         _disposed ? string.Empty : await files.InvokeAsync<string>("show", i)));
                 }
-                catch (JSException)
+                catch (JSException ex)
                 {
+                    Logger.LogWarning(ex, "The browser could not read a file as a picture.");
                     Snackbar.Add($"'{names[i]}' could not be read as a picture. Try a JPEG or PNG.", Severity.Warning);
                 }
             }
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not add pictures.");
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
         finally

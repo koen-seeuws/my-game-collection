@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AcquireConsole;
 using MyGameCollection.Application.Abstractions.Persistence;
@@ -9,11 +10,14 @@ public class AcquireConsoleCommandHandler : ICommandHandler<AcquireConsoleComman
 {
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IUserContext _userContext;
+    private readonly ILogger<AcquireConsoleCommandHandler> _logger;
 
-    public AcquireConsoleCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext)
+    public AcquireConsoleCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext,
+        ILogger<AcquireConsoleCommandHandler> logger)
     {
         _repository = repository;
         _userContext = userContext;
+        _logger = logger;
     }
 
     public async Task HandleAsync(AcquireConsoleCommand command, CancellationToken cancellationToken)
@@ -25,5 +29,7 @@ public class AcquireConsoleCommandHandler : ICommandHandler<AcquireConsoleComman
         collection.AcquireConsole(command.Key, command.PurchaseDate, command.PurchasePrice, command.PurchaseOrigin);
 
         await _repository.SaveAsync(collection, cancellationToken);
+
+        _logger.LogInformation("Moved console {ConsoleKey} from the wishlist to the collection of {Owner}.", command.Key, owner);
     }
 }

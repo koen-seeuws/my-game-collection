@@ -165,7 +165,7 @@ public abstract class ApiServiceBase
         }
         catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            throw new ServiceUnavailableException("The server can't be reached. Check your connection and try again.");
+            throw new ServiceUnavailableException("The server can't be reached. Check your connection and try again.", ex);
         }
     }
 

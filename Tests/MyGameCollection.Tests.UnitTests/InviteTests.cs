@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.CreateFirstAdminInvite;
 using MyGameCollection.Application.Abstractions.Commands.CreateInvite;
@@ -23,6 +24,7 @@ public sealed class InviteTests : IAsyncLifetime
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     private readonly FakeTime _time = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
     private readonly FakeUserContext _user = new() { UserId = "admin-id", IsAdmin = true };
+    private readonly RecordedLogs _logs = new();
     private ServiceProvider _services = default!;
 
     private IUseCaseDispatcher Dispatcher => _services.GetRequiredService<IUseCaseDispatcher>();
@@ -32,7 +34,7 @@ public sealed class InviteTests : IAsyncLifetime
         await _connection.OpenAsync();
 
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(_logs));
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IUserContext>(_user);
         services.AddGameCollectionApplicationServices();
@@ -211,6 +213,30 @@ public sealed class InviteTests : IAsyncLifetime
 
         (await Dispatcher.QueryAsync(new GetUsersQuery())).Should().ContainSingle()
             .Which.IsAdmin.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task What_happens_to_invites_and_accounts_is_logged_without_anything_secret()
+    {
+        const string email = "alice@example.com";
+        var token = await CreateInviteAsync();
+        var otherToken = await CreateInviteAsync();
+
+        (await RedeemAsync("not-a-real-token", email)).Succeeded.Should().BeFalse();
+        await Dispatcher.QueryAsync(new GetOpenInviteQuery { Token = "not-a-real-token" });
+        var account = (await RedeemAsync(token, email)).UserId;
+        (await RedeemAsync(otherToken, email)).Succeeded.Should().BeFalse("she has an account already");
+
+        var messages = _logs.Entries.Select(e => e.Message).ToList();
+        messages.Should().Contain(m => m.StartsWith("Invite 1 was created by admin-id."));
+        messages.Should().Contain(m => m.StartsWith($"Account {account} was created with invite 1"));
+        messages.Should().Contain(m => m.StartsWith("No account was created with invite 2: DuplicateUserName"));
+        messages.Should().Contain(m => m.StartsWith("Someone opened an invite link that is invalid"));
+        messages.Should().Contain(m => m.StartsWith("RedeemInviteCommand took"));
+
+        messages.Should().NotContain(m => m.Contains(token) || m.Contains(otherToken) || m.Contains("not-a-real-token"));
+        messages.Should().NotContain(m => m.Contains(Password));
+        messages.Should().NotContain(m => m.Contains(email, StringComparison.OrdinalIgnoreCase));
     }
 
     private async Task<string> CreateInviteAsync(TimeSpan? validFor = null) =>

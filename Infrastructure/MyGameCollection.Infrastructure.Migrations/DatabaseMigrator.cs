@@ -31,5 +31,10 @@ public static class DatabaseMigrator
 
         using var serviceProvider = services.BuildServiceProvider();
         serviceProvider.GetRequiredService<IMigrationRunner>().MigrateUp();
+
+        var versions = serviceProvider.GetRequiredService<IVersionLoader>();
+        versions.LoadVersionInfo();
+        serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseMigrator))
+            .LogInformation("The database schema is up to date, at version {SchemaVersion}.", versions.VersionInfo.Latest());
     }
 }

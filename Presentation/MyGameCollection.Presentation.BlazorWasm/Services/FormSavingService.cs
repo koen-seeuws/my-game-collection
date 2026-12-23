@@ -14,18 +14,20 @@ public sealed class FormSavingService
     private readonly AccessoriesApiService _accessoriesApi;
     private readonly AddOnsApiService _addOnsApi;
     private readonly ISnackbar _snackbar;
+    private readonly ILogger<FormSavingService> _logger;
 
     /// <summary>What went wrong the last time, as long as it is shown.</summary>
     private Snackbar? _problem;
 
     public FormSavingService(GamesApiService gamesApi, ConsolesApiService consolesApi, AccessoriesApiService accessoriesApi,
-        AddOnsApiService addOnsApi, ISnackbar snackbar)
+        AddOnsApiService addOnsApi, ISnackbar snackbar, ILogger<FormSavingService> logger)
     {
         _gamesApi = gamesApi;
         _consolesApi = consolesApi;
         _accessoriesApi = accessoriesApi;
         _addOnsApi = addOnsApi;
         _snackbar = snackbar;
+        _logger = logger;
     }
 
     public Task<SaveResult> SaveAsync(GameFormModel game, ItemPicturesModel pictures) => SaveAsync(game.Title, pictures,
@@ -79,6 +81,10 @@ public sealed class FormSavingService
         }
         catch (Exception ex)
         {
+            // Not for invalid input, which is up to the user.
+            if (ex is not ArgumentException)
+                _logger.LogError(ex, "A form could not be saved.");
+
             Report($"'{name}' is not saved: {ex.Message}");
             return SaveResult.Failed;
         }

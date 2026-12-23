@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.UpdateConsole;
 using MyGameCollection.Application.Abstractions.Persistence;
@@ -13,13 +14,15 @@ public class UpdateConsoleCommandHandler : ICommandHandler<UpdateConsoleCommand>
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
+    private readonly ILogger<UpdateConsoleCommandHandler> _logger;
 
     public UpdateConsoleCommandHandler(IRepository<GameCollection, string> repository, IPictureStorageService pictureStorage,
-        IUserContext userContext)
+        IUserContext userContext, ILogger<UpdateConsoleCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
         _userContext = userContext;
+        _logger = logger;
     }
 
     public async Task HandleAsync(UpdateConsoleCommand command, CancellationToken cancellationToken)
@@ -77,8 +80,11 @@ public class UpdateConsoleCommandHandler : ICommandHandler<UpdateConsoleCommand>
         catch
         {
             // Nothing is saved, so nothing refers to the new images.
-            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Console, command.Key, added);
+            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Console, command.Key, added, _logger);
             throw;
         }
+
+        _logger.LogInformation("Updated console {ConsoleKey} in the collection of {Owner}, with {AddedPictureCount} pictures added and {DeletedPictureCount} deleted.",
+            command.Key, owner, added.Count, deleted.Count);
     }
 }

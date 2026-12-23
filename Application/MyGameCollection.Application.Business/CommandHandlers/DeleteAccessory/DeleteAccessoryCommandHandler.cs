@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.DeleteAccessory;
 using MyGameCollection.Application.Abstractions.Persistence;
@@ -12,13 +13,15 @@ public class DeleteAccessoryCommandHandler : ICommandHandler<DeleteAccessoryComm
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
+    private readonly ILogger<DeleteAccessoryCommandHandler> _logger;
 
     public DeleteAccessoryCommandHandler(IRepository<GameCollection, string> repository, IPictureStorageService pictureStorage,
-        IUserContext userContext)
+        IUserContext userContext, ILogger<DeleteAccessoryCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
         _userContext = userContext;
+        _logger = logger;
     }
 
     public async Task HandleAsync(DeleteAccessoryCommand command, CancellationToken cancellationToken)
@@ -35,5 +38,7 @@ public class DeleteAccessoryCommandHandler : ICommandHandler<DeleteAccessoryComm
         // transaction is rolled back and the accessory is still there to delete again.
         await _pictureStorage.DeleteFolderAsync(new PictureFolder(collection.AggregateKey, CollectionItemType.Accessory, command.Key),
             CancellationToken.None);
+
+        _logger.LogInformation("Deleted accessory {AccessoryKey} and its pictures from the collection of {Owner}.", command.Key, owner);
     }
 }

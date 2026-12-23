@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using MyGameCollection.Application.Abstractions;
@@ -24,6 +25,13 @@ namespace MyGameCollection.Presentation.Server.Api;
 /// </remarks>
 public sealed class ApiExceptionFilter : IExceptionFilter
 {
+    private readonly ILogger<ApiExceptionFilter> _logger;
+
+    public ApiExceptionFilter(ILogger<ApiExceptionFilter> logger)
+    {
+        _logger = logger;
+    }
+
     public void OnException(ExceptionContext context)
     {
         var (status, title) = context.Exception switch
@@ -39,7 +47,9 @@ public sealed class ApiExceptionFilter : IExceptionFilter
             _ => (0, null)
         };
         if (title is null)
-            return;
+            return; // ASP.NET Core logs the ones that aren't handled here.
+
+        Log(context, status);
 
         var problem = new ProblemDetails { Status = status, Title = title, Detail = context.Exception.Message };
         if (context.Exception is CommandValidationException validation)
@@ -47,5 +57,19 @@ public sealed class ApiExceptionFilter : IExceptionFilter
 
         context.Result = new ObjectResult(problem) { StatusCode = status };
         context.ExceptionHandled = true;
+    }
+
+    /// <summary>Logs the exception, as ASP.NET Core doesn't when it is handled and the reply only has its message.</summary>
+    private void Log(ExceptionContext context, int status)
+    {
+        // Mistakes in what the user filled in need no stack trace. The others can be a bug as well: .NET and EF Core also
+        // throw e.g. InvalidOperationException.
+        var isMistake = context.Exception is CommandValidationException or PictureDownloadException;
+
+        // The route instead of the URL, which can hold what the user typed.
+        _logger.Log(isMistake ? LogLevel.Information : LogLevel.Warning, isMistake ? null : context.Exception,
+            "{Method} {Route} of user {UserId} was refused with a {StatusCode}: {Reason}",
+            context.HttpContext.Request.Method, context.ActionDescriptor.AttributeRouteInfo?.Template,
+            context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), status, context.Exception.Message);
     }
 }

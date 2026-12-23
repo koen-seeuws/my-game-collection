@@ -1,6 +1,7 @@
 @* What IGDB knows of a game right now (rating, time to beat, summary, screenshots), loaded when its details open.
    Left out when the game was not picked from IGDB, or IGDB cannot be reached. *@
 @inject CatalogApiService CatalogApi
+@inject ILogger<GameCatalogDetails> Logger
 @implements IDisposable
 
 @if (_loading)
@@ -95,9 +96,10 @@ else if (_details is { } details && HasAnything(details))
         {
             // The dialog closed, or another game is shown now.
         }
-        catch (ServiceUnavailableException)
+        catch (ServiceUnavailableException ex)
         {
             // Nice to have: the stored details are already shown.
+            Logger.LogWarning("The details of IGDB game {CatalogId} are not shown: {Reason}", catalogId, ex.Message);
         }
         finally
         {

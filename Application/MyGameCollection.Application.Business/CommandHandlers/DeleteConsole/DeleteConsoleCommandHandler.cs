@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.DeleteConsole;
 using MyGameCollection.Application.Abstractions.Persistence;
@@ -12,13 +13,15 @@ public class DeleteConsoleCommandHandler : ICommandHandler<DeleteConsoleCommand>
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
+    private readonly ILogger<DeleteConsoleCommandHandler> _logger;
 
     public DeleteConsoleCommandHandler(IRepository<GameCollection, string> repository, IPictureStorageService pictureStorage,
-        IUserContext userContext)
+        IUserContext userContext, ILogger<DeleteConsoleCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
         _userContext = userContext;
+        _logger = logger;
     }
 
     public async Task HandleAsync(DeleteConsoleCommand command, CancellationToken cancellationToken)
@@ -35,5 +38,7 @@ public class DeleteConsoleCommandHandler : ICommandHandler<DeleteConsoleCommand>
         // transaction is rolled back and the console is still there to delete again.
         await _pictureStorage.DeleteFolderAsync(new PictureFolder(collection.AggregateKey, CollectionItemType.Console, command.Key),
             CancellationToken.None);
+
+        _logger.LogInformation("Deleted console {ConsoleKey} and its pictures from the collection of {Owner}.", command.Key, owner);
     }
 }
