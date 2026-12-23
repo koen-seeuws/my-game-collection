@@ -3,8 +3,10 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject ILogger<GameAddOns> Logger
+@inject OpenCollection Collection
 
-@* The add-ons (DLC, expansions...) of a game, with adding, editing, acquiring and deleting them. *@
+@* The add-ons (DLC, expansions...) of a game, with adding, editing, acquiring and deleting them for
+   somebody who may change the collection. *@
 <div class="game-add-ons">
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-1">
         <MudText Typo="Typo.subtitle2">
@@ -15,10 +17,13 @@
             }
         </MudText>
         <MudSpacer />
-        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="AddAsync">
-            Add DLC or expansion
-        </MudButton>
+        @if (Collection.CanEdit)
+        {
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="AddAsync">
+                Add DLC or expansion
+            </MudButton>
+        }
     </MudStack>
 
     @if (_addOns.Count == 0)
@@ -31,34 +36,25 @@
             @foreach (var addOn in _addOns)
             {
                 <li @key="addOn.Key" class="add-on-row">
-                    <button type="button" class="add-on-open" title="Edit @addOn.Title" @onclick="() => EditAsync(addOn)">
-                        <ItemThumbnail Url="@addOn.ThumbnailUrl" Icon="@Icons.Material.Outlined.Extension" Alt="@addOn.Title"
-                                       Class="add-on-thumbnail" />
-                        <span class="add-on-text">
-                            <span class="add-on-title">@addOn.Title</span>
-                            <span class="item-tags">
-                                <span class="item-tag">@addOn.Type.ToDisplayName()</span>
-                                <span class="@($"item-tag format {addOn.Format.ToString().ToLowerInvariant()}")">@addOn.Format.ToDisplayName()</span>
-                                @if (addOn.Status == CollectionStatus.Wishlist)
-                                {
-                                    <span class="item-tag wishlist">Wishlist</span>
-                                }
-                                else if (addOn.PurchasePrice is not null)
-                                {
-                                    <span class="item-tag">@DisplayNames.Money(addOn.PurchasePrice)</span>
-                                }
-                            </span>
-                        </span>
-                    </button>
-                    @if (addOn.Status == CollectionStatus.Wishlist)
+                    @if (Collection.CanEdit)
                     {
-                        <MudTooltip Text="Got it!">
-                            <MudIconButton Icon="@Icons.Material.Filled.AddTask" Size="Size.Small" Color="Color.Success"
-                                           aria-label="@($"Got {addOn.Title}")" OnClick="() => AcquireAsync(addOn)" />
-                        </MudTooltip>
+                        <button type="button" class="add-on-open" title="Edit @addOn.Title" @onclick="() => EditAsync(addOn)">
+                            @Summary(addOn)
+                        </button>
+                        @if (addOn.Status == CollectionStatus.Wishlist)
+                        {
+                            <MudTooltip Text="Got it!">
+                                <MudIconButton Icon="@Icons.Material.Filled.AddTask" Size="Size.Small" Color="Color.Success"
+                                               aria-label="@($"Got {addOn.Title}")" OnClick="() => AcquireAsync(addOn)" />
+                            </MudTooltip>
+                        }
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                       aria-label="@($"Delete {addOn.Title}")" OnClick="() => DeleteAsync(addOn)" />
                     }
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                                   aria-label="@($"Delete {addOn.Title}")" OnClick="() => DeleteAsync(addOn)" />
+                    else
+                    {
+                        <div class="add-on-open read-only">@Summary(addOn)</div>
+                    }
                 </li>
             }
         </ul>
@@ -81,6 +77,28 @@
     private IReadOnlyList<GetMyGamesResponse.AddOnResponse> _addOns = [];
 
     protected override void OnInitialized() => _addOns = AddOns;
+
+    /// <summary>An add-on's picture, title and tags.</summary>
+    private RenderFragment Summary(GetMyGamesResponse.AddOnResponse addOn) =>
+        @<text>
+            <ItemThumbnail Url="@addOn.ThumbnailUrl" Icon="@Icons.Material.Outlined.Extension" Alt="@addOn.Title"
+                           Class="add-on-thumbnail" />
+            <span class="add-on-text">
+                <span class="add-on-title">@addOn.Title</span>
+                <span class="item-tags">
+                    <span class="item-tag">@addOn.Type.ToDisplayName()</span>
+                    <span class="@($"item-tag format {addOn.Format.ToString().ToLowerInvariant()}")">@addOn.Format.ToDisplayName()</span>
+                    @if (addOn.Status == CollectionStatus.Wishlist)
+                    {
+                        <span class="item-tag wishlist">Wishlist</span>
+                    }
+                    else if (addOn.PurchasePrice is not null)
+                    {
+                        <span class="item-tag">@DisplayNames.Money(addOn.PurchasePrice)</span>
+                    }
+                </span>
+            </span>
+        </text>;
 
     private Task AddAsync() => ShowDialogAsync($"Add-on for {GameTitle}", new AddOnFormModel());
 
@@ -113,7 +131,7 @@
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
-        }), $"'{addOn.Title}' is now part of your collection!");
+        }), $"'{addOn.Title}' is now part of the collection!");
     }
 
     private Task ShowDialogAsync(string title, AddOnFormModel model, Guid? addOnKey = null)
@@ -142,7 +160,7 @@
         {
             Snackbar.Add("That game or add-on no longer exists.", Severity.Warning);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
             Snackbar.Add(ex.Message, Severity.Warning);
         }

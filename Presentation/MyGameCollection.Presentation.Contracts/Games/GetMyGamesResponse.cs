@@ -4,6 +4,10 @@ namespace MyGameCollection.Presentation.Contracts.Games;
 public record GetMyGamesResponse
 {
     public required Guid Key { get; init; }
+
+    /// <summary>Send it along when changing it, so changes somebody else made in the meantime are not overwritten.</summary>
+    public int Version { get; init; }
+
     public required string Title { get; init; }
     public required string Platform { get; init; }
     public string? Edition { get; init; }
@@ -41,6 +45,10 @@ public record GetMyGamesResponse
     public record AddOnResponse
     {
         public required Guid Key { get; init; }
+
+        /// <summary>Send it along when changing it, so changes somebody else made in the meantime are not overwritten.</summary>
+        public int Version { get; init; }
+
         public required string Title { get; init; }
         public AddOnType Type { get; init; }
         public GameFormat Format { get; init; }

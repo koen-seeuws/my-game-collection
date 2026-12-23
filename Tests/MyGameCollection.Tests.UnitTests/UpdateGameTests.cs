@@ -22,13 +22,4 @@ public class UpdateGameTests
     {
         SomeGame().Invoking(g => g.Update("", "Super Nintendo")).Should().Throw<ArgumentException>();
     }
-
-    [Theory]
-    [InlineData(Owner, true)]
-    [InlineData("COLLECTOR@example.com", true)]
-    [InlineData("somebody.else@example.com", false)]
-    public void AnItem_IsOnlyInItsOwnCollection(string collectionKey, bool expected)
-    {
-        SomeGame().IsIn(collectionKey).Should().Be(expected);
-    }
 }

@@ -1,3 +1,5 @@
+@inject OpenCollection Collection
+
 @* A game's details, read-only, shown when opening it before choosing to edit.
    Grouped like the game form, so everything that was filled in can be found again. *@
 <div class="item-details">
@@ -59,7 +61,7 @@
                 }
             }
 
-            <FormSection Title="Your copy" Icon="@Icons.Material.Outlined.Inventory2" />
+            <FormSection Title="This copy" Icon="@Icons.Material.Outlined.Inventory2" />
             <DetailField Label="Format">@Model.Format.ToDisplayName()</DetailField>
             @if (Model.IsPhysical)
             {
@@ -76,7 +78,7 @@
                 <DetailField Label="@(Model.Format == GameFormat.Subscription ? "Claimed on" : "Purchased")">
                     @(Model.PurchaseDate is { } purchased ? DisplayNames.Date(DateOnly.FromDateTime(purchased)) : "Unknown")
                 </DetailField>
-                @if (Model.Format != GameFormat.Subscription)
+                @if (Model.Format != GameFormat.Subscription && Collection.SeesPricesAndNotes)
                 {
                     <DetailField Label="Price paid">
                         @(Model.PurchasePrice is not null ? DisplayNames.Money(Model.PurchasePrice) : "Unknown")

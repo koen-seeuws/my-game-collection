@@ -3,6 +3,7 @@ using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddConsole;
 using MyGameCollection.Application.Abstractions.Persistence;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
+using MyGameCollection.Application.Business.Access;
 using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
@@ -13,22 +14,24 @@ public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand>
 {
     private readonly IRepository<GameConsole, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
-    private readonly IUserContext _userContext;
+    private readonly EditableCollections _editableCollections;
     private readonly ILogger<AddConsoleCommandHandler> _logger;
 
     public AddConsoleCommandHandler(IRepository<GameConsole, Guid> repository, IPictureStorageService pictureStorage,
-        IUserContext userContext, ILogger<AddConsoleCommandHandler> logger)
+        EditableCollections editableCollections, ILogger<AddConsoleCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
-        _userContext = userContext;
+        _editableCollections = editableCollections;
         _logger = logger;
     }
 
     public async Task HandleAsync(AddConsoleCommand command, CancellationToken cancellationToken)
     {
+        var collectionKey = await _editableCollections.GetKeyAsync(command.CollectionKey, cancellationToken);
+
         var console = GameConsole.Create(
-            _userContext.UserId,
+            collectionKey,
             name: command.Name,
             manufacturer: command.Manufacturer,
             model: command.Model,

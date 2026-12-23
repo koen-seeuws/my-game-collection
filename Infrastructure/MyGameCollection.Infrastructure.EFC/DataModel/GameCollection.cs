@@ -7,4 +7,7 @@ public class GameCollection
 
     /// <summary>The account id of whom it belongs to (unique), which is the collection's key in the domain.</summary>
     public required string Owner { get; set; }
+
+    /// <summary>Who it is shared with.</summary>
+    public List<CollectionMember> Members { get; set; } = [];
 }

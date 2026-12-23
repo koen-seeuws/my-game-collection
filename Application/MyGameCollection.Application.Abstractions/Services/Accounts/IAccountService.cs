@@ -24,4 +24,10 @@ public interface IAccountService
         string password, CancellationToken cancellationToken = default);
 
     Task<bool> HasAdminAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The account that signs in with this email address. Empty when there is none.</summary>
+    Task<AccountDto?> FindAccountByEmailAsync(string email, CancellationToken cancellationToken = default);
+
+    /// <summary>The accounts with these ids, in no particular order. Ones that don't exist (any more) are left out.</summary>
+    Task<IReadOnlyList<AccountDto>> GetAccountsAsync(IReadOnlyCollection<string> userIds, CancellationToken cancellationToken = default);
 }

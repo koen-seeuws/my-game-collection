@@ -11,7 +11,9 @@ public record GetMyCollectionSummaryResponse
     public required int WishlistAddOns { get; init; }
     public required int OwnedAccessories { get; init; }
     public required int WishlistAccessories { get; init; }
-    public required decimal TotalSpent { get; init; }
+
+    /// <summary>The sum of the purchase prices of everything owned. Empty when the user may not see prices.</summary>
+    public required decimal? TotalSpent { get; init; }
     public required IReadOnlyList<PlatformResponse> Platforms { get; init; }
     public required IReadOnlyDictionary<GameFormat, int> OwnedGamesByFormat { get; init; }
     public required IReadOnlyDictionary<Completeness, int> OwnedGamesByCompleteness { get; init; }

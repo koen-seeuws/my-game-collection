@@ -4,6 +4,10 @@ namespace MyGameCollection.Presentation.Contracts.Consoles;
 public record GetMyConsolesResponse
 {
     public required Guid Key { get; init; }
+
+    /// <summary>Send it along when changing it, so changes somebody else made in the meantime are not overwritten.</summary>
+    public int Version { get; init; }
+
     public required string Name { get; init; }
     public required string Manufacturer { get; init; }
     public string? Model { get; init; }

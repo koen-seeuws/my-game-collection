@@ -4,6 +4,9 @@ namespace MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 
 public record AddAccessoryCommand : ICommand
 {
+    /// <summary>The collection to add it to: one that is shared with the user as an editor. Empty for their own.</summary>
+    public string? CollectionKey { get; init; }
+
     public required string Name { get; init; }
     public AccessoryType Type { get; init; }
 

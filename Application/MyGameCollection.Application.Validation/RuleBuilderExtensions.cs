@@ -78,6 +78,12 @@ public static class RuleBuilderExtensions
             .NotEmpty()
             .WithMessage("Choose an item.");
 
+    /// <summary>What somebody may do with a collection that is shared with them: it has only one owner.</summary>
+    public static IRuleBuilderOptions<T, CollectionRole> MemberRole<T>(this IRuleBuilder<T, CollectionRole> ruleBuilder) =>
+        ruleBuilder
+            .Must(role => role is CollectionRole.Viewer or CollectionRole.Editor)
+            .WithMessage("Choose whether they can view or edit the collection.");
+
     /// <summary>What changes about an item's pictures (see <see cref="PictureChangesValidator"/>).</summary>
     public static IRuleBuilderOptions<T, PictureChanges> PictureChanges<T>(this IRuleBuilder<T, PictureChanges> ruleBuilder) =>
         ruleBuilder.SetValidator(new PictureChangesValidator());

@@ -5,6 +5,10 @@ namespace MyGameCollection.Application.Abstractions.Commands.UpdateGame;
 public record UpdateGameCommand : ICommand
 {
     public required Guid Key { get; init; }
+
+    /// <summary>The version that was changed: when it has another one by now, somebody else changed it too, and nothing is saved.</summary>
+    public required int Version { get; init; }
+
     public required string Title { get; init; }
     public required string Platform { get; init; }
 

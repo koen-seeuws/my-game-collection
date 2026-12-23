@@ -4,6 +4,7 @@
 @inject GamesApiService GamesApi
 @inject ILogger<GameDialog> Logger
 @implements IDisposable
+@inject OpenCollection Collection
 
 <MudDialog>
     <DialogContent>
@@ -158,7 +159,7 @@
                                           Variant="Variant.Outlined" MaxLength="100" Clearable="true"
                                           Placeholder="e.g. Game of the Year Edition" HelperText="Leave empty for the standard edition" />
                         </MudItem>
-                        <FormSection Title="Your copy" Icon="@Icons.Material.Outlined.Inventory2" />
+                        <FormSection Title="This copy" Icon="@Icons.Material.Outlined.Inventory2" />
                         <MudItem xs="12">
                             <MudText Typo="Typo.caption" Color="Color.Secondary">Format</MudText>
                             <MudToggleGroup T="GameFormat" @bind-Value="Model.Format" SelectionMode="SelectionMode.SingleSelection"
@@ -321,8 +322,11 @@
         @if (!_editing)
         {
             <MudButton OnClick="() => MudDialog.Cancel()">Close</MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
-                       OnClick="() => _editing = true">Edit</MudButton>
+            @if (Collection.CanEdit)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
+                           OnClick="() => _editing = true">Edit</MudButton>
+            }
         }
         else
         {

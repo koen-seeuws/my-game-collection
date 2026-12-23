@@ -11,7 +11,7 @@ using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
-/// <summary>The accessories (controllers, memory cards, figures...) in the signed-in user's collection and wishlist.</summary>
+/// <summary>The accessories (controllers, memory cards, figures...) in the signed-in user's collection and wishlist, or in one that is shared with them (<c>?collection=</c>).</summary>
 [ApiController]
 [Authorize]
 [Route("api/accessories")]
@@ -25,17 +25,19 @@ public sealed class AccessoriesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IReadOnlyList<GetMyAccessoriesResponse>> GetMyAccessories(CancellationToken cancellationToken) =>
-        (await _dispatcher.QueryAsync(new GetMyAccessoriesQuery(), cancellationToken)).Select(accessory => accessory.ToResponse()).ToList();
+    public async Task<IReadOnlyList<GetMyAccessoriesResponse>> GetMyAccessories([FromQuery(Name = "collection")] string? collectionKey,
+        CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetMyAccessoriesQuery { CollectionKey = collectionKey }, cancellationToken)).Select(accessory => accessory.ToResponse()).ToList();
 
     /// <summary>Adds an accessory, with its pictures.</summary>
     [HttpPost]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
     public async Task<IActionResult> AddAccessory([FromJsonPart(ItemUpload.ItemPart)] AddAccessoryRequest request,
-        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
+        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, [FromQuery(Name = "collection")] string? collectionKey,
+        CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(collectionKey, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 

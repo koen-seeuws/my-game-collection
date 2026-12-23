@@ -2,6 +2,7 @@
 @using System.Globalization
 @inject CatalogApiService CatalogApi
 @inject ConsolesApiService ConsolesApi
+@inject OpenCollection Collection
 
 <MudDialog>
     <DialogContent>
@@ -90,7 +91,7 @@
                                           Variant="Variant.Outlined" MaxLength="100" Placeholder="e.g. Tribal Edition, Pearl Pink" />
                         </MudItem>
                         <ReleaseDateFields Model="Model" />
-                        <FormSection Title="Your copy" Icon="@Icons.Material.Outlined.Inventory2" />
+                        <FormSection Title="This copy" Icon="@Icons.Material.Outlined.Inventory2" />
                         <MudItem xs="12" sm="6">
                             <EnumSelect TEnum="CollectionStatus" @bind-Value="Model.Status" Label="Status" />
                         </MudItem>
@@ -134,8 +135,11 @@
         @if (!_editing)
         {
             <MudButton OnClick="() => MudDialog.Cancel()">Close</MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
-                       OnClick="() => _editing = true">Edit</MudButton>
+            @if (Collection.CanEdit)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
+                           OnClick="() => _editing = true">Edit</MudButton>
+            }
         }
         else
         {

@@ -12,6 +12,7 @@ public partial class Games : IDisposable
     [Inject] private GamesApiService GamesApi { get; set; } = default!;
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Games> Logger { get; set; } = default!;
@@ -50,7 +51,7 @@ public partial class Games : IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load the games.");
-            Snackbar.Add($"Could not load your games: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Could not load the games: {ex.Message}", Severity.Error);
         }
         finally
         {
@@ -91,7 +92,7 @@ public partial class Games : IDisposable
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
-        }), $"'{game.Title}' is now part of your collection!");
+        }), $"'{game.Title}' is now part of the collection!");
     }
 
     /// <summary>Shows the game form; an <paramref name="existing"/> game opens read-only, with its add-ons and pictures.</summary>
@@ -132,7 +133,7 @@ public partial class Games : IDisposable
         {
             Snackbar.Add("That game no longer exists.", Severity.Warning);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
             Snackbar.Add(ex.Message, Severity.Warning);
         }

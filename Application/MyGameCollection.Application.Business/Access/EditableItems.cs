@@ -11,22 +11,25 @@ namespace MyGameCollection.Application.Business.Access;
 public sealed class EditableItems<TItem> where TItem : CollectionItem
 {
     private readonly IRepository<TItem, Guid> _repository;
+    private readonly EditableCollections _collections;
     private readonly IUserContext _userContext;
 
-    public EditableItems(IRepository<TItem, Guid> repository, IUserContext userContext)
+    public EditableItems(IRepository<TItem, Guid> repository, EditableCollections collections, IUserContext userContext)
     {
         _repository = repository;
+        _collections = collections;
         _userContext = userContext;
     }
 
-    /// <exception cref="KeyNotFoundException">There is no such item, or it is not in the user's collection.</exception>
+    /// <exception cref="KeyNotFoundException">There is no such item, or it is in a collection that is not shared with the user.</exception>
+    /// <exception cref="UnauthorizedAccessException">It is in a collection that the user may only look at.</exception>
     public async Task<TItem> GetAsync(Guid key, CancellationToken cancellationToken)
     {
         var item = await _repository.GetAsync(key, cancellationToken);
 
         // The same answer either way, so nobody can find out which keys exist.
-        return item is not null && item.IsIn(_userContext.UserId)
+        return item is not null && await _collections.CanEditAsync(item.CollectionKey, cancellationToken)
             ? item
-            : throw new KeyNotFoundException($"{typeof(TItem).Name} '{key}' not found in the collection of '{_userContext.UserId}'.");
+            : throw new KeyNotFoundException($"{typeof(TItem).Name} '{key}' not found in the collections of '{_userContext.UserId}'.");
     }
 }

@@ -81,7 +81,7 @@ public class CommandValidationTests
     {
         var result = new UpdateGameCommandInputValidator().Validate(new UpdateGameCommand
         {
-            Key = Guid.Empty, Title = "Sonic the Hedgehog", Platform = "Mega Drive"
+            Key = Guid.Empty, Version = 0, Title = "Sonic the Hedgehog", Platform = "Mega Drive"
         });
 
         result.Errors.Should().ContainSingle().Which.PropertyName.Should().Be("Key");

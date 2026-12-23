@@ -11,8 +11,9 @@ namespace MyGameCollection.Presentation.Server.Api.Mapping;
 /// <summary>Turns accessory requests into commands, and accessory DTOs into responses.</summary>
 internal static class AccessoryMappings
 {
-    public static AddAccessoryCommand ToCommand(this AddAccessoryRequest request, IReadOnlyList<byte[]> pictures) => new()
+    public static AddAccessoryCommand ToCommand(this AddAccessoryRequest request, string? collectionKey, IReadOnlyList<byte[]> pictures) => new()
     {
+        CollectionKey = collectionKey,
         Name = request.Name,
         Type = request.Type.Map<Domain.AccessoryType>(),
         Platform = request.Platform,
@@ -36,6 +37,7 @@ internal static class AccessoryMappings
     public static UpdateAccessoryCommand ToCommand(this UpdateAccessoryRequest request, Guid key, IReadOnlyList<byte[]> addedPictures) => new()
     {
         Key = key,
+        Version = request.Version,
         Name = request.Name,
         Type = request.Type.Map<Domain.AccessoryType>(),
         Platform = request.Platform,
@@ -66,6 +68,7 @@ internal static class AccessoryMappings
     public static GetMyAccessoriesResponse ToResponse(this GetMyAccessoriesQueryReply accessory) => new()
     {
         Key = accessory.Key,
+        Version = accessory.Version,
         Name = accessory.Name,
         Type = accessory.Type.Map<AccessoryType>(),
         Platform = accessory.Platform,

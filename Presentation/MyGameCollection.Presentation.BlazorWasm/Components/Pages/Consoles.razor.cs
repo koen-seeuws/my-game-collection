@@ -12,6 +12,7 @@ public partial class Consoles : IDisposable
     [Inject] private GamesApiService GamesApi { get; set; } = default!;
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Consoles> Logger { get; set; } = default!;
@@ -47,7 +48,7 @@ public partial class Consoles : IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load the consoles.");
-            Snackbar.Add($"Could not load your consoles: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Could not load the consoles: {ex.Message}", Severity.Error);
         }
         finally
         {
@@ -91,7 +92,7 @@ public partial class Consoles : IDisposable
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
-        }), $"'{console.Name}' is now part of your collection!");
+        }), $"'{console.Name}' is now part of the collection!");
     }
 
     /// <summary>Shows the console form; an existing console opens read-only, with its pictures.</summary>
@@ -120,7 +121,7 @@ public partial class Consoles : IDisposable
         {
             Snackbar.Add("That console no longer exists.", Severity.Warning);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
             Snackbar.Add(ex.Message, Severity.Warning);
         }

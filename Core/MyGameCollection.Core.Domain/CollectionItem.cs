@@ -13,11 +13,11 @@ public abstract record CollectionItem : IAggregate<Guid>
     /// <summary>The key of the collection it belongs to: the account id of the collection's owner.</summary>
     public required string CollectionKey { get; init; }
 
+    /// <summary>Goes up each time its details are changed and saved, to notice changes somebody else made in the meantime.</summary>
+    public int Version { get; init; }
+
     /// <summary>The owner's own pictures, one of which can be the thumbnail instead of the item's thumbnail URL.</summary>
     public ItemPictures Pictures { get; init; } = ItemPictures.None;
-
-    /// <summary>Whether it belongs to the collection with this key. Account ids are the same in upper and lower case.</summary>
-    public bool IsIn(string collectionKey) => string.Equals(CollectionKey, collectionKey, StringComparison.OrdinalIgnoreCase);
 
     Guid IAggregate<Guid>.AggregateKey
     {

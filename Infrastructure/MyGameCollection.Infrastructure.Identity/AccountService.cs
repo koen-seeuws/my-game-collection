@@ -144,4 +144,19 @@ internal sealed class AccountService : IAccountService
 
     public async Task<bool> HasAdminAsync(CancellationToken cancellationToken = default) =>
         (await _userManager.GetUsersInRoleAsync(AccountRoles.Admin)).Count > 0;
+
+    public async Task<AccountDto?> FindAccountByEmailAsync(string email, CancellationToken cancellationToken = default) =>
+        await _userManager.FindByEmailAsync(email) is { } user ? ToDto(user) : null;
+
+    public async Task<IReadOnlyList<AccountDto>> GetAccountsAsync(IReadOnlyCollection<string> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        // Collections store account ids in upper case.
+        var ids = userIds.Select(id => id.ToUpperInvariant()).Distinct().ToList();
+
+        var users = await _db.Users.AsNoTracking().Where(u => ids.Contains(u.Id.ToUpper())).ToListAsync(cancellationToken);
+        return users.ConvertAll(ToDto);
+    }
+
+    private static AccountDto ToDto(AppUser user) => new(user.Id, user.FirstName, user.LastName, user.Email!);
 }

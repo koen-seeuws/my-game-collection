@@ -2,10 +2,14 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
 
-/// <summary>An accessory in the signed-in user's collection or wishlist.</summary>
+/// <summary>An accessory in the collection or on its wishlist.</summary>
 public record GetMyAccessoriesQueryReply
 {
     public required Guid Key { get; init; }
+
+    /// <summary>To notice changes somebody else makes before a change to this version is saved.</summary>
+    public required int Version { get; init; }
+
     public required string Name { get; init; }
     public required AccessoryType Type { get; init; }
 
@@ -23,12 +27,14 @@ public record GetMyAccessoriesQueryReply
     public DateOnly? PurchaseDate { get; init; }
 
 
-    /// <summary>What was paid for all of them together.</summary>
+    /// <summary>What was paid for all of them together. Empty when unknown, or when the user may not see prices.</summary>
     public decimal? PurchasePrice { get; init; }
 
 
     /// <summary>Bought new or secondhand; empty when unknown.</summary>
     public PurchaseOrigin? PurchaseOrigin { get; init; }
+
+    /// <summary>Empty when there are none, or when the user may not see them.</summary>
     public string? Notes { get; init; }
 
 

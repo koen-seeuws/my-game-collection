@@ -5,6 +5,9 @@ namespace MyGameCollection.Presentation.BlazorWasm.Models;
 /// <summary>Input for adding or editing an accessory (same rules as the domain).</summary>
 public sealed class AccessoryFormModel
 {
+    /// <summary>The version of the saved item that was opened; not used for a new one.</summary>
+    public int Version { get; private init; }
+
     [Required, StringLength(200)]
     public string Name { get; set; } = string.Empty;
 
@@ -48,6 +51,7 @@ public sealed class AccessoryFormModel
 
     public static AccessoryFormModel From(GetMyAccessoriesResponse accessory) => new()
     {
+        Version = accessory.Version,
         Name = accessory.Name,
         Type = accessory.Type,
         Platform = accessory.Platform,
@@ -88,6 +92,7 @@ public sealed class AccessoryFormModel
 
     public UpdateAccessoryRequest ToUpdateRequest() => new()
     {
+        Version = Version,
         Name = Name,
         Type = Type,
         Platform = Platform,

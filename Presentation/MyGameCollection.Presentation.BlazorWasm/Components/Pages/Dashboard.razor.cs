@@ -11,6 +11,7 @@ public partial class Dashboard : IDisposable
 {
     [Inject] private CollectionApiService CollectionApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Dashboard> Logger { get; set; } = default!;
@@ -33,6 +34,12 @@ public partial class Dashboard : IDisposable
     {
         OwnedGames: 0, WishlistGames: 0, OwnedConsoles: 0, WishlistConsoles: 0, OwnedAccessories: 0, WishlistAccessories: 0
     };
+
+    /// <summary>Not for somebody who may not see prices.</summary>
+    private bool ShowsTotal => _summary!.TotalSpent is not null;
+
+    /// <summary>On a wide screen the figures fill one row, with or without the total.</summary>
+    private int StatWidth => ShowsTotal ? 3 : 4;
 
     /// <summary>"on 3 platforms · 4 add-ons".</summary>
     private string GamesDetail =>
@@ -86,7 +93,7 @@ public partial class Dashboard : IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not load the collection.");
-            Snackbar.Add($"Could not load your collection: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Could not load the collection: {ex.Message}", Severity.Error);
         }
     }
 

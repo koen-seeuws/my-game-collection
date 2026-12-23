@@ -28,11 +28,14 @@ else
                 <MudSelectItem Value="ConsoleSort.ReleaseDate">Release date</MudSelectItem>
                 <MudSelectItem Value="ConsoleSort.GameCount">Most games</MudSelectItem>
             </MudSelect>
-            <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="() => AddConsoleAsync()">
-                Add console
-            </MudButton>
+            @if (Collection.CanEdit)
+            {
+                <MudSpacer />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="() => AddConsoleAsync()">
+                    Add console
+                </MudButton>
+            }
         </MudStack>
     </MudPaper>
 

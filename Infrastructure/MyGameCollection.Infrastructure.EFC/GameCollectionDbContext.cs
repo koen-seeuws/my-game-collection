@@ -10,6 +10,7 @@ public class GameCollectionDbContext : DbContext
     }
 
     public DbSet<GameCollection> GameCollections => Set<GameCollection>();
+    public DbSet<CollectionMember> CollectionMembers => Set<CollectionMember>();
     public DbSet<Game> Games => Set<Game>();
     public DbSet<GameConsole> Consoles => Set<GameConsole>();
     public DbSet<AddOn> AddOns => Set<AddOn>();
@@ -21,5 +22,13 @@ public class GameCollectionDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GameCollectionDbContext).Assembly);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        foreach (var row in ChangeTracker.Entries<ItemRow>().Where(row => row.State == EntityState.Modified))
+            row.Entity.Version++;
+
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 }

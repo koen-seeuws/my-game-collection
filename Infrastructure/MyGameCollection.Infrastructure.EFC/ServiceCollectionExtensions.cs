@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Persistence;
 using MyGameCollection.Core.Domain;
+using MyGameCollection.Infrastructure.EFC.Access;
 using MyGameCollection.Infrastructure.EFC.Repositories;
 
 namespace MyGameCollection.Infrastructure.EFC;
@@ -34,10 +35,12 @@ public static class ServiceCollectionExtensions
 
     private static IServiceCollection AddRepositories(this IServiceCollection services)
     {
+        services.AddScoped<IRepository<GameCollection, string>, GameCollectionRepository>();
         services.AddScoped<IRepository<Game, Guid>, GameRepository>();
         services.AddScoped<IRepository<GameConsole, Guid>, GameConsoleRepository>();
         services.AddScoped<IRepository<Accessory, Guid>, AccessoryRepository>();
         services.AddScoped<IUnitOfWork, EntityFrameworkCoreUnitOfWork>();
+        services.AddScoped<ReadableCollections>();
 
         return services;
     }

@@ -4,6 +4,9 @@ namespace MyGameCollection.Application.Abstractions.Commands.AddGame;
 
 public record AddGameCommand : ICommand
 {
+    /// <summary>The collection to add it to: one that is shared with the user as an editor. Empty for their own.</summary>
+    public string? CollectionKey { get; init; }
+
     public required string Title { get; init; }
     public required string Platform { get; init; }
 

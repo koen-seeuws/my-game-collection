@@ -41,7 +41,7 @@ public abstract class BaseRepository<TAggregate, TAggregateKey, TEntity> : IRepo
 
         ApplyToEntity(aggregate, entity);
 
-        await Context.SaveChangesAsync(ct);
+        await SaveChangesAsync(ct);
     }
 
     public async Task DeleteAsync(TAggregate aggregate, CancellationToken ct = default)
@@ -51,7 +51,20 @@ public abstract class BaseRepository<TAggregate, TAggregateKey, TEntity> : IRepo
 
         DbSet.Remove(entity);
 
-        await Context.SaveChangesAsync(ct);
+        await SaveChangesAsync(ct);
+    }
+
+    private async Task SaveChangesAsync(CancellationToken ct)
+    {
+        try
+        {
+            await Context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            // Somebody else changed or deleted it between loading and saving it.
+            throw new InvalidOperationException("It was changed in the meantime. Try again.", ex);
+        }
     }
 
     /// <summary>The query used to load the full aggregate (override to add <c>Include</c>s).</summary>

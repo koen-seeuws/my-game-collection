@@ -16,6 +16,7 @@ public class ApiContractTests
         { typeof(Domain.AccessoryType), typeof(Contracts.AccessoryType) },
         { typeof(Domain.AddOnType), typeof(Contracts.AddOnType) },
         { typeof(Domain.CollectionItemType), typeof(Contracts.CollectionItemType) },
+        { typeof(Domain.CollectionRole), typeof(Contracts.CollectionRole) },
         { typeof(Domain.CollectionStatus), typeof(Contracts.CollectionStatus) },
         { typeof(Domain.Completeness), typeof(Contracts.Completeness) },
         { typeof(Domain.GameFormat), typeof(Contracts.GameFormat) },

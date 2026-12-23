@@ -3,6 +3,7 @@ using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddGame;
 using MyGameCollection.Application.Abstractions.Persistence;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
+using MyGameCollection.Application.Business.Access;
 using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
@@ -13,22 +14,24 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
 {
     private readonly IRepository<Game, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
-    private readonly IUserContext _userContext;
+    private readonly EditableCollections _editableCollections;
     private readonly ILogger<AddGameCommandHandler> _logger;
 
     public AddGameCommandHandler(IRepository<Game, Guid> repository, IPictureStorageService pictureStorage,
-        IUserContext userContext, ILogger<AddGameCommandHandler> logger)
+        EditableCollections editableCollections, ILogger<AddGameCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
-        _userContext = userContext;
+        _editableCollections = editableCollections;
         _logger = logger;
     }
 
     public async Task HandleAsync(AddGameCommand command, CancellationToken cancellationToken)
     {
+        var collectionKey = await _editableCollections.GetKeyAsync(command.CollectionKey, cancellationToken);
+
         var game = Game.Create(
-            _userContext.UserId,
+            collectionKey,
             title: command.Title,
             platform: command.Platform,
             edition: command.Edition,

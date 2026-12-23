@@ -19,6 +19,7 @@ public class AccessoryRepository : CollectionItemRepository<Domain.Accessory, Ac
     {
         Key = row.Key,
         CollectionKey = row.GameCollection.Owner,
+        Version = row.Version,
         Name = row.Name,
         Type = row.Type,
         Platform = row.Platform,

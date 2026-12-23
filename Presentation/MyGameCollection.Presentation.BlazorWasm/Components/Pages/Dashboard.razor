@@ -12,35 +12,41 @@ else if (IsEmpty)
 {
     <MudPaper Elevation="1" Class="pa-8 d-flex flex-column align-center gap-4">
         <MudIcon Icon="@Icons.Material.Filled.Inventory2" Color="Color.Primary" Style="font-size: 5rem" />
-        <MudText Typo="Typo.h5" Align="Align.Center">Your shelf is still empty</MudText>
-        <MudStack Row="true" Spacing="2">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.SportsEsports"
-                       OnClick="() => AddGameAsync()">Add a game</MudButton>
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.VideogameAsset"
-                       OnClick="() => AddConsoleAsync()">Add a console</MudButton>
-        </MudStack>
+        <MudText Typo="Typo.h5" Align="Align.Center">@(Collection.IsOwn ? "Your shelf is still empty" : "This shelf is still empty")</MudText>
+        @if (Collection.CanEdit)
+        {
+            <MudStack Row="true" Spacing="2">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.SportsEsports"
+                           OnClick="() => AddGameAsync()">Add a game</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.VideogameAsset"
+                           OnClick="() => AddConsoleAsync()">Add a console</MudButton>
+            </MudStack>
+        }
     </MudPaper>
 }
 else
 {
     <MudGrid>
-        <MudItem xs="12" sm="6" lg="3">
+        <MudItem xs="12" sm="6" lg="StatWidth">
             <StatCard Label="Games" Value="@_summary.OwnedGames.ToString()" Icon="@Icons.Material.Filled.SportsEsports"
                       Detail="@GamesDetail" />
         </MudItem>
-        <MudItem xs="12" sm="6" lg="3">
+        <MudItem xs="12" sm="6" lg="StatWidth">
             <StatCard Label="Consoles" Value="@_summary.OwnedConsoles.ToString()" Icon="@Icons.Material.Filled.VideogameAsset"
                       Color="Color.Info" Detail="@ConsolesDetail" />
         </MudItem>
-        <MudItem xs="12" sm="6" lg="3">
+        <MudItem xs="12" sm="@(ShowsTotal ? 6 : 12)" lg="StatWidth">
             <StatCard Label="On the wishlist" Value="@((_summary.WishlistGames + _summary.WishlistConsoles + _summary.WishlistAddOns + _summary.WishlistAccessories).ToString())"
                       Icon="@Icons.Material.Filled.Favorite" Color="Color.Warning"
                       Detail="@WishlistDetail" />
         </MudItem>
-        <MudItem xs="12" sm="6" lg="3">
-            <StatCard Label="Total spent" Value="@DisplayNames.Money(_summary.TotalSpent)" Icon="@Icons.Material.Filled.Savings"
-                      Color="Color.Success" />
-        </MudItem>
+        @if (_summary.TotalSpent is { } totalSpent)
+        {
+            <MudItem xs="12" sm="6" lg="StatWidth">
+                <StatCard Label="Total spent" Value="@DisplayNames.Money(totalSpent)" Icon="@Icons.Material.Filled.Savings"
+                          Color="Color.Success" />
+            </MudItem>
+        }
 
         <MudItem xs="12" md="5">
             <MudPaper Elevation="1" Class="pa-4" Style="height: 100%">
@@ -98,7 +104,7 @@ else
 
         <MudItem xs="12">
             <MudPaper Elevation="1" Class="pa-4">
-                <MudText Typo="Typo.h6" GutterBottom="true">How you own your games</MudText>
+                <MudText Typo="Typo.h6" GutterBottom="true">How the games are owned</MudText>
                 <MudGrid Spacing="4">
                     @foreach (var (format, count) in _summary.OwnedGamesByFormat)
                     {
@@ -137,11 +143,13 @@ else
 
         <MudItem xs="12">
             <MudPaper Elevation="1" Class="pa-4">
-                <MudText Typo="Typo.h6" GutterBottom="true">How far you got</MudText>
+                <MudText Typo="Typo.h6" GutterBottom="true">Play progress</MudText>
                 @if (TrackedGames == 0)
                 {
                     <MudText Typo="Typo.body2">
-                        Set a play status on your games (Not started, Playing, Completed, 100%...) to see your progress here.
+                        @(Collection.CanEdit
+                            ? "Set a play status on the games (Not started, Playing, Completed, 100%...) to see the progress here."
+                            : "No game has a play status yet.")
                     </MudText>
                 }
                 else
