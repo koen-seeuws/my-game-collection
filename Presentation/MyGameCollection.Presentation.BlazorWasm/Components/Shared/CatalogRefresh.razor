@@ -1,0 +1,63 @@
+@typeparam TItem
+@inject ILogger<CatalogRefresh<TItem>> Logger
+
+@* Brings an item picked from IGDB before up to date. Lives outside the item form, like the lookup it goes with. *@
+<MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+               StartIcon="@Icons.Material.Filled.Refresh" Disabled="_refreshing" OnClick="RefreshAsync">
+        Refresh from IGDB
+    </MudButton>
+    @if (_refreshing)
+    {
+        <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" />
+    }
+    else if (_result is not null)
+    {
+        <MudText Typo="Typo.caption" Color="Color.Secondary">@_result</MudText>
+    }
+</MudStack>
+
+@code {
+    /// <summary>Fetches the item again from the catalog by its stored id; empty when the catalog no longer knows it.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task<TItem?>> FetchFunc { get; set; } = default!;
+
+    /// <summary>Raised with the item as the catalog knows it now: fill in the form from it.</summary>
+    [Parameter]
+    public EventCallback<TItem> OnRefreshed { get; set; }
+
+    /// <summary>What the item is called in the messages, e.g. "game".</summary>
+    [Parameter, EditorRequired]
+    public string ItemKind { get; set; } = default!;
+
+    private bool _refreshing;
+
+    /// <summary>How the last refresh went, shown next to the button.</summary>
+    private string? _result;
+
+    private async Task RefreshAsync()
+    {
+        _refreshing = true;
+        _result = null;
+        try
+        {
+            if (await FetchFunc() is not { } item)
+            {
+                _result = $"IGDB no longer knows this {ItemKind}.";
+                return;
+            }
+
+            await OnRefreshed.InvokeAsync(item);
+            _result = "Updated from IGDB. Save to keep the changes.";
+        }
+        catch (ServiceUnavailableException ex)
+        {
+            Logger.LogWarning("The {ItemKind} is not updated from IGDB: {Reason}", ItemKind, ex.Message);
+            _result = "IGDB could not be reached. Try again later.";
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+    }
+}
