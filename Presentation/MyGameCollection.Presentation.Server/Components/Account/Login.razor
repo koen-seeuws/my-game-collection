@@ -7,6 +7,7 @@
 @inject SignInManager<AppUser> SignInManager
 @inject UserManager<AppUser> UserManager
 @inject NavigationManager Navigation
+@inject ILogger<Login> Logger
 
 <PageTitle>Sign in · My Game Collection</PageTitle>
 
@@ -66,14 +67,23 @@
         // Same message for an unknown account and a wrong password, so accounts can't be probed.
         if (user is null)
         {
+            // Without the email address: people sometimes type their password there.
+            Logger.LogWarning("Somebody could not sign in: there is no account with that email address.");
             _error = "Invalid sign-in attempt.";
             return;
         }
 
         var result = await SignInManager.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: true);
         if (result.Succeeded)
+        {
+            Logger.LogInformation("User {UserId} signed in.", user.Id);
             Navigation.NavigateTo(Security.ReturnUrl.Local(ReturnUrl));
-        else if (result.IsLockedOut)
+            return;
+        }
+
+        // The result is Failed for a wrong password, or Lockedout after too many of them.
+        Logger.LogWarning("User {UserId} could not sign in: {SignInResult}.", user.Id, result);
+        if (result.IsLockedOut)
             _error = "Too many failed attempts. Try again in a few minutes.";
         else
             _error = "Invalid sign-in attempt.";

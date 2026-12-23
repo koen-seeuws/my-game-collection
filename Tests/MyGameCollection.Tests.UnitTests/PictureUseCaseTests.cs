@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands;
 using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
@@ -35,6 +36,7 @@ public sealed class PictureUseCaseTests : IDisposable
     private readonly FakeUserContext _user = new() { UserId = Guid.NewGuid().ToString().ToUpperInvariant() };
     private readonly MemoryPictureStorage _storage = new();
     private readonly Database _database = new();
+    private readonly RecordedLogs _logs = new();
     private readonly ServiceProvider _services;
 
     public PictureUseCaseTests()
@@ -43,7 +45,7 @@ public sealed class PictureUseCaseTests : IDisposable
         DatabaseMigrator.MigrateUp(connectionString, DatabaseProvider.Sqlite);
 
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging => logging.AddProvider(_logs));
         services.AddSingleton<IUserContext>(_user);
         services.AddSingleton<IPictureStorageService>(_storage);
         services.AddGameCollectionApplicationServices();
@@ -240,6 +242,33 @@ public sealed class PictureUseCaseTests : IDisposable
         await NothingChangesAsync<TimeoutException>(itemType, item);
     }
 
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
+    public async Task Images_that_cannot_be_cleaned_up_are_logged(CollectionItemType itemType)
+    {
+        _database.IsFull = true;
+        _storage.CanDelete = false;
+
+        // Still what went wrong first.
+        await this.Awaiting(t => t.AddItemAsync(itemType, [PictureSamples.Jpeg])).Should().ThrowAsync<TimeoutException>();
+
+        var leftBehind = _storage.Pictures.Keys.Should().ContainSingle().Subject;
+        _logs.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning)
+            .Which.Message.Should().Contain($"{itemType} {leftBehind.ItemKey}").And.Contain(leftBehind.PictureKey.ToString());
+    }
+
+    [Fact]
+    public async Task An_image_that_is_missing_from_the_storage_is_logged()
+    {
+        var game = await AddItemAsync(CollectionItemType.Game, [PictureSamples.Jpeg]);
+        var picture = (await PicturesAsync(CollectionItemType.Game))!.Keys.Single();
+        _storage.Pictures.Clear();
+
+        (await ShowAsync(CollectionItemType.Game, game, picture)).Should().BeNull();
+
+        _logs.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning).Which.Message.Should().Contain(picture.ToString());
+    }
+
     /// <summary>Tries to replace an item's only picture by two others, and to change something about the item itself.</summary>
     private async Task NothingChangesAsync<TException>(CollectionItemType itemType, Guid item) where TException : Exception
     {
@@ -401,6 +430,9 @@ public sealed class PictureUseCaseTests : IDisposable
         /// <summary>The picture that can't be deleted. Empty when all can.</summary>
         public Guid? Undeletable { get; set; }
 
+        /// <summary>Whether any picture can be deleted at all.</summary>
+        public bool CanDelete { get; set; } = true;
+
         /// <summary>Called right before a picture is deleted.</summary>
         public Action? Deleting { get; set; }
 
@@ -421,7 +453,7 @@ public sealed class PictureUseCaseTests : IDisposable
         {
             Deleting?.Invoke();
             cancellationToken.ThrowIfCancellationRequested();
-            if (location.PictureKey == Undeletable)
+            if (!CanDelete || location.PictureKey == Undeletable)
                 throw new PictureStorageUnavailableException("The storage is unavailable.");
 
             Pictures.Remove(location);

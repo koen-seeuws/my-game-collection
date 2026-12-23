@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Queries.GetMyPicture;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
@@ -11,12 +12,15 @@ public class GetMyPictureQueryHandler : IQueryHandler<GetMyPictureQuery, GetMyPi
     private readonly GameCollectionDbContext _dbContext;
     private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
+    private readonly ILogger<GetMyPictureQueryHandler> _logger;
 
-    public GetMyPictureQueryHandler(GameCollectionDbContext dbContext, IPictureStorageService pictureStorage, IUserContext userContext)
+    public GetMyPictureQueryHandler(GameCollectionDbContext dbContext, IPictureStorageService pictureStorage, IUserContext userContext,
+        ILogger<GetMyPictureQueryHandler> logger)
     {
         _dbContext = dbContext;
         _pictureStorage = pictureStorage;
         _userContext = userContext;
+        _logger = logger;
     }
 
     public async Task<GetMyPictureQueryReply?> HandleAsync(GetMyPictureQuery query, CancellationToken ct = default)
@@ -28,7 +32,15 @@ public class GetMyPictureQueryHandler : IQueryHandler<GetMyPictureQuery, GetMyPi
         var location = new PictureLocation(picture.CollectionId, query.ItemType, query.ItemKey, query.PictureKey);
         var content = await _pictureStorage.DownloadAsync(location, ct);
 
-        return content is null ? null : new GetMyPictureQueryReply { Content = content, ContentType = picture.ContentType };
+        if (content is null)
+        {
+            // Should not happen: e.g. the storage was moved or restored without its pictures.
+            _logger.LogWarning("The image of picture {PictureKey} of {ItemType} {ItemKey} is missing from the picture storage.",
+                query.PictureKey, query.ItemType, query.ItemKey);
+            return null;
+        }
+
+        return new GetMyPictureQueryReply { Content = content, ContentType = picture.ContentType };
     }
 
     private async Task<StoredPicture?> FindAsync(GetMyPictureQuery query, CancellationToken ct)

@@ -13,6 +13,7 @@ public partial class Dashboard : IDisposable
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private ILogger<Dashboard> Logger { get; set; } = default!;
 
     // The chart shows the biggest platforms; the rest are added up as "Other".
     private const int MaxChartSlices = 7;
@@ -84,6 +85,7 @@ public partial class Dashboard : IDisposable
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not load the collection.");
             Snackbar.Add($"Could not load your collection: {ex.Message}", Severity.Error);
         }
     }

@@ -30,7 +30,9 @@ internal sealed class HttpPictureDownloadService : IPictureDownloadService
                 throw TooLarge(maxBytes);
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
-            return await ReadAsync(stream, maxBytes, timeout.Token);
+            var content = await ReadAsync(stream, maxBytes, timeout.Token);
+            _logger.LogDebug("Downloaded a picture of {Bytes} bytes from {Host}.", content.Length, url.Host);
+            return content;
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException
                                    || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))

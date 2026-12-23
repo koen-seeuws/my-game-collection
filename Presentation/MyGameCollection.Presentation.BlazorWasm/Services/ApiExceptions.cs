@@ -13,7 +13,7 @@ public sealed class ApiValidationException(IReadOnlyList<string> errors) : Argum
 /// The server, or something it depends on (IGDB, ScanDex or the picture storage), could not be reached; the message says
 /// so for the user.
 /// </summary>
-public sealed class ServiceUnavailableException(string message) : Exception(message);
+public sealed class ServiceUnavailableException(string message, Exception? innerException = null) : Exception(message, innerException);
 
 /// <summary>The API replied with an error that is not one of the use cases' own (e.g. 500 Internal Server Error).</summary>
 public sealed class ApiException(string message, HttpStatusCode statusCode) : Exception(message)

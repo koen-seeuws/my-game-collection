@@ -16,6 +16,7 @@ public partial class Wishlist : IDisposable
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private ILogger<Wishlist> Logger { get; set; } = default!;
 
     private IReadOnlyList<GetMyGamesResponse> _games = [];
     private IReadOnlyList<GetMyConsolesResponse> _consoles = [];
@@ -47,6 +48,7 @@ public partial class Wishlist : IDisposable
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not load the wishlist.");
             Snackbar.Add($"Could not load your wishlist: {ex.Message}", Severity.Error);
         }
         finally
@@ -247,6 +249,7 @@ public partial class Wishlist : IDisposable
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not change a wishlist item.");
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 

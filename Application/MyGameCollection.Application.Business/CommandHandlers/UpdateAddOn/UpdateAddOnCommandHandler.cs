@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.UpdateAddOn;
 using MyGameCollection.Application.Abstractions.Persistence;
@@ -9,11 +10,14 @@ public class UpdateAddOnCommandHandler : ICommandHandler<UpdateAddOnCommand>
 {
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IUserContext _userContext;
+    private readonly ILogger<UpdateAddOnCommandHandler> _logger;
 
-    public UpdateAddOnCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext)
+    public UpdateAddOnCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext,
+        ILogger<UpdateAddOnCommandHandler> logger)
     {
         _repository = repository;
         _userContext = userContext;
+        _logger = logger;
     }
 
     public async Task HandleAsync(UpdateAddOnCommand command, CancellationToken cancellationToken)
@@ -39,5 +43,7 @@ public class UpdateAddOnCommandHandler : ICommandHandler<UpdateAddOnCommand>
             catalogId: command.CatalogId);
 
         await _repository.SaveAsync(collection, cancellationToken);
+
+        _logger.LogInformation("Updated add-on {AddOnKey} in the collection of {Owner}.", command.Key, owner);
     }
 }

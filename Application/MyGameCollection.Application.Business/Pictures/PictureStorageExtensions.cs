@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
 using MyGameCollection.Core.Domain.Abstractions;
 
@@ -19,7 +20,7 @@ internal static class PictureStorageExtensions
     /// doesn't fail when the storage is unavailable.
     /// </summary>
     public static async Task TryDeleteAllAsync(this IPictureStorageService storage, string collectionId,
-        CollectionItemType itemType, Guid itemKey, IEnumerable<Guid> pictureKeys)
+        CollectionItemType itemType, Guid itemKey, IReadOnlyCollection<Guid> pictureKeys, ILogger logger)
     {
         try
         {
@@ -27,6 +28,9 @@ internal static class PictureStorageExtensions
         }
         catch (PictureStorageUnavailableException)
         {
+            // Nothing else knows about these images any more. The storage logged what went wrong with it.
+            logger.LogWarning("Some images of {ItemType} {ItemKey} could not be cleaned up after it was not saved: {PictureKeys}.",
+                itemType, itemKey, pictureKeys);
         }
     }
 }

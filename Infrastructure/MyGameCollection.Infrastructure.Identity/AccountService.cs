@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions.Commands.CreateInvite;
 using MyGameCollection.Application.Abstractions.Commands.RedeemInvite;
 using MyGameCollection.Application.Abstractions.Services.Accounts;
@@ -8,20 +9,23 @@ using MyGameCollection.Application.Abstractions.Services.Accounts;
 namespace MyGameCollection.Infrastructure.Identity;
 
 /// <summary>Accounts and invites with ASP.NET Core Identity, in <see cref="AccountsDbContext"/>.</summary>
+/// <remarks>Logs ids only: no names, email addresses or passwords, and no invite tokens, as those give access.</remarks>
 internal sealed class AccountService : IAccountService
 {
     private readonly AccountsDbContext _db;
     private readonly UserManager<AppUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
     private readonly TimeProvider _time;
+    private readonly ILogger<AccountService> _logger;
 
     public AccountService(AccountsDbContext db, UserManager<AppUser> userManager, RoleManager<IdentityRole> roleManager,
-        TimeProvider time)
+        TimeProvider time, ILogger<AccountService> logger)
     {
         _db = db;
         _userManager = userManager;
         _roleManager = roleManager;
         _time = time;
+        _logger = logger;
     }
 
     private DateTime UtcNow => _time.GetUtcNow().UtcDateTime;
@@ -45,6 +49,8 @@ internal sealed class AccountService : IAccountService
         _db.Invites.Add(invite);
         await _db.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation("Invite {InviteId} was created by {CreatedBy}. It expires at {ExpiresAt:u} (grants admin: {GrantsAdmin}).",
+            invite.Id, createdBy, invite.ExpiresAt, grantsAdmin);
         return new CreatedInviteDto(token, invite.ExpiresAt);
     }
 
@@ -61,9 +67,12 @@ internal sealed class AccountService : IAccountService
     {
         var now = UtcNow;
 
-        await _db.Invites
+        var revoked = await _db.Invites
             .Where(i => i.GrantsAdmin && i.RedeemedAt == null && i.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedAt, now), cancellationToken);
+
+        if (revoked > 0)
+            _logger.LogInformation("Revoked {InviteCount} earlier administrator invites that were not used.", revoked);
     }
 
     public async Task<RedeemInviteResultDto> RedeemInviteAsync(string token, string firstName, string lastName,
@@ -78,19 +87,27 @@ internal sealed class AccountService : IAccountService
             i => i.TokenHash == hash && i.RedeemedAt == null && i.RevokedAt == null && i.ExpiresAt > now,
             cancellationToken);
         if (invite is null)
+        {
+            _logger.LogWarning("No account was created: the invite link is invalid, has expired or has already been used.");
             return RedeemInviteResultDto.Failure("This invite link is invalid, has expired or has already been used.");
+        }
 
         // Identity needs a user name: the email address doubles as one.
         var user = new AppUser { UserName = email, Email = email, FirstName = firstName, LastName = lastName, CreatedAt = now };
 
         var created = await _userManager.CreateAsync(user, password);
         if (!created.Succeeded)
+        {
+            // The codes only: the descriptions repeat the email address.
+            _logger.LogInformation("No account was created with invite {InviteId}: {ErrorCodes}.",
+                invite.Id, created.Errors.Select(e => e.Code));
             return RedeemInviteResultDto.Failure(created.Errors
                 .Where(e => e.Code is not (nameof(IdentityErrorDescriber.DuplicateUserName)
                     or nameof(IdentityErrorDescriber.InvalidUserName)))
                 .Select(e => e.Description)
                 .DefaultIfEmpty("The account could not be created.")
                 .ToArray());
+        }
 
         if (invite.GrantsAdmin)
         {
@@ -99,7 +116,11 @@ internal sealed class AccountService : IAccountService
 
             var addedToRole = await _userManager.AddToRoleAsync(user, AccountRoles.Admin);
             if (!addedToRole.Succeeded)
+            {
+                _logger.LogError("No account was created with invite {InviteId}, as it could not be made an administrator: {ErrorCodes}.",
+                    invite.Id, addedToRole.Errors.Select(e => e.Code));
                 return RedeemInviteResultDto.Failure(addedToRole.Errors.Select(e => e.Description).ToArray());
+            }
         }
 
         // Claim the invite only if nobody else did in the meantime.
@@ -109,9 +130,15 @@ internal sealed class AccountService : IAccountService
                 .SetProperty(i => i.RedeemedAt, now)
                 .SetProperty(i => i.RedeemedBy, user.Email), cancellationToken);
         if (claimed != 1)
+        {
+            _logger.LogWarning("No account was created with invite {InviteId}: it was used or revoked in the meantime.", invite.Id);
             return RedeemInviteResultDto.Failure("This invite link has already been used.");
+        }
 
         await transaction.CommitAsync(cancellationToken);
+
+        _logger.LogInformation("Account {UserId} was created with invite {InviteId} (admin: {IsAdmin}).",
+            user.Id, invite.Id, invite.GrantsAdmin);
         return RedeemInviteResultDto.Success(user.Id);
     }
 

@@ -1,4 +1,5 @@
 @inject PicturesApiService PicturesApi
+@inject ILogger<PictureUrlDialog> Logger
 @implements IDisposable
 
 @* Asks for the URL of a picture on another website, and closes with that picture once it is downloaded. *@
@@ -47,6 +48,9 @@
         }
         catch (Exception ex)
         {
+            if (ex is not ArgumentException)
+                Logger.LogError(ex, "Could not get a picture from a URL.");
+
             // Stays open, so the URL can be corrected.
             _error = ex is ArgumentException ? ex.Message : $"Something went wrong: {ex.Message}";
         }

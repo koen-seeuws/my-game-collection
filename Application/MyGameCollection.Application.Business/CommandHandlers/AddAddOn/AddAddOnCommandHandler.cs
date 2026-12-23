@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddAddOn;
 using MyGameCollection.Application.Abstractions.Persistence;
@@ -9,11 +10,14 @@ public class AddAddOnCommandHandler : ICommandHandler<AddAddOnCommand>
 {
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IUserContext _userContext;
+    private readonly ILogger<AddAddOnCommandHandler> _logger;
 
-    public AddAddOnCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext)
+    public AddAddOnCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext,
+        ILogger<AddAddOnCommandHandler> logger)
     {
         _repository = repository;
         _userContext = userContext;
+        _logger = logger;
     }
 
     public async Task HandleAsync(AddAddOnCommand command, CancellationToken cancellationToken)
@@ -22,7 +26,7 @@ public class AddAddOnCommandHandler : ICommandHandler<AddAddOnCommand>
         var collection = await _repository.GetAsync(owner, cancellationToken)
             ?? throw new InvalidOperationException($"No game collection could be loaded for owner '{owner}'.");
 
-        collection.AddAddOn(
+        var key = collection.AddAddOn(
             command.GameKey,
             title: command.Title,
             type: command.Type,
@@ -39,5 +43,8 @@ public class AddAddOnCommandHandler : ICommandHandler<AddAddOnCommand>
             catalogId: command.CatalogId);
 
         await _repository.SaveAsync(collection, cancellationToken);
+
+        _logger.LogInformation("Added add-on {AddOnKey} to game {GameKey} in the collection of {Owner}.",
+            key, command.GameKey, owner);
     }
 }

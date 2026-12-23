@@ -2,6 +2,7 @@
 @inject AddOnsApiService AddOnsApi
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
+@inject ILogger<GameAddOns> Logger
 
 @* The add-ons (DLC, expansions...) of a game, with adding, editing, acquiring and deleting them. *@
 <div class="game-add-ons">
@@ -147,6 +148,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not change an add-on.");
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 
@@ -162,6 +164,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not load the add-ons.");
             Snackbar.Add($"Could not load the add-ons: {ex.Message}", Severity.Error);
         }
 

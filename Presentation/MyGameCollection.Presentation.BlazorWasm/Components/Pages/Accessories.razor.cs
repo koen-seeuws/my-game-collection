@@ -14,6 +14,7 @@ public partial class Accessories : IDisposable
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private ILogger<Accessories> Logger { get; set; } = default!;
 
     private IReadOnlyList<GetMyAccessoriesResponse> _accessories = [];
 
@@ -45,6 +46,7 @@ public partial class Accessories : IDisposable
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not load the accessories.");
             Snackbar.Add($"Could not load your accessories: {ex.Message}", Severity.Error);
         }
         finally
@@ -132,6 +134,7 @@ public partial class Accessories : IDisposable
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not change an accessory.");
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 

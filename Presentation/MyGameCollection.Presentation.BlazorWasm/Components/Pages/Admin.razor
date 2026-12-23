@@ -6,6 +6,7 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
+@inject ILogger<Admin> Logger
 
 <PageTitle>Admin · My Game Collection</PageTitle>
 
@@ -144,6 +145,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not load the invites and users.");
             Snackbar.Add($"Could not load invites and users: {ex.Message}", Severity.Error);
         }
     }
@@ -169,6 +171,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not create an invite.");
             Snackbar.Add($"Could not create the invite: {ex.Message}", Severity.Error);
         }
         finally

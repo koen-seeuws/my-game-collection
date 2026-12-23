@@ -14,6 +14,7 @@ public partial class Games : IDisposable
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private ILogger<Games> Logger { get; set; } = default!;
 
     private IReadOnlyList<GetMyGamesResponse> _games = [];
     private IReadOnlyList<string> _platformsInUse = [];
@@ -48,6 +49,7 @@ public partial class Games : IDisposable
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not load the games.");
             Snackbar.Add($"Could not load your games: {ex.Message}", Severity.Error);
         }
         finally
@@ -136,6 +138,7 @@ public partial class Games : IDisposable
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not change a game.");
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 
