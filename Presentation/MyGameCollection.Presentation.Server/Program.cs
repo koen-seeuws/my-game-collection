@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
@@ -144,8 +145,14 @@ app.UseRequestLocalization(options => options
     .AddSupportedUICultures(culture));
 
 // Pages get the not-found page; the API keeps its own (empty or problem details) replies.
-app.UseWhen(context => !IsApiRequest(context.Request),
-    branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
+// Turned off per request rather than left out with UseWhen: inside a branch, /not-found would not be routed.
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.Use((context, next) =>
+{
+    if (IsApiRequest(context.Request) && context.Features.Get<IStatusCodePagesFeature>() is { } statusCodePages)
+        statusCodePages.Enabled = false;
+    return next(context);
+});
 app.UseHttpsRedirection();
 
 app.UseAuthentication();

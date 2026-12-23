@@ -5,6 +5,7 @@ namespace MyGameCollection.Presentation.BlazorWasm.Models;
 /// <summary>Input for adding or editing a console (same rules as the domain).</summary>
 public sealed class ConsoleFormModel : ReleaseDateFormModel
 {
+    [Display(Name = "System")]
     [Required, StringLength(200)]
     public string Name { get; set; } = string.Empty;
 
@@ -28,6 +29,7 @@ public sealed class ConsoleFormModel : ReleaseDateFormModel
 
     public DateTime? PurchaseDate { get; set; }
 
+    [Display(Name = "Price paid")]
     [Range(typeof(decimal), "0", "1000000")]
     public decimal? PurchasePrice { get; set; }
 

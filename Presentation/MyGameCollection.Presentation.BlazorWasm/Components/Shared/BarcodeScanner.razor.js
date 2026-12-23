@@ -15,10 +15,7 @@ export async function start(video, dotNet) {
             : "The camera only works over HTTPS. Open the site with https:// to scan.");
     }
 
-    const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false
-    });
+    const stream = await openCamera();
 
     const session = { stream, stopped: false, timer: 0, controls: null };
     sessions.set(video, session);
@@ -68,6 +65,18 @@ export function stop(video) {
     session.stream.getTracks().forEach(track => track.stop());
     video.srcObject = null;
     sessions.delete(video);
+}
+
+async function openCamera() {
+    try {
+        return await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+        });
+    } catch (error) {
+        // .NET only gets the message, which differs per browser: put the error's name, e.g. NotReadableError, in it.
+        throw new Error(`${error.name}: ${error.message}`, { cause: error });
+    }
 }
 
 async function nativeDetectorWorks() {

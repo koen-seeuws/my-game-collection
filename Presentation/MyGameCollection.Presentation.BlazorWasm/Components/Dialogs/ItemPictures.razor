@@ -170,7 +170,7 @@
             await using var files = await module.InvokeAsync<IJSObjectReference>(take, from);
             var names = await files.InvokeAsync<string[]>("names");
             if (names.Length > Room)
-                Snackbar.Add($"An item can have {CollectionItemLimits.MaxPictures} pictures: only the first {Room} are added.", Severity.Warning);
+                Snackbar.Add($"An item can have {CollectionItemLimits.MaxPictures} pictures: only the first {(Room == 1 ? "one is" : $"{Room} are")} added.", Severity.Warning);
 
             var count = Math.Min(names.Length, Room);
             for (var i = 0; i < count; i++)

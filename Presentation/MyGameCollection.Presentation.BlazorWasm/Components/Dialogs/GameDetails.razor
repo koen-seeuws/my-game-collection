@@ -88,25 +88,25 @@
                 {
                     <DetailField Label="Bought">@(Model.PurchaseOrigin?.ToDisplayName() ?? "Unknown")</DetailField>
                 }
+            }
 
-                <FormSection Title="Playing" Icon="@Icons.Material.Outlined.SportsEsports" />
-                <DetailField Label="Play status">
-                    @if (Model.PlayStatus is { } playStatus)
-                    {
-                        <span class="@($"item-tag play-status {playStatus.ToString().ToLowerInvariant()}")">
-                            <MudIcon Icon="@playStatus.ToIcon()" Class="item-tag-icon" />
-                            @playStatus.ToDisplayName()
-                        </span>
-                    }
-                    else
-                    {
-                        <span>Not tracked</span>
-                    }
-                </DetailField>
-                @if (Model.PlayStatus.IsFinished() && Model.CompletedOn is { } completed)
+            <FormSection Title="Playing" Icon="@Icons.Material.Outlined.SportsEsports" />
+            <DetailField Label="Play status">
+                @if (Model.PlayStatus is { } playStatus)
                 {
-                    <DetailField Label="Completed on">@DisplayNames.Date(DateOnly.FromDateTime(completed))</DetailField>
+                    <span class="@($"item-tag play-status {playStatus.ToString().ToLowerInvariant()}")">
+                        <MudIcon Icon="@playStatus.ToIcon()" Class="item-tag-icon" />
+                        @playStatus.ToDisplayName()
+                    </span>
                 }
+                else
+                {
+                    <span>Not tracked</span>
+                }
+            </DetailField>
+            @if (Model.PlayStatus.IsFinished() && Model.CompletedOn is { } completed)
+            {
+                <DetailField Label="Completed on">@DisplayNames.Date(DateOnly.FromDateTime(completed))</DetailField>
             }
 
             @if (!string.IsNullOrWhiteSpace(Model.Notes))

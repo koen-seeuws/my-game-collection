@@ -8,12 +8,24 @@ namespace MyGameCollection.Presentation.BlazorWasm.Models;
 /// </summary>
 public abstract class ReleaseDateFormModel : IValidatableObject
 {
+    [Display(Name = "Release year")]
     [Range(CollectionItemLimits.MinReleaseYear, CollectionItemLimits.MaxReleaseYear)]
     public int? ReleaseYear { get; set; }
 
+    /// <summary>Clearing the month clears the day too, which means nothing without it.</summary>
     [Range(1, 12)]
-    public int? ReleaseMonth { get; set; }
+    public int? ReleaseMonth
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is null)
+                ReleaseDay = null;
+        }
+    }
 
+    [Display(Name = "Day")]
     [Range(1, 31)]
     public int? ReleaseDay { get; set; }
 
