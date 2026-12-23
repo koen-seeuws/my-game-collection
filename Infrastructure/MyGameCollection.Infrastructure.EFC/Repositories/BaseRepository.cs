@@ -31,7 +31,10 @@ public abstract class BaseRepository<TAggregate, TAggregateKey, TEntity> : IRepo
 
     public async Task SaveAsync(TAggregate aggregate, CancellationToken ct = default)
     {
-        var entity = await FindEntityAsync(aggregate.AggregateKey, ct);
+        // What GetAsync loaded, not what is stored by now: rows that were added in the meantime are not in the aggregate,
+        // so comparing it with those would delete them.
+        var entity = DbSet.Local.FirstOrDefault(HasKey(aggregate.AggregateKey).Compile())
+            ?? await FindEntityAsync(aggregate.AggregateKey, ct);
 
         if (entity is null)
         {
