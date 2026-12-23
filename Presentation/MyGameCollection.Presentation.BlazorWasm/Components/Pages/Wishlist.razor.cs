@@ -14,7 +14,7 @@ public partial class Wishlist : IDisposable
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private AccessoriesApiService AccessoriesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
-    [Inject] private NewPicturesService NewPictures { get; set; } = default!;
+    [Inject] private PictureChangesService PictureChanges { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -74,17 +74,21 @@ public partial class Wishlist : IDisposable
         if (model is null)
             return;
 
-        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await GamesApi.AddGameAsync(model.ToAddRequest()), model.Title),
+        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await GamesApi.AddGameAsync(model.ToAddRequest()), model.Title),
             $"'{model.Title}' added.");
     }
 
     private async Task OpenGameAsync(GetMyGamesResponse game)
     {
-        if (await ShowFormDialogAsync<GameDialog, GameFormModel>(game.Title, GameFormModel.From(game),
-                ItemPicturesModel.From(game), game) is not { } model)
+        var pictures = ItemPicturesModel.From(game);
+        if (await ShowFormDialogAsync<GameDialog, GameFormModel>(game.Title, GameFormModel.From(game), pictures, game) is not { } model)
             return;
 
-        await ExecuteAsync(() => GamesApi.UpdateGameAsync(game.Key, model.ToUpdateRequest()), $"'{model.Title}' updated.");
+        await ExecuteAsync(async () =>
+        {
+            await GamesApi.UpdateGameAsync(game.Key, model.ToUpdateRequest());
+            await PictureChanges.SaveAsync(pictures, game.Key, model.Title);
+        }, $"'{model.Title}' updated.");
     }
 
     private async Task DeleteGameAsync(GetMyGamesResponse game)
@@ -152,17 +156,21 @@ public partial class Wishlist : IDisposable
         if (model is null)
             return;
 
-        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await ConsolesApi.AddConsoleAsync(model.ToAddRequest()), model.Name),
+        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await ConsolesApi.AddConsoleAsync(model.ToAddRequest()), model.Name),
             $"'{model.Name}' added.");
     }
 
     private async Task OpenConsoleAsync(GetMyConsolesResponse console)
     {
-        if (await ShowFormDialogAsync<ConsoleDialog, ConsoleFormModel>(console.Name, ConsoleFormModel.From(console),
-                ItemPicturesModel.From(console)) is not { } model)
+        var pictures = ItemPicturesModel.From(console);
+        if (await ShowFormDialogAsync<ConsoleDialog, ConsoleFormModel>(console.Name, ConsoleFormModel.From(console), pictures) is not { } model)
             return;
 
-        await ExecuteAsync(() => ConsolesApi.UpdateConsoleAsync(console.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
+        await ExecuteAsync(async () =>
+        {
+            await ConsolesApi.UpdateConsoleAsync(console.Key, model.ToUpdateRequest());
+            await PictureChanges.SaveAsync(pictures, console.Key, model.Name);
+        }, $"'{model.Name}' updated.");
     }
 
     private async Task DeleteConsoleAsync(GetMyConsolesResponse console)
@@ -194,17 +202,21 @@ public partial class Wishlist : IDisposable
         if (model is null)
             return;
 
-        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), model.Name),
+        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), model.Name),
             $"'{model.Name}' added.");
     }
 
     private async Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
-        if (await ShowFormDialogAsync<AccessoryDialog, AccessoryFormModel>(accessory.Name, AccessoryFormModel.From(accessory),
-                ItemPicturesModel.From(accessory)) is not { } model)
+        var pictures = ItemPicturesModel.From(accessory);
+        if (await ShowFormDialogAsync<AccessoryDialog, AccessoryFormModel>(accessory.Name, AccessoryFormModel.From(accessory), pictures) is not { } model)
             return;
 
-        await ExecuteAsync(() => AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
+        await ExecuteAsync(async () =>
+        {
+            await AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest());
+            await PictureChanges.SaveAsync(pictures, accessory.Key, model.Name);
+        }, $"'{model.Name}' updated.");
     }
 
     private async Task DeleteAccessoryAsync(GetMyAccessoriesResponse accessory)
@@ -238,7 +250,6 @@ public partial class Wishlist : IDisposable
             { "Model", model },
             { "ReadOnly", !pictures.IsNew },
             { "Pictures", pictures },
-            { "OnPicturesChanged", EventCallback.Factory.Create(this, ReloadAsync) },
             { "Platforms", PlatformsInUse() }
         };
         if (typeof(TDialog) == typeof(GameDialog))
@@ -272,7 +283,7 @@ public partial class Wishlist : IDisposable
         await DialogService.ShowMessageBoxAsync("Delete", $"Are you sure you want to delete '{name}'?",
             yesText: "Delete", cancelText: "Cancel") == true;
 
-    /// <summary>Reloads the wishlist behind an open dialog, e.g. after an add-on or picture changed.</summary>
+    /// <summary>Reloads the wishlist behind an open dialog, e.g. after an add-on changed.</summary>
     private async Task ReloadAsync()
     {
         await LoadAsync();

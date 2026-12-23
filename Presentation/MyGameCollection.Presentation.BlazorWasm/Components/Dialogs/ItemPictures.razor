@@ -1,11 +1,11 @@
-@inject PicturesApiService PicturesApi
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
 @* The pictures of a game, console or accessory: the one from IGDB and the owner's own. Its details only show them; its
-   form (Editable) also adds and deletes pictures, and chooses which one is the thumbnail. *@
+   form (Editable) also adds and deletes pictures, and chooses which one is the thumbnail. That is only saved together
+   with the item. *@
 @if (Editable || Pictures.Keys.Count > 0)
 {
     @if (!Editable)
@@ -28,9 +28,7 @@
                 @(Pictures.Keys.Count == 0
                     ? "Add your own pictures, e.g. of the box, the disc or a scratch."
                     : "Tap a star to choose the thumbnail.")
-                @(Pictures.IsNew
-                    ? $"Pictures are saved together with the {Pictures.ItemType.ToString().ToLowerInvariant()}."
-                    : "Changes to pictures are saved right away.")
+                Changes to pictures are only saved when you press Save.
             </MudText>
 
             <input @ref="_camera" type="file" accept="image/*" capture="environment" hidden aria-label="Take a picture"
@@ -73,7 +71,7 @@
     /// <summary>Pictures are made at most this many pixels wide and high: sharp full-screen, and quick to load.</summary>
     private const int MaxSize = 1600;
 
-    /// <summary>The item's pictures; kept up to date here after each change.</summary>
+    /// <summary>The item's pictures, which also keep the changes made here.</summary>
     [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
 
     [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
@@ -87,15 +85,12 @@
     /// <summary>Whether pictures can be added, deleted and chosen as thumbnail, rather than only looked at.</summary>
     [Parameter] public bool Editable { get; set; }
 
-    /// <summary>Raised after a saved item's pictures were added or deleted, or another thumbnail was chosen.</summary>
-    [Parameter] public EventCallback OnChanged { get; set; }
-
     private ElementReference _camera;
     private ElementReference _files;
     private IJSObjectReference? _module;
     private bool _disposed;
 
-    /// <summary>What is being uploaded right now; empty when nothing is.</summary>
+    /// <summary>What is being added right now; empty when nothing is.</summary>
     private string? _progress;
 
     private int Room => CollectionItemLimits.MaxPictures - Pictures.Keys.Count;
@@ -131,7 +126,7 @@
                                    Color="@(isThumbnail ? Color.Primary : Color.Default)" Disabled="_progress is not null"
                                    title="@(isThumbnail ? "This is the thumbnail" : "Use as thumbnail")"
                                    aria-label="@($"Use {name} as thumbnail")" aria-pressed="@(isThumbnail ? "true" : "false")"
-                                   OnClick="() => SelectThumbnailAsync(key)" />
+                                   OnClick="() => Pictures.ThumbnailKey = key" />
                 }
                 <span class="item-picture-source">@source</span>
                 @if (Editable)
@@ -175,7 +170,6 @@
             Snackbar.Add($"An item can have {CollectionItemLimits.MaxPictures} pictures: only the first {Room} are added.", Severity.Warning);
 
         var count = Math.Min(names.Length, Room);
-        var added = 0;
         try
         {
             for (var i = 0; i < count; i++)
@@ -187,12 +181,8 @@
                 {
                     await using var picture = await files.InvokeAsync<IJSStreamReference>("shrink", i, MaxSize);
                     await using var content = await picture.OpenReadStreamAsync(picture.Length);
-                    var key = Pictures.ItemKey is { } itemKey
-                        ? await PicturesApi.AddPictureAsync(Pictures.ItemType, itemKey, content, names[i])
-                        : Pictures.Keep(new NewPicture(names[i], await ReadAsync(content, picture.Length),
-                            _disposed ? string.Empty : await files.InvokeAsync<string>("show", i)));
-                    Pictures.Keys = [.. Pictures.Keys, key];
-                    added++;
+                    Pictures.Add(new NewPicture(names[i], await ReadAsync(content, picture.Length),
+                        _disposed ? string.Empty : await files.InvokeAsync<string>("show", i)));
                 }
                 catch (JSException)
                 {
@@ -202,15 +192,12 @@
         }
         catch (Exception ex)
         {
-            Report(ex);
+            Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
         finally
         {
             _progress = null;
         }
-
-        if (added > 0)
-            await ChangedAsync(added == 1 ? "Picture added." : $"{added} pictures added.");
     }
 
     private static async Task<byte[]> ReadAsync(Stream content, long length)
@@ -218,27 +205,6 @@
         var bytes = new byte[length];
         await content.ReadExactlyAsync(bytes);
         return bytes;
-    }
-
-    private async Task SelectThumbnailAsync(Guid? key)
-    {
-        // Also when this one is only shown for lack of a choice: choosing it makes it stay.
-        if (Pictures.ShownKey == key && Pictures.ThumbnailKey == key)
-            return;
-
-        try
-        {
-            if (Pictures.ItemKey is { } itemKey)
-                await PicturesApi.SelectThumbnailAsync(Pictures.ItemType, itemKey, key);
-        }
-        catch (Exception ex)
-        {
-            Report(ex);
-            return;
-        }
-
-        Pictures.ThumbnailKey = key;
-        await ChangedAsync("Thumbnail changed.");
     }
 
     private async Task DeleteAsync(ShownPicture picture)
@@ -250,64 +216,14 @@
         if (!confirmed)
             return;
 
-        try
-        {
-            if (Pictures.ItemKey is { } itemKey)
-            {
-                if (picture.Key is { } ownKey)
-                    await PicturesApi.DeletePictureAsync(Pictures.ItemType, itemKey, ownKey);
-                else
-                    await PicturesApi.ClearThumbnailUrlAsync(Pictures.ItemType, itemKey);
-            }
-        }
-        catch (KeyNotFoundException) when (picture.Key is not null)
-        {
-            // Already deleted, e.g. in another tab: then it can go here too.
-        }
-        catch (Exception ex)
-        {
-            Report(ex);
-            return;
-        }
-
         if (picture.Key is { } key)
         {
-            Pictures.Keys = Pictures.Keys.Where(k => k != key).ToList();
-            if (Pictures.ThumbnailKey == key)
-                Pictures.ThumbnailKey = null;
+            Pictures.Delete(key);
         }
         else
         {
             Pictures.WebUrl = null;
             await WebUrlChanged.InvokeAsync(null);
-        }
-
-        await ChangedAsync("Picture deleted.");
-    }
-
-    private async Task ChangedAsync(string message)
-    {
-        // Of a new item, nothing is saved yet: the form shows the change.
-        if (Pictures.IsNew)
-            return;
-
-        Snackbar.Add(message, Severity.Success);
-        await OnChanged.InvokeAsync();
-    }
-
-    private void Report(Exception exception)
-    {
-        switch (exception)
-        {
-            case KeyNotFoundException:
-                Snackbar.Add($"'{ItemName}' or its picture no longer exists.", Severity.Warning);
-                break;
-            case ArgumentException or InvalidOperationException or ServiceUnavailableException:
-                Snackbar.Add(exception.Message, Severity.Warning);
-                break;
-            default:
-                Snackbar.Add($"Something went wrong: {exception.Message}", Severity.Error);
-                break;
         }
     }
 

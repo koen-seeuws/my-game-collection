@@ -4,25 +4,37 @@ namespace MyGameCollection.Presentation.BlazorWasm.Models;
 
 /// <summary>
 /// The pictures of a game, console or accessory: the one at its thumbnail URL (usually IGDB's) and the owner's own, and
-/// which of them represents the item.
+/// which of them represents the item. Changes stay in here until the item is saved.
 /// </summary>
 public sealed class ItemPicturesModel
 {
     /// <summary>The <see cref="WebSource"/> of pictures from IGDB.</summary>
     public const string Igdb = "IGDB";
 
-    public required CollectionItemType ItemType { get; init; }
+    private readonly Guid? _itemKey;
+    private readonly IReadOnlyList<Guid> _savedKeys;
+    private readonly Guid? _savedThumbnailKey;
+    private readonly Dictionary<Guid, NewPicture> _newPictures = [];
 
-    /// <summary>The item's key. Empty for an item that is not saved yet: its pictures are kept here until it is.</summary>
-    public required Guid? ItemKey { get; init; }
+    private ItemPicturesModel(CollectionItemType itemType, Guid? itemKey, string? webUrl, IReadOnlyList<Guid> keys, Guid? thumbnailKey)
+    {
+        ItemType = itemType;
+        WebUrl = webUrl;
+        Keys = _savedKeys = keys;
+        ThumbnailKey = _savedThumbnailKey = thumbnailKey;
+        _itemKey = itemKey;
+    }
 
-    public bool IsNew => ItemKey is null;
+    public CollectionItemType ItemType { get; }
+
+    /// <summary>Whether the item itself is not saved yet.</summary>
+    public bool IsNew => _itemKey is null;
 
     /// <summary>The item's thumbnail URL. Stays the same when one of the owner's own pictures is chosen instead.</summary>
     public string? WebUrl { get; set; }
 
     /// <summary>The owner's own pictures, in the order they were added.</summary>
-    public required IReadOnlyList<Guid> Keys { get; set; }
+    public IReadOnlyList<Guid> Keys { get; private set; }
 
     /// <summary>The own picture chosen as thumbnail. Empty when that is <see cref="WebUrl"/>.</summary>
     public Guid? ThumbnailKey { get; set; }
@@ -57,55 +69,50 @@ public sealed class ItemPicturesModel
         }
     }
 
-    public string UrlOf(Guid pictureKey) => ItemKey is { } itemKey
-        ? PicturesApiService.UrlOf(ItemType, itemKey, pictureKey)
-        : _newPictures[pictureKey].Url;
+    public string UrlOf(Guid pictureKey) => _newPictures.TryGetValue(pictureKey, out var picture)
+        ? picture.Url
+        : PicturesApiService.UrlOf(ItemType, _itemKey!.Value, pictureKey);
 
-    // ---- Of an item that is not saved yet ----
-
-    private readonly Dictionary<Guid, NewPicture> _newPictures = [];
+    // ---- Changes that are not saved yet ----
 
     /// <summary>Done once all pictures chosen so far are in <see cref="Keys"/>: making them smaller takes a moment.</summary>
     public Task Adding { get; set; } = Task.CompletedTask;
 
-    /// <summary>Keeps a picture until the item is saved.</summary>
-    /// <returns>A key for it until then; it gets another one when it is really added.</returns>
-    public Guid Keep(NewPicture picture)
+    /// <summary>The pictures to add when the item is saved, by the key they have here until then.</summary>
+    public IReadOnlyDictionary<Guid, NewPicture> Added => _newPictures;
+
+    /// <summary>The saved pictures to delete when the item is saved.</summary>
+    public IReadOnlyList<Guid> Deleted => _savedKeys.Except(Keys).ToList();
+
+    /// <summary>Whether another thumbnail is to be chosen when the item is saved, after deleting <see cref="Deleted"/>.</summary>
+    public bool IsThumbnailChanged => ThumbnailKey != (_savedThumbnailKey is { } key && Keys.Contains(key) ? key : null);
+
+    /// <returns>A key for the picture until the item is saved; it gets another one when it is really added.</returns>
+    public Guid Add(NewPicture picture)
     {
         var key = Guid.NewGuid();
         _newPictures.Add(key, picture);
+        Keys = [.. Keys, key];
         return key;
     }
 
-    /// <summary>One of the pictures in <see cref="Keys"/> of an item that is not saved yet.</summary>
-    public NewPicture NewPictureOf(Guid key) => _newPictures[key];
-
-    public static ItemPicturesModel ForNew(CollectionItemType itemType) => new() { ItemType = itemType, ItemKey = null, Keys = [] };
-
-    public static ItemPicturesModel From(GetMyGamesResponse game) => new()
+    /// <summary>Deletes one of the owner's own pictures. When it was the thumbnail, <see cref="WebUrl"/> is again.</summary>
+    public void Delete(Guid key)
     {
-        ItemType = CollectionItemType.Game,
-        ItemKey = game.Key,
-        WebUrl = game.ThumbnailUrl,
-        Keys = game.PictureKeys,
-        ThumbnailKey = game.ThumbnailPictureKey
-    };
+        _newPictures.Remove(key);
+        Keys = Keys.Where(k => k != key).ToList();
+        if (ThumbnailKey == key)
+            ThumbnailKey = null;
+    }
 
-    public static ItemPicturesModel From(GetMyConsolesResponse console) => new()
-    {
-        ItemType = CollectionItemType.Console,
-        ItemKey = console.Key,
-        WebUrl = console.ThumbnailUrl,
-        Keys = console.PictureKeys,
-        ThumbnailKey = console.ThumbnailPictureKey
-    };
+    public static ItemPicturesModel ForNew(CollectionItemType itemType) => new(itemType, null, null, [], null);
 
-    public static ItemPicturesModel From(GetMyAccessoriesResponse accessory) => new()
-    {
-        ItemType = CollectionItemType.Accessory,
-        ItemKey = accessory.Key,
-        WebUrl = accessory.ThumbnailUrl,
-        Keys = accessory.PictureKeys,
-        ThumbnailKey = accessory.ThumbnailPictureKey
-    };
+    public static ItemPicturesModel From(GetMyGamesResponse game) =>
+        new(CollectionItemType.Game, game.Key, game.ThumbnailUrl, game.PictureKeys, game.ThumbnailPictureKey);
+
+    public static ItemPicturesModel From(GetMyConsolesResponse console) =>
+        new(CollectionItemType.Console, console.Key, console.ThumbnailUrl, console.PictureKeys, console.ThumbnailPictureKey);
+
+    public static ItemPicturesModel From(GetMyAccessoriesResponse accessory) =>
+        new(CollectionItemType.Accessory, accessory.Key, accessory.ThumbnailUrl, accessory.PictureKeys, accessory.ThumbnailPictureKey);
 }

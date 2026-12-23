@@ -9,9 +9,11 @@ using MyGameCollection.Application.Abstractions.Commands.AddPicture;
 using MyGameCollection.Application.Abstractions.Commands.DeleteAccessory;
 using MyGameCollection.Application.Abstractions.Commands.DeleteConsole;
 using MyGameCollection.Application.Abstractions.Commands.DeleteGame;
-using MyGameCollection.Application.Abstractions.Commands.ClearThumbnailUrl;
 using MyGameCollection.Application.Abstractions.Commands.DeletePicture;
 using MyGameCollection.Application.Abstractions.Commands.SelectThumbnail;
+using MyGameCollection.Application.Abstractions.Commands.UpdateAccessory;
+using MyGameCollection.Application.Abstractions.Commands.UpdateConsole;
+using MyGameCollection.Application.Abstractions.Commands.UpdateGame;
 using MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
 using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
 using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
@@ -156,30 +158,17 @@ public sealed class PictureUseCaseTests : IDisposable
     }
 
     [Theory]
-    [InlineData(CollectionItemType.Game)]
-    [InlineData(CollectionItemType.Console)]
-    [InlineData(CollectionItemType.Accessory)]
-    public async Task Clearing_the_thumbnail_url_keeps_the_own_pictures(CollectionItemType itemType)
+    [MemberData(nameof(ItemTypes))]
+    public async Task Saving_an_item_without_its_thumbnail_url_keeps_the_own_pictures(CollectionItemType itemType)
     {
         var item = await AddItemAsync(itemType);
         var picture = await AddPictureAsync(itemType, item, PictureSamples.Jpeg);
         await SelectAsync(itemType, item, picture);
 
-        await Dispatcher.SendAsync(new ClearThumbnailUrlCommand { ItemType = itemType, ItemKey = item });
+        await RemoveThumbnailUrlAsync(itemType, item);
 
         (await PicturesAsync(itemType)).Should().BeEquivalentTo(new Pictures(null, [picture], picture));
         (await ShowAsync(itemType, item, picture)).Should().NotBeNull();
-    }
-
-    [Fact]
-    public async Task Clearing_the_thumbnail_url_of_an_unknown_item_fails()
-    {
-        await AddItemAsync(CollectionItemType.Game);
-
-        await Dispatcher.Awaiting(d => d.SendAsync(new ClearThumbnailUrlCommand { ItemType = CollectionItemType.Game, ItemKey = Guid.NewGuid() }))
-            .Should().ThrowAsync<KeyNotFoundException>();
-
-        (await PicturesAsync(CollectionItemType.Game))!.ThumbnailUrl.Should().Be(IgdbCover);
     }
 
     // ---- Every kind of item, seen the same way ----
@@ -205,6 +194,13 @@ public sealed class PictureUseCaseTests : IDisposable
         CollectionItemType.Game => new DeleteGameCommand { Key = key },
         CollectionItemType.Console => new DeleteConsoleCommand { Key = key },
         _ => (ICommand)new DeleteAccessoryCommand { Key = key }
+    });
+
+    private Task RemoveThumbnailUrlAsync(CollectionItemType itemType, Guid key) => Dispatcher.SendAsync(itemType switch
+    {
+        CollectionItemType.Game => new UpdateGameCommand { Key = key, Title = "Super Mario World", Platform = "Super Nintendo" },
+        CollectionItemType.Console => new UpdateConsoleCommand { Key = key, Name = "Super Nintendo", Manufacturer = "Nintendo" },
+        _ => (ICommand)new UpdateAccessoryCommand { Key = key, Name = "Super Scope" }
     });
 
     private async Task<Pictures?> PicturesAsync(CollectionItemType itemType) => itemType switch

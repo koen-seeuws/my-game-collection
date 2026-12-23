@@ -195,7 +195,7 @@ public class PictureTests
         igdb.WebSource.Should().Be("IGDB");
 
         var own = Pictures(IgdbCover, [Guid.NewGuid(), picture], chosen: picture);
-        own.ThumbnailUrl.Should().Be($"api/pictures/Game/{own.ItemKey}/{picture}");
+        own.ThumbnailUrl.Should().Be($"api/pictures/Game/{Item}/{picture}");
         own.ShownKey.Should().Be(picture);
     }
 
@@ -231,10 +231,12 @@ public class PictureTests
         Pictures(" ", [], chosen: null).All.Should().BeEmpty();
     }
 
+    private static readonly Guid Item = Guid.NewGuid();
+
     private static ItemPicturesModel Pictures(string? url, IReadOnlyList<Guid> keys, Guid? chosen) =>
         ItemPicturesModel.From(new GetMyGamesResponse
         {
-            Key = Guid.NewGuid(),
+            Key = Item,
             Title = "Super Mario World",
             Platform = "Super Nintendo",
             ThumbnailUrl = url,

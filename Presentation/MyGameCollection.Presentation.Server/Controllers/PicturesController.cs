@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddPicture;
-using MyGameCollection.Application.Abstractions.Commands.ClearThumbnailUrl;
 using MyGameCollection.Application.Abstractions.Commands.DeletePicture;
 using MyGameCollection.Application.Abstractions.Commands.SelectThumbnail;
 using MyGameCollection.Application.Abstractions.Queries.DownloadPicture;
@@ -102,18 +101,6 @@ public sealed class PicturesController : ControllerBase
             ItemType = itemType.Map<Domain.CollectionItemType>(),
             ItemKey = itemKey,
             PictureKey = request.PictureKey
-        }, cancellationToken);
-        return NoContent();
-    }
-
-    /// <summary>Removes the picture at the item's thumbnail URL, by removing that URL.</summary>
-    [HttpDelete("thumbnail-url")]
-    public async Task<IActionResult> ClearThumbnailUrl(CollectionItemType itemType, Guid itemKey, CancellationToken cancellationToken)
-    {
-        await _dispatcher.SendAsync(new ClearThumbnailUrlCommand
-        {
-            ItemType = itemType.Map<Domain.CollectionItemType>(),
-            ItemKey = itemKey
         }, cancellationToken);
         return NoContent();
     }

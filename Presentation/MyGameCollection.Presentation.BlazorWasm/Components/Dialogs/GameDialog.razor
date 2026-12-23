@@ -304,8 +304,7 @@
                         </MudItem>
                     }
                     <FormSection Title="Pictures & notes" Icon="@Icons.Material.Outlined.Image" />
-                    <ItemPictures Pictures="Pictures" ItemName="@Model.Title" @bind-WebUrl="Model.ThumbnailUrl" Editable="true"
-                                  OnChanged="OnPicturesChanged" />
+                    <ItemPictures Pictures="Pictures" ItemName="@Model.Title" @bind-WebUrl="Model.ThumbnailUrl" Editable="true" />
                     <MudItem xs="12">
                         <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
                                       Lines="3" MaxLength="2000" />
@@ -347,10 +346,6 @@
     /// <summary>The game's pictures: its details show them, its form also changes them.</summary>
     [Parameter, EditorRequired]
     public ItemPicturesModel Pictures { get; set; } = default!;
-
-    /// <summary>Raised after a picture was added or deleted, or another thumbnail was chosen, so the page behind can reload.</summary>
-    [Parameter]
-    public EventCallback OnPicturesChanged { get; set; }
 
     /// <summary>The key of an existing game, to manage its add-ons while it is shown read-only.</summary>
     [Parameter]

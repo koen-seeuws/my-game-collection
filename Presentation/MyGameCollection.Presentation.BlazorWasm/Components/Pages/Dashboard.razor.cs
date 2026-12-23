@@ -13,7 +13,7 @@ public partial class Dashboard : IDisposable
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private CollectionApiService CollectionApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
-    [Inject] private NewPicturesService NewPictures { get; set; } = default!;
+    [Inject] private PictureChangesService PictureChanges { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -113,7 +113,7 @@ public partial class Dashboard : IDisposable
                 new GameFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
             return;
 
-        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await GamesApi.AddGameAsync(model.ToAddRequest()), model.Title),
+        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await GamesApi.AddGameAsync(model.ToAddRequest()), model.Title),
             $"'{model.Title}' added.");
     }
 
@@ -124,7 +124,7 @@ public partial class Dashboard : IDisposable
                 new ConsoleFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
             return;
 
-        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await ConsolesApi.AddConsoleAsync(model.ToAddRequest()), model.Name),
+        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await ConsolesApi.AddConsoleAsync(model.ToAddRequest()), model.Name),
             $"'{model.Name}' added.");
     }
 
