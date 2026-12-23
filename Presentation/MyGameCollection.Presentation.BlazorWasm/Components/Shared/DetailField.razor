@@ -1,5 +1,5 @@
 @* One labelled value in the read-only details of a game or console, as a grid item. *@
-<MudItem xs="12" sm="@(Wide ? 12 : 6)">
+<MudItem xs="12" sm="@(Wide ? 12 : 6)" Class="detail-field">
     @if (!string.IsNullOrEmpty(Label))
     {
         <MudText Typo="Typo.caption" Color="Color.Secondary" Class="detail-label">@Label</MudText>

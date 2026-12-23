@@ -37,7 +37,7 @@
         @if (!string.IsNullOrWhiteSpace(Notes))
         {
             <MudTooltip Text="@Notes">
-                <MudIcon Icon="@Icons.Material.Outlined.StickyNote2" Size="Size.Small" Class="mx-1" Color="Color.Default" />
+                <MudIcon Icon="@Icons.Material.Outlined.StickyNote2" Size="Size.Small" Class="mx-1 item-card-notes" Color="Color.Default" />
             </MudTooltip>
         }
         @if (Collection.CanEdit && Status == CollectionStatus.Wishlist)

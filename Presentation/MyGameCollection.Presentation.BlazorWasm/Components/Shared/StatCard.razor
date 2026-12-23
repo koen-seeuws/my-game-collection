@@ -4,11 +4,11 @@
             <MudIcon Icon="@Icon" />
         </MudAvatar>
         <MudStack Spacing="0">
-            <MudText Typo="Typo.caption" Color="Color.Secondary">@Label</MudText>
-            <MudText Typo="Typo.h5">@Value</MudText>
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="stat-label">@Label</MudText>
+            <MudText Typo="Typo.h5" Class="stat-value">@Value</MudText>
             @if (!string.IsNullOrEmpty(Detail))
             {
-                <MudText Typo="Typo.caption">@Detail</MudText>
+                <MudText Typo="Typo.caption" Class="stat-detail">@Detail</MudText>
             }
         </MudStack>
     </MudStack>

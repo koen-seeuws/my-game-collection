@@ -49,7 +49,7 @@ else
         }
 
         <MudItem xs="12" md="5">
-            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%">
+            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="games-per-platform">
                 <MudText Typo="Typo.h6" GutterBottom="true">Games per platform</MudText>
                 @if (_chartValues.Length == 0)
                 {
@@ -65,7 +65,7 @@ else
         </MudItem>
 
         <MudItem xs="12" md="7">
-            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%">
+            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="platforms">
                 <MudText Typo="Typo.h6" GutterBottom="true">Platforms</MudText>
                 <MudSimpleTable Dense="true" Hover="true" Elevation="0">
                     <thead>
@@ -86,12 +86,12 @@ else
                                 <td style="text-align: center">
                                     @if (platform.HasConsole)
                                     {
-                                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" Class="has-console" />
                                     }
                                     else
                                     {
                                         <MudTooltip Text="You have games for this platform, but no console to play them on">
-                                            <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" Size="Size.Small" />
+                                            <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" Size="Size.Small" Class="no-console" />
                                         </MudTooltip>
                                     }
                                 </td>
@@ -103,13 +103,13 @@ else
         </MudItem>
 
         <MudItem xs="12">
-            <MudPaper Elevation="1" Class="pa-4">
+            <MudPaper Elevation="1" Class="pa-4" id="formats">
                 <MudText Typo="Typo.h6" GutterBottom="true">How the games are owned</MudText>
                 <MudGrid Spacing="4">
                     @foreach (var (format, count) in _summary.OwnedGamesByFormat)
                     {
                         var percentage = _summary.OwnedGames == 0 ? 0 : 100.0 * count / _summary.OwnedGames;
-                        <MudItem xs="12" sm="4">
+                        <MudItem xs="12" sm="4" Class="breakdown-item">
                             <MudStack Row="true" Justify="Justify.SpaceBetween">
                                 <MudText Typo="Typo.body2">@format.ToDisplayName()</MudText>
                                 <MudText Typo="Typo.body2">@count (@percentage.ToString("0")%)</MudText>
@@ -122,14 +122,14 @@ else
         </MudItem>
 
         <MudItem xs="12">
-            <MudPaper Elevation="1" Class="pa-4">
+            <MudPaper Elevation="1" Class="pa-4" id="completeness">
                 <MudText Typo="Typo.h6" GutterBottom="true">Completeness of owned physical games</MudText>
                 <MudGrid Spacing="4">
                     @foreach (var (completeness, count) in _summary.OwnedGamesByCompleteness)
                     {
                         var physicalGames = _summary.OwnedGamesByFormat.GetValueOrDefault(GameFormat.Physical);
                         var percentage = physicalGames == 0 ? 0 : 100.0 * count / physicalGames;
-                        <MudItem xs="12" sm="6" md="3">
+                        <MudItem xs="12" sm="6" md="3" Class="breakdown-item">
                             <MudStack Row="true" Justify="Justify.SpaceBetween">
                                 <MudText Typo="Typo.body2">@completeness.ToDisplayName()</MudText>
                                 <MudText Typo="Typo.body2">@count (@percentage.ToString("0")%)</MudText>
@@ -142,7 +142,7 @@ else
         </MudItem>
 
         <MudItem xs="12">
-            <MudPaper Elevation="1" Class="pa-4">
+            <MudPaper Elevation="1" Class="pa-4" id="play-progress">
                 <MudText Typo="Typo.h6" GutterBottom="true">Play progress</MudText>
                 @if (TrackedGames == 0)
                 {
@@ -159,7 +159,7 @@ else
                         @foreach (var (playStatus, count) in _summary.OwnedGamesByPlayStatus)
                         {
                             var percentage = 100.0 * count / TrackedGames;
-                            <MudItem xs="12" sm="6" md="4" lg="2">
+                            <MudItem xs="12" sm="6" md="4" lg="2" Class="breakdown-item">
                                 <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
                                     <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
                                         <MudIcon Icon="@playStatus.ToIcon()" Size="Size.Small" />
