@@ -20,10 +20,11 @@ internal sealed class IgdbGameCatalogService(IgdbClient igdb) : IGameCatalogServ
     {
         var platforms = await igdb.QueryAsync<IgdbPlatform>("platforms",
             $"fields {IgdbConsoles.Fields}; where id = {consoleId}; limit 1;", cancellationToken);
+        var manufacturers = await IgdbManufacturers.FindAsync(igdb, platforms, cancellationToken);
 
         return platforms
             .Where(platform => !string.IsNullOrWhiteSpace(platform.Name))
-            .Select(IgdbConsoles.ToCatalogConsole)
+            .Select(platform => IgdbConsoles.ToCatalogConsole(platform, manufacturers.GetValueOrDefault(platform.Id)))
             .FirstOrDefault();
     }
 }

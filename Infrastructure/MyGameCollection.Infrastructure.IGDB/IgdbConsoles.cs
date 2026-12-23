@@ -9,10 +9,10 @@ internal static class IgdbConsoles
     public static readonly string Fields =
         "name, abbreviation, alternative_name, platform_logo.image_id, " +
         "versions.name, versions.platform_logo.image_id, " +
-        "versions.companies.manufacturer, versions.companies.company.name, " +
+        $"{IgdbManufacturers.Fields}, " +
         IgdbReleaseDates.Fields("versions.platform_version_release_dates");
 
-    public static CatalogConsoleDto ToCatalogConsole(IgdbPlatform platform)
+    public static CatalogConsoleDto ToCatalogConsole(IgdbPlatform platform, string? manufacturer)
     {
         var versions = platform.Versions ?? [];
         return new CatalogConsoleDto
@@ -21,11 +21,7 @@ internal static class IgdbConsoles
             Name = platform.Name!,
             Abbreviation = platform.Abbreviation,
             AlternativeName = platform.AlternativeName,
-            Manufacturer = versions
-                .SelectMany(v => v.Companies ?? [])
-                .Where(c => c.Manufacturer && !string.IsNullOrWhiteSpace(c.Company?.Name))
-                .Select(c => c.Company!.Name)
-                .FirstOrDefault(),
+            Manufacturer = manufacturer,
             // The earliest release of any of the platform's versions (models / revisions).
             ReleaseDate = versions.Select(IgdbReleaseDates.First).Min(),
             LogoUrl = IgdbClient.ImageUrl(platform.PlatformLogo?.ImageId, "t_thumb"),

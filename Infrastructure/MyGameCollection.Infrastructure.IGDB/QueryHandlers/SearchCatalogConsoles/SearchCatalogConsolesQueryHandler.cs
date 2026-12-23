@@ -17,10 +17,11 @@ internal sealed class SearchCatalogConsolesQueryHandler(IgdbClient igdb, IOption
         var platforms = await igdb.QueryAsync<IgdbPlatform>("platforms",
             $"search {IgdbClient.Quote(query.Search.Trim())}; fields {IgdbConsoles.Fields}; limit {options.Value.SearchLimit};",
             cancellationToken);
+        var manufacturers = await IgdbManufacturers.FindAsync(igdb, platforms, cancellationToken);
 
         return platforms
             .Where(platform => !string.IsNullOrWhiteSpace(platform.Name))
-            .Select(IgdbConsoles.ToCatalogConsole)
+            .Select(platform => IgdbConsoles.ToCatalogConsole(platform, manufacturers.GetValueOrDefault(platform.Id)))
             .Select(ToReply)
             .ToList();
     }

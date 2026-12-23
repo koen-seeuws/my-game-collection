@@ -88,7 +88,8 @@ internal sealed record IgdbPlatformVersionCompany(
     [property: JsonPropertyName("manufacturer")] bool Manufacturer);
 
 internal sealed record IgdbCompany(
-    [property: JsonPropertyName("name")] string? Name);
+    [property: JsonPropertyName("name")] string? Name,
+    [property: JsonPropertyName("id")] long Id = 0);
 
 /// <summary>
 /// A release of a game or platform version (one per platform / region). <see cref="Date"/> alone is misleading:
