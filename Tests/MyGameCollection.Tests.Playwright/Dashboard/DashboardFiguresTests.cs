@@ -92,4 +92,18 @@ public sealed class DashboardFiguresTests(TestEnvironment environment) : Playwri
         await Expect(Dashboard.Stat("Consoles").Value).ToHaveTextAsync("0");
         await Expect(Dashboard.Stat("Total spent").Value).ToContainTextAsync("19,95");
     }
+
+    [Fact]
+    public async Task Figures_OfOneThing_AreSingular()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await user.AddAsync(Items.Game("Hades") with { Status = CollectionStatus.Wishlist });
+        await user.AddAsync(Items.Console("Nintendo Switch") with { Status = CollectionStatus.Wishlist });
+
+        await App.OpenAsync("/");
+
+        await Expect(Dashboard.Stat("Games").Detail).ToHaveTextAsync("on 1 platform");
+        await Expect(Dashboard.Stat("On the wishlist").Detail).ToHaveTextAsync("1 game, 1 console");
+    }
 }

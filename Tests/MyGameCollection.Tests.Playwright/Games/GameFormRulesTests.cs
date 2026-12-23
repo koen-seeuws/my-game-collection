@@ -7,9 +7,10 @@ namespace MyGameCollection.Tests.Playwright.Games;
 public sealed class GameFormRulesTests(TestEnvironment environment) : PlaywrightTest(environment)
 {
     [Theory]
-    [InlineData("Price paid", "1000001", "must be between 0 and 1000000")]
-    [InlineData("Release year", "1949", "must be between 1950 and 2100")]
-    [InlineData("Release year", "2101", "must be between 1950 and 2100")]
+    [InlineData("Price paid", "1000001", "The field Price paid must be between 0 and 1000000")]
+    [InlineData("Release year", "1949", "The field Release year must be between 1950 and 2100")]
+    [InlineData("Release year", "2101", "The field Release year must be between 1950 and 2100")]
+    [InlineData("Day", "32", "The field Day must be between 1 and 31")]
     public async Task Save_WithANumberOutOfRange_SaysWhatIsAllowed(string field, string value, string problem)
     {
         var user = await SignInAsync();
@@ -18,6 +19,7 @@ public sealed class GameFormRulesTests(TestEnvironment environment) : Playwright
         var form = await App.OpenEditFormAsync("Celeste");
 
         await form.FillAsync("Notes", "Not saved.");
+        await form.ChooseAsync("Month", "January");
         await form.FillAsync(field, value);
         await form.Button("Save").ClickAsync();
 
@@ -90,6 +92,22 @@ public sealed class GameFormRulesTests(TestEnvironment environment) : Playwright
         await form.SaveAsync();
 
         await Expect(App.Item("Celeste").Subtitle).ToHaveTextAsync("Nintendo Switch · 2018");
+        (await user.GetGameAsync("Celeste")).ReleaseDate.Should().Be(new ReleaseDateDto(2018));
+    }
+
+    [Fact]
+    public async Task ReleaseDate_ClearingTheMonth_ClearsTheDay()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste") with { ReleaseDate = new ReleaseDateDto(2018, 1, 25) });
+        await App.OpenAsync("/games");
+        var form = await App.OpenEditFormAsync("Celeste");
+        await Expect(form.Field("Day")).ToHaveValueAsync("25");
+
+        await form.ClearAsync("Month");
+
+        await Expect(form.Field("Day")).ToHaveValueAsync("");
+        await form.SaveAsync();
         (await user.GetGameAsync("Celeste")).ReleaseDate.Should().Be(new ReleaseDateDto(2018));
     }
 }

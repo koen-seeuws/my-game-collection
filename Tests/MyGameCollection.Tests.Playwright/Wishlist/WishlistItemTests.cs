@@ -104,4 +104,16 @@ public sealed class WishlistItemTests(TestEnvironment environment) : PlaywrightT
         await Expect(App.Item("Celeste").Root).ToBeVisibleAsync();
         (await user.GetGamesAsync()).Should().ContainSingle();
     }
+
+    [Fact]
+    public async Task Open_ShowsThePlayStatus()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste") with { Status = CollectionStatus.Wishlist, PlayStatus = PlayStatus.OnHold });
+        await App.OpenAsync("/wishlist");
+
+        var details = await App.OpenDetailsAsync("Celeste");
+
+        await Expect(details.Detail("Play status")).ToHaveTextAsync("On hold");
+    }
 }

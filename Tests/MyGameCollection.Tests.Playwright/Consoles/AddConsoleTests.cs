@@ -129,4 +129,15 @@ public sealed class AddConsoleTests(TestEnvironment environment) : PlaywrightTes
         await App.OpenAsync("/consoles");
         await Expect(Page.GetByText("No consoles yet.")).ToBeVisibleAsync();
     }
+
+    [Fact]
+    public async Task AddConsole_WithoutASystem_AsksForIt()
+    {
+        await SignInAsync();
+        var dialog = await OpenFormAsync();
+
+        await dialog.Button("Save").ClickAsync();
+
+        await Expect(dialog.Root.GetByText("The System field is required.")).ToBeVisibleAsync();
+    }
 }

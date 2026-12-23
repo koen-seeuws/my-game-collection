@@ -127,4 +127,17 @@ public sealed class AddPicturesTests(TestEnvironment environment) : PicturesTest
         await Expect(pictures.AddPicturesButton).ToBeVisibleAsync();
         await Expect(pictures.All).ToHaveCountAsync(19);
     }
+
+    [Fact]
+    public async Task AddPictures_WhenOneFits_AddsTheFirst()
+    {
+        await SignInWithGameAsync(pictures: Enumerable.Repeat(TestPictures.Red, CollectionItemLimits.MaxPictures - 1));
+        var pictures = new ItemPicturesElement(await OpenFormAsync());
+
+        await pictures.AddAsync(BlueFile, GreenFile);
+
+        await App.ExpectMessageAsync("An item can have 20 pictures: only the first one is added.");
+        await pictures.Image("own picture 20").ExpectToShowAsync(TestPictures.Blue);
+        await Expect(pictures.All).ToHaveCountAsync(20);
+    }
 }
