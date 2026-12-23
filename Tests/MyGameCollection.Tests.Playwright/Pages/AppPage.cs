@@ -37,12 +37,31 @@ public sealed class AppPage(IPage page)
     public DialogElement Dialog(string title) =>
         new(page.GetByRole(AriaRole.Dialog, new PageGetByRoleOptions { Name = title, Exact = true }));
 
-    /// <summary>Opens the details of an item.</summary>
-    public async Task<DialogElement> OpenDetailsAsync(string itemTitle, string dialogTitle)
+    /// <summary>Opens a page and presses a button like "Add game", which is also the title of the form it opens.</summary>
+    public async Task<DialogElement> OpenAddFormAsync(string path, string button)
+    {
+        await OpenAsync(path);
+        await Button(button).ClickAsync();
+        return Dialog(button);
+    }
+
+    /// <summary>Opens the read-only details of an item on the page.</summary>
+    public async Task<DialogElement> OpenDetailsAsync(string itemTitle)
     {
         await Item(itemTitle).OpenButton.ClickAsync();
-        return Dialog(dialogTitle);
+        return Dialog(itemTitle);
     }
+
+    /// <summary>Opens the form to change an item on the page. It keeps the title of the details.</summary>
+    public async Task<DialogElement> OpenEditFormAsync(string itemTitle)
+    {
+        var dialog = await OpenDetailsAsync(itemTitle);
+        await dialog.EditAsync();
+        return dialog;
+    }
+
+    /// <summary>Puts the items in an order from the list "Sort by".</summary>
+    public Task SortByAsync(string order) => Toolbar.ChooseAsync("Sort by", order);
 
     /// <summary>Checks that a message pops up in the corner, e.g. "'Zelda' added.".</summary>
     public Task ExpectMessageAsync(string text) =>

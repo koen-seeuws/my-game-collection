@@ -37,11 +37,10 @@ public abstract partial class PlaywrightTest : IAsyncLifetime
             ViewportSize = new ViewportSize { Width = 1400, Height = 1000 }
         });
         await Context.Tracing.StartAsync(new TracingStartOptions { Screenshots = true, Snapshots = true });
-        await Context.RouteAsync(url => !IsApp(url), AnswerForTheInternetAsync);
+        await Context.RouteAsync(Internet(), AnswerForTheInternetAsync);
         Page = await Context.NewPageAsync();
         App = new AppPage(Page);
-        Page.SetDefaultTimeout(10_000);
-        Page.SetDefaultNavigationTimeout(30_000);
+        Page.SetDefaultTimeout(TestEnvironment.Timeout);
     }
 
     public virtual async ValueTask DisposeAsync()
@@ -87,9 +86,10 @@ public abstract partial class PlaywrightTest : IAsyncLifetime
         return user;
     }
 
-    private static bool IsApp(string url) => new Uri(url) is { IsLoopback: true } or { Scheme: not ("http" or "https") };
-
-    /// <summary>Tests don't depend on the internet: IGDB's pictures are made up, and e.g. fonts are left out.</summary>
+    /// <summary>
+    /// Tests don't depend on the internet: IGDB's pictures are made up, and e.g. fonts are left out. Unlike everything on
+    /// the internet, the app itself doesn't use HTTPS here.
+    /// </summary>
     private static Task AnswerForTheInternetAsync(IRoute route) => new Uri(route.Request.Url).Host == "images.igdb.com"
         ? route.FulfillAsync(new RouteFulfillOptions { ContentType = "image/png", BodyBytes = TestPictures.Red })
         : route.AbortAsync();
@@ -99,6 +99,9 @@ public abstract partial class PlaywrightTest : IAsyncLifetime
         var name = NotInFileNames().Replace(TestContext.Current.Test?.TestDisplayName ?? "test", "_");
         return Path.Combine(AppContext.BaseDirectory, "playwright-traces", $"{name[..Math.Min(name.Length, 150)]}.zip");
     }
+
+    [GeneratedRegex("^https://")]
+    private static partial Regex Internet();
 
     [GeneratedRegex(@"[^\w.-]+")]
     private static partial Regex NotInFileNames();

@@ -9,10 +9,8 @@ public sealed class AddGameTests(TestEnvironment environment) : PlaywrightTest(e
     public async Task AddGame_WithTitleAndPlatform_AppearsInTheCollection()
     {
         await SignInAsync();
-        await App.OpenAsync("/games");
+        var dialog = await App.OpenAddFormAsync("/games", "Add game");
 
-        await App.Button("Add game").ClickAsync();
-        var dialog = App.Dialog("Add game");
         await dialog.FillAsync("Title", "Celeste");
         await dialog.FillAsync("Platform", "Nintendo Switch");
         await dialog.SaveAsync();
@@ -25,10 +23,8 @@ public sealed class AddGameTests(TestEnvironment environment) : PlaywrightTest(e
     public async Task AddGame_WithoutTitleAndPlatform_SaysWhatIsMissing()
     {
         var user = await SignInAsync();
-        await App.OpenAsync("/games");
+        var dialog = await App.OpenAddFormAsync("/games", "Add game");
 
-        await App.Button("Add game").ClickAsync();
-        var dialog = App.Dialog("Add game");
         await dialog.Button("Save").ClickAsync();
 
         await Expect(dialog.Root.GetByText("The Title field is required.")).ToBeVisibleAsync();
@@ -41,7 +37,7 @@ public sealed class AddGameTests(TestEnvironment environment) : PlaywrightTest(e
     {
         var user = await SignInAsync();
         await App.OpenAsync("/games");
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var firstOfTheMonth = DateOnly.FromDateTime(DateTime.Today.AddDays(1 - DateTime.Today.Day));
 
         await App.Button("Add game").ClickAsync();
         var dialog = App.Dialog("Add game");
@@ -50,7 +46,7 @@ public sealed class AddGameTests(TestEnvironment environment) : PlaywrightTest(e
         await dialog.FillAsync("Edition", "Limited Edition");
         await dialog.ChooseAsync("Completeness", "Boxed, no manual");
         await dialog.ChooseAsync("Condition", "Near mint");
-        await dialog.PickDayAsync("Purchase date", today.Day);
+        await dialog.PickDayAsync("Purchase date", 1);
         await dialog.FillAsync("Price paid", "24.99");
         await dialog.Option("Secondhand").ClickAsync();
         await dialog.ChooseAsync("Play status", "Playing");
@@ -73,7 +69,7 @@ public sealed class AddGameTests(TestEnvironment environment) : PlaywrightTest(e
             Edition = "Limited Edition",
             Completeness = Completeness.Boxed,
             Condition = ItemCondition.NearMint,
-            PurchaseDate = today,
+            PurchaseDate = firstOfTheMonth,
             PurchasePrice = 24.99m,
             PurchaseOrigin = PurchaseOrigin.Secondhand,
             PlayStatus = PlayStatus.Playing,
@@ -93,10 +89,8 @@ public sealed class AddGameTests(TestEnvironment environment) : PlaywrightTest(e
     public async Task AddGame_Cancelled_AddsNothing()
     {
         var user = await SignInAsync();
-        await App.OpenAsync("/games");
+        var dialog = await App.OpenAddFormAsync("/games", "Add game");
 
-        await App.Button("Add game").ClickAsync();
-        var dialog = App.Dialog("Add game");
         await dialog.FillAsync("Title", "Celeste");
         await dialog.ConfirmAsync("Cancel");
 
@@ -107,10 +101,7 @@ public sealed class AddGameTests(TestEnvironment environment) : PlaywrightTest(e
     public async Task AddGame_ThatIsDigital_AsksNothingAboutTheBox()
     {
         await SignInAsync();
-        await App.OpenAsync("/games");
-
-        await App.Button("Add game").ClickAsync();
-        var dialog = App.Dialog("Add game");
+        var dialog = await App.OpenAddFormAsync("/games", "Add game");
         await Expect(dialog.Field("Completeness")).ToBeVisibleAsync();
         await dialog.Option("Digital").ClickAsync();
 

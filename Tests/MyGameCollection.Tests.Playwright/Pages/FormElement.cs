@@ -24,11 +24,31 @@ public class FormElement(ILocator root)
     {
         await Field(label).ClickAsync();
         await ListOption(option).ClickAsync();
-        await Expect(Field(label)).ToHaveValueAsync(option);
+        await Expect(ListOptions).ToHaveCountAsync(0);
+
+        // MudBlazor shows the choice in an input, or as text when the list doesn't tell it how to write one.
+        if (await Field(label).EvaluateAsync<bool>("field => field instanceof HTMLInputElement"))
+            await Expect(Field(label)).ToHaveValueAsync(option);
+        else
+            await Expect(Field(label)).ToHaveTextAsync(option);
     }
 
+    /// <summary>Ticks or unticks options of a dropdown list of which several can be chosen, and closes the list.</summary>
+    public async Task ToggleOptionsAsync(string label, params string[] options)
+    {
+        await Field(label).ClickAsync();
+        foreach (var option in options)
+            await ListOption(option).ClickAsync();
+
+        await root.Page.Keyboard.PressAsync("Escape");
+        await Expect(ListOptions).ToHaveCountAsync(0);
+    }
+
+    /// <summary>All options of the dropdown list that is open.</summary>
+    public ILocator ListOptions => root.Page.GetByRole(AriaRole.Option);
+
     /// <summary>One of the options of the dropdown list that is open.</summary>
-    public ILocator ListOption(string name) => root.Page.GetByRole(AriaRole.Option).Filter(new LocatorFilterOptions
+    public ILocator ListOption(string name) => ListOptions.Filter(new LocatorFilterOptions
     {
         Has = root.Page.GetByText(name, new PageGetByTextOptions { Exact = true })
     });
@@ -38,7 +58,25 @@ public class FormElement(ILocator root)
     {
         await Field(label).FillAsync(name);
         await Field(label).PressAsync("Enter");
-        await Expect(root.Locator(".name-list-field .mud-chip").GetByText(name, new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Expect(Names(label).GetByText(name, new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+    }
+
+    /// <summary>Removes one of the names below a field that keeps several.</summary>
+    public Task RemoveNameAsync(string label, string name) => Names(label)
+        .Filter(new LocatorFilterOptions { HasText = name })
+        .GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Close", Exact = true })
+        .ClickAsync();
+
+    /// <summary>The names below a field that keeps several, e.g. the developers of a game.</summary>
+    public ILocator Names(string label) => root.Locator(".name-list-field").Filter(HasField(label)).Locator(".mud-chip");
+
+    /// <summary>Empties a dropdown list or date with the cross inside the field.</summary>
+    public async Task ClearAsync(string label)
+    {
+        await root.Locator(".mud-input").Filter(HasField(label))
+            .GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Clear", Exact = true })
+            .ClickAsync();
+        await Expect(Field(label)).ToHaveValueAsync("");
     }
 
     /// <summary>Picks a day of the month that the calendar opens with: this one, when no date was picked yet.</summary>
@@ -48,4 +86,7 @@ public class FormElement(ILocator root)
         await root.Page.Locator(".mud-picker-calendar-day:not(.mud-hidden)")
             .GetByText(day.ToString(), new LocatorGetByTextOptions { Exact = true }).ClickAsync();
     }
+
+    private LocatorFilterOptions HasField(string label) =>
+        new() { Has = root.Page.GetByLabel(label, new PageGetByLabelOptions { Exact = true }) };
 }

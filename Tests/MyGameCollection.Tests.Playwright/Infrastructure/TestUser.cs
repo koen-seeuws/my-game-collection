@@ -14,6 +14,7 @@ using MyGameCollection.Presentation.Contracts.AddOns;
 using MyGameCollection.Presentation.Contracts.Collection;
 using MyGameCollection.Presentation.Contracts.Consoles;
 using MyGameCollection.Presentation.Contracts.Games;
+using MyGameCollection.Presentation.Contracts.Invites;
 using MyGameCollection.Presentation.Contracts.Pictures;
 
 namespace MyGameCollection.Tests.Playwright.Infrastructure;
@@ -31,10 +32,12 @@ public sealed class TestUser : IDisposable
         Converters = { new JsonStringEnumConverter() }
     };
 
+    private readonly string _id;
     private readonly HttpClient _http;
 
     private TestUser(AppUser account, Cookie loginCookie)
     {
+        _id = account.Id;
         Name = $"{account.FirstName} {account.LastName}";
         Email = account.Email!;
         LoginCookie = loginCookie;
@@ -83,6 +86,12 @@ public sealed class TestUser : IDisposable
         SendAsync(HttpMethod.Post, "api/collection/members",
             JsonContent.Create(new ShareCollectionRequest { Email = other.Email, Role = role }, options: JsonOptions));
 
+    public Task ChangeRoleOfAsync(TestUser member, CollectionRole role) =>
+        SendAsync(HttpMethod.Put, $"api/collection/members/{member._id}",
+            JsonContent.Create(new ChangeMemberRoleRequest { Role = role }, options: JsonOptions));
+
+    public Task StopSharingWithAsync(TestUser member) => SendAsync(HttpMethod.Delete, $"api/collection/members/{member._id}");
+
     public async Task DeleteGameAsync(string title) =>
         await SendAsync(HttpMethod.Delete, $"api/games/{(await GetGameAsync(title)).Key}");
 
@@ -97,6 +106,10 @@ public sealed class TestUser : IDisposable
 
     public async Task<GetMyAccessoriesResponse> GetAccessoryAsync(string name) =>
         (await GetAsync<IReadOnlyList<GetMyAccessoriesResponse>>("api/accessories")).Single(a => a.Name == name);
+
+    /// <summary>The invite with this note. Only administrators can see invites.</summary>
+    public async Task<GetInvitesResponse> GetInviteAsync(string note) =>
+        (await GetAsync<IReadOnlyList<GetInvitesResponse>>("api/invites")).Single(i => i.Note == note);
 
     /// <summary>The key of this user's collection, as somebody it is shared with sees it.</summary>
     public async Task<string> GetCollectionKeyAsync() =>

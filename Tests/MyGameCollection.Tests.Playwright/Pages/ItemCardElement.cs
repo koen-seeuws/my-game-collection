@@ -15,6 +15,9 @@ public sealed class ItemCardElement(ILocator root)
 
     public ILocator WishlistBadge => root.Locator(".item-card-badge").GetByText("Wishlist");
 
+    /// <summary>The number on the picture: how many games there are for a console, or how many there are of an accessory.</summary>
+    public ILocator Count => root.Locator(".item-card-badge.end");
+
     public ILocator NotesIcon => root.Locator(".item-card-notes");
 
     /// <summary>Only when there is a picture; otherwise an icon is shown.</summary>

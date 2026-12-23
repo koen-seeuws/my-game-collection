@@ -3,6 +3,9 @@ namespace MyGameCollection.Tests.Playwright.Pages;
 /// <summary>A dialog: the details or the form of an item, or a question.</summary>
 public sealed class DialogElement(ILocator root) : FormElement(root)
 {
+    /// <summary>Whether the item in the details is owned or on the wishlist.</summary>
+    public ILocator Status => Root.Locator(".status-chip");
+
     /// <summary>The value next to a label in the read-only details of an item.</summary>
     public ILocator Detail(string label) => Root.Locator(".detail-field").Filter(new LocatorFilterOptions
     {

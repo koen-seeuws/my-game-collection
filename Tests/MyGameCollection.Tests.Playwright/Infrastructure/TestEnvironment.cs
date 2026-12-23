@@ -15,6 +15,12 @@ namespace MyGameCollection.Tests.Playwright.Infrastructure;
 /// </remarks>
 public sealed class TestEnvironment : IAsyncLifetime
 {
+    /// <summary>
+    /// How many milliseconds something may take before the test fails. Showing the first page takes longest: the browser
+    /// downloads and starts .NET, at the same time as in other tests.
+    /// </summary>
+    public const float Timeout = 30_000;
+
     private IPlaywright _playwright = default!;
 
     public FakeCatalogServer Catalog { get; } = new();
@@ -23,8 +29,7 @@ public sealed class TestEnvironment : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        // Showing the first page takes longest: the browser downloads and starts .NET.
-        SetDefaultExpectTimeout(20_000);
+        SetDefaultExpectTimeout(Timeout);
 
         await Catalog.StartAsync();
         App = new AppServer(Catalog);

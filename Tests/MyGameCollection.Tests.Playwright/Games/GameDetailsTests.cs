@@ -19,7 +19,7 @@ public sealed class GameDetailsTests(TestEnvironment environment) : PlaywrightTe
         });
         await App.OpenAsync("/games");
 
-        var details = await App.OpenDetailsAsync("Celeste", "Celeste");
+        var details = await App.OpenDetailsAsync("Celeste");
 
         await Expect(details.Detail("Platform")).ToHaveTextAsync("Nintendo Switch");
         await Expect(details.Detail("Edition")).ToHaveTextAsync("Collector's Edition");
@@ -36,7 +36,7 @@ public sealed class GameDetailsTests(TestEnvironment environment) : PlaywrightTe
         await App.OpenAsync("/games");
         await Expect(App.Item("Celest").Picture).ToBeVisibleAsync();
 
-        var details = await App.OpenDetailsAsync("Celest", "Celest");
+        var details = await App.OpenDetailsAsync("Celest");
         await details.EditAsync();
         var form = App.Dialog("Celest");
         await form.FillAsync("Title", "Celeste");
@@ -65,10 +65,7 @@ public sealed class GameDetailsTests(TestEnvironment environment) : PlaywrightTe
     public async Task PickFromIgdb_FillsInTheForm()
     {
         await SignInAsync();
-        await App.OpenAsync("/games");
-
-        await App.Button("Add game").ClickAsync();
-        var dialog = App.Dialog("Add game");
+        var dialog = await App.OpenAddFormAsync("/games", "Add game");
         await dialog.PickFromCatalogAsync("Super Mario Odyssey");
 
         await Expect(dialog.Field("Title")).ToHaveValueAsync("Super Mario Odyssey");
