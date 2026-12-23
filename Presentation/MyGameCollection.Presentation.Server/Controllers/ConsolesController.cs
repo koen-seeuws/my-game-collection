@@ -28,10 +28,10 @@ public sealed class ConsolesController : ControllerBase
         (await _dispatcher.QueryAsync(new GetMyConsolesQuery(), cancellationToken)).Select(console => console.ToResponse()).ToList();
 
     [HttpPost]
-    public async Task<IActionResult> AddConsole(AddConsoleRequest request, CancellationToken cancellationToken)
+    public async Task<AddItemResponse> AddConsole(AddConsoleRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
-        return NoContent();
+        var reply = await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        return new AddItemResponse { Key = reply.Key };
     }
 
     [HttpPut("{key:guid}")]

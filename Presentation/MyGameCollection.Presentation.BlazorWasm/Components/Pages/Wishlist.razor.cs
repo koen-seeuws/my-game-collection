@@ -14,6 +14,7 @@ public partial class Wishlist : IDisposable
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private AccessoriesApiService AccessoriesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private NewPicturesService NewPictures { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -67,12 +68,14 @@ public partial class Wishlist : IDisposable
 
     private async Task WishForGameAsync()
     {
+        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
         var model = await ShowFormDialogAsync<GameDialog, GameFormModel>("Add game to wishlist",
-            new GameFormModel { Status = CollectionStatus.Wishlist });
+            new GameFormModel { Status = CollectionStatus.Wishlist }, pictures);
         if (model is null)
             return;
 
-        await ExecuteAsync(() => GamesApi.AddGameAsync(model.ToAddRequest()), $"'{model.Title}' added.");
+        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await GamesApi.AddGameAsync(model.ToAddRequest()), model.Title),
+            $"'{model.Title}' added.");
     }
 
     private async Task OpenGameAsync(GetMyGamesResponse game)
@@ -143,12 +146,14 @@ public partial class Wishlist : IDisposable
 
     private async Task WishForConsoleAsync()
     {
+        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Console);
         var model = await ShowFormDialogAsync<ConsoleDialog, ConsoleFormModel>("Add console to wishlist",
-            new ConsoleFormModel { Status = CollectionStatus.Wishlist });
+            new ConsoleFormModel { Status = CollectionStatus.Wishlist }, pictures);
         if (model is null)
             return;
 
-        await ExecuteAsync(() => ConsolesApi.AddConsoleAsync(model.ToAddRequest()), $"'{model.Name}' added.");
+        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await ConsolesApi.AddConsoleAsync(model.ToAddRequest()), model.Name),
+            $"'{model.Name}' added.");
     }
 
     private async Task OpenConsoleAsync(GetMyConsolesResponse console)
@@ -183,12 +188,14 @@ public partial class Wishlist : IDisposable
 
     private async Task WishForAccessoryAsync()
     {
+        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Accessory);
         var model = await ShowFormDialogAsync<AccessoryDialog, AccessoryFormModel>("Add accessory to wishlist",
-            new AccessoryFormModel { Status = CollectionStatus.Wishlist });
+            new AccessoryFormModel { Status = CollectionStatus.Wishlist }, pictures);
         if (model is null)
             return;
 
-        await ExecuteAsync(() => AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), $"'{model.Name}' added.");
+        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), model.Name),
+            $"'{model.Name}' added.");
     }
 
     private async Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory)
@@ -221,15 +228,15 @@ public partial class Wishlist : IDisposable
 
     // ---- Helpers ----
 
-    /// <summary>Shows a form; an existing item, of which the <paramref name="pictures"/> are given, opens read-only.</summary>
-    private async Task<TModel?> ShowFormDialogAsync<TDialog, TModel>(string title, TModel model, ItemPicturesModel? pictures = null,
+    /// <summary>Shows a form; an existing item opens read-only.</summary>
+    private async Task<TModel?> ShowFormDialogAsync<TDialog, TModel>(string title, TModel model, ItemPicturesModel pictures,
         GetMyGamesResponse? game = null)
         where TDialog : ComponentBase where TModel : class
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
-            { "ReadOnly", pictures is not null },
+            { "ReadOnly", !pictures.IsNew },
             { "Pictures", pictures },
             { "OnPicturesChanged", EventCallback.Factory.Create(this, ReloadAsync) },
             { "Platforms", PlatformsInUse() }

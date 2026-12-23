@@ -27,10 +27,10 @@ public sealed class AccessoriesController : ControllerBase
         (await _dispatcher.QueryAsync(new GetMyAccessoriesQuery(), cancellationToken)).Select(accessory => accessory.ToResponse()).ToList();
 
     [HttpPost]
-    public async Task<IActionResult> AddAccessory(AddAccessoryRequest request, CancellationToken cancellationToken)
+    public async Task<AddItemResponse> AddAccessory(AddAccessoryRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
-        return NoContent();
+        var reply = await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        return new AddItemResponse { Key = reply.Key };
     }
 
     [HttpPut("{key:guid}")]

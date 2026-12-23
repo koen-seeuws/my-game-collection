@@ -5,7 +5,7 @@ using MyGameCollection.Core.Domain;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.AddGame;
 
-public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
+public class AddGameCommandHandler : ICommandHandler<AddGameCommand, AddGameCommandReply>
 {
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IUserContext _userContext;
@@ -16,13 +16,13 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
         _userContext = userContext;
     }
 
-    public async Task HandleAsync(AddGameCommand command, CancellationToken cancellationToken)
+    public async Task<AddGameCommandReply> HandleAsync(AddGameCommand command, CancellationToken cancellationToken)
     {
         var owner = _userContext.UserId;
         var collection = await _repository.GetAsync(owner, cancellationToken)
             ?? throw new InvalidOperationException($"No game collection could be loaded for owner '{owner}'.");
 
-        collection.AddGame(
+        var key = collection.AddGame(
             title: command.Title,
             platform: command.Platform,
             edition: command.Edition,
@@ -49,5 +49,7 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
             catalogId: command.CatalogId);
 
         await _repository.SaveAsync(collection, cancellationToken);
+
+        return new AddGameCommandReply { Key = key };
     }
 }

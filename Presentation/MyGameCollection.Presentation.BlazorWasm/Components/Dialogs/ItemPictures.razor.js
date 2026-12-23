@@ -17,10 +17,26 @@ export function takeDownload(bytes, type, name) {
     return pictures([new File([bytes], name, { type })]);
 }
 
+/** The URLs handed out by show(). */
+const shown = new Set();
+
+/** Lets go of the pictures shown by URL: until then, the browser keeps them in memory. */
+export function forget() {
+    shown.forEach(url => URL.revokeObjectURL(url));
+    shown.clear();
+}
+
 function pictures(files) {
+    const shrunk = [];
     return {
         names: () => files.map(file => file.name),
-        shrink: (index, maxSize) => shrink(files[index], maxSize)
+        shrink: async (index, maxSize) => shrunk[index] = await shrink(files[index], maxSize),
+        /** A URL that shows a picture shrunk before, until forget(). */
+        show: index => {
+            const url = URL.createObjectURL(shrunk[index]);
+            shown.add(url);
+            return url;
+        }
     };
 }
 

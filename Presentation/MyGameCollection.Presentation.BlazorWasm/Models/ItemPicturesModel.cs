@@ -12,7 +12,11 @@ public sealed class ItemPicturesModel
     public const string Igdb = "IGDB";
 
     public required CollectionItemType ItemType { get; init; }
-    public required Guid ItemKey { get; init; }
+
+    /// <summary>The item's key. Empty for an item that is not saved yet: its pictures are kept here until it is.</summary>
+    public required Guid? ItemKey { get; init; }
+
+    public bool IsNew => ItemKey is null;
 
     /// <summary>The item's thumbnail URL. Stays the same when one of the owner's own pictures is chosen instead.</summary>
     public string? WebUrl { get; set; }
@@ -53,7 +57,30 @@ public sealed class ItemPicturesModel
         }
     }
 
-    public string UrlOf(Guid pictureKey) => PicturesApiService.UrlOf(ItemType, ItemKey, pictureKey);
+    public string UrlOf(Guid pictureKey) => ItemKey is { } itemKey
+        ? PicturesApiService.UrlOf(ItemType, itemKey, pictureKey)
+        : _newPictures[pictureKey].Url;
+
+    // ---- Of an item that is not saved yet ----
+
+    private readonly Dictionary<Guid, NewPicture> _newPictures = [];
+
+    /// <summary>Done once all pictures chosen so far are in <see cref="Keys"/>: making them smaller takes a moment.</summary>
+    public Task Adding { get; set; } = Task.CompletedTask;
+
+    /// <summary>Keeps a picture until the item is saved.</summary>
+    /// <returns>A key for it until then; it gets another one when it is really added.</returns>
+    public Guid Keep(NewPicture picture)
+    {
+        var key = Guid.NewGuid();
+        _newPictures.Add(key, picture);
+        return key;
+    }
+
+    /// <summary>One of the pictures in <see cref="Keys"/> of an item that is not saved yet.</summary>
+    public NewPicture NewPictureOf(Guid key) => _newPictures[key];
+
+    public static ItemPicturesModel ForNew(CollectionItemType itemType) => new() { ItemType = itemType, ItemKey = null, Keys = [] };
 
     public static ItemPicturesModel From(GetMyGamesResponse game) => new()
     {

@@ -192,14 +192,11 @@ public sealed class PictureUseCaseTests : IDisposable
         switch (itemType)
         {
             case CollectionItemType.Game:
-                await Dispatcher.SendAsync(new AddGameCommand { Title = "Super Mario World", Platform = "Super Nintendo", ThumbnailUrl = IgdbCover });
-                return (await Dispatcher.QueryAsync(new GetMyGamesQuery())).Single().Key;
+                return (await Dispatcher.SendAsync(new AddGameCommand { Title = "Super Mario World", Platform = "Super Nintendo", ThumbnailUrl = IgdbCover })).Key;
             case CollectionItemType.Console:
-                await Dispatcher.SendAsync(new AddConsoleCommand { Name = "Super Nintendo", Manufacturer = "Nintendo", ThumbnailUrl = IgdbCover });
-                return (await Dispatcher.QueryAsync(new GetMyConsolesQuery())).Single().Key;
+                return (await Dispatcher.SendAsync(new AddConsoleCommand { Name = "Super Nintendo", Manufacturer = "Nintendo", ThumbnailUrl = IgdbCover })).Key;
             default:
-                await Dispatcher.SendAsync(new AddAccessoryCommand { Name = "Super Scope", ThumbnailUrl = IgdbCover });
-                return (await Dispatcher.QueryAsync(new GetMyAccessoriesQuery())).Single().Key;
+                return (await Dispatcher.SendAsync(new AddAccessoryCommand { Name = "Super Scope", ThumbnailUrl = IgdbCover })).Key;
         }
     }
 

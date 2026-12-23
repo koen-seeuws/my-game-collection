@@ -8,8 +8,9 @@ public sealed class AccessoriesApiService(HttpClient http, NavigationManager nav
     public Task<IReadOnlyList<GetMyAccessoriesResponse>> GetMyAccessoriesAsync(CancellationToken cancellationToken = default) =>
         GetAsync<IReadOnlyList<GetMyAccessoriesResponse>>("api/accessories", cancellationToken);
 
-    public Task AddAccessoryAsync(AddAccessoryRequest request, CancellationToken cancellationToken = default) =>
-        PostAsync("api/accessories", request, cancellationToken);
+    /// <returns>The new accessory's key.</returns>
+    public async Task<Guid> AddAccessoryAsync(AddAccessoryRequest request, CancellationToken cancellationToken = default) =>
+        (await PostAsync<AddAccessoryRequest, AddItemResponse>("api/accessories", request, cancellationToken)).Key;
 
     public Task UpdateAccessoryAsync(Guid key, UpdateAccessoryRequest request, CancellationToken cancellationToken = default) =>
         PutAsync($"api/accessories/{key}", request, cancellationToken);

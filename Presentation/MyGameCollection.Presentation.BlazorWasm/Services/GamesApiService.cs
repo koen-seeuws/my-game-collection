@@ -8,8 +8,9 @@ public sealed class GamesApiService(HttpClient http, NavigationManager navigatio
     public Task<IReadOnlyList<GetMyGamesResponse>> GetMyGamesAsync(CancellationToken cancellationToken = default) =>
         GetAsync<IReadOnlyList<GetMyGamesResponse>>("api/games", cancellationToken);
 
-    public Task AddGameAsync(AddGameRequest request, CancellationToken cancellationToken = default) =>
-        PostAsync("api/games", request, cancellationToken);
+    /// <returns>The new game's key.</returns>
+    public async Task<Guid> AddGameAsync(AddGameRequest request, CancellationToken cancellationToken = default) =>
+        (await PostAsync<AddGameRequest, AddItemResponse>("api/games", request, cancellationToken)).Key;
 
     public Task UpdateGameAsync(Guid key, UpdateGameRequest request, CancellationToken cancellationToken = default) =>
         PutAsync($"api/games/{key}", request, cancellationToken);

@@ -5,7 +5,7 @@ using MyGameCollection.Core.Domain;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.AddConsole;
 
-public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand>
+public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand, AddConsoleCommandReply>
 {
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IUserContext _userContext;
@@ -16,13 +16,13 @@ public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand>
         _userContext = userContext;
     }
 
-    public async Task HandleAsync(AddConsoleCommand command, CancellationToken cancellationToken)
+    public async Task<AddConsoleCommandReply> HandleAsync(AddConsoleCommand command, CancellationToken cancellationToken)
     {
         var owner = _userContext.UserId;
         var collection = await _repository.GetAsync(owner, cancellationToken)
             ?? throw new InvalidOperationException($"No game collection could be loaded for owner '{owner}'.");
 
-        collection.AddConsole(
+        var key = collection.AddConsole(
             name: command.Name,
             manufacturer: command.Manufacturer,
             model: command.Model,
@@ -40,5 +40,7 @@ public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand>
             catalogId: command.CatalogId);
 
         await _repository.SaveAsync(collection, cancellationToken);
+
+        return new AddConsoleCommandReply { Key = key };
     }
 }

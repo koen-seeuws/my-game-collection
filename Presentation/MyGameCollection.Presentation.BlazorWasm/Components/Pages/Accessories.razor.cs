@@ -12,6 +12,7 @@ public partial class Accessories : IDisposable
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private AccessoriesApiService AccessoriesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private NewPicturesService NewPictures { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -69,15 +70,17 @@ public partial class Accessories : IDisposable
 
     private async Task AddAccessoryAsync()
     {
-        if (await ShowAccessoryDialogAsync("Add accessory", new AccessoryFormModel { Status = CollectionStatus.Owned }) is not { } model)
+        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Accessory);
+        if (await ShowAccessoryDialogAsync("Add accessory", new AccessoryFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
             return;
 
-        await ExecuteAsync(() => AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), $"'{model.Name}' added.");
+        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), model.Name),
+            $"'{model.Name}' added.");
     }
 
     private async Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
-        if (await ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory), accessory) is not { } model)
+        if (await ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory), ItemPicturesModel.From(accessory)) is not { } model)
             return;
 
         await ExecuteAsync(() => AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
@@ -110,13 +113,13 @@ public partial class Accessories : IDisposable
     }
 
     /// <summary>Shows the accessory form; an <paramref name="existing"/> accessory opens read-only, with its pictures.</summary>
-    private async Task<AccessoryFormModel?> ShowAccessoryDialogAsync(string title, AccessoryFormModel model, GetMyAccessoriesResponse? existing = null)
+    private async Task<AccessoryFormModel?> ShowAccessoryDialogAsync(string title, AccessoryFormModel model, ItemPicturesModel pictures)
     {
         var parameters = new DialogParameters<AccessoryDialog>
         {
             { d => d.Model, model },
-            { d => d.ReadOnly, existing is not null },
-            { d => d.Pictures, existing is null ? null : ItemPicturesModel.From(existing) },
+            { d => d.ReadOnly, !pictures.IsNew },
+            { d => d.Pictures, pictures },
             { d => d.OnPicturesChanged, EventCallback.Factory.Create(this, ReloadAsync) },
             { d => d.Platforms, PlatformsInUse() },
             { d => d.Manufacturers, _accessories.Select(a => a.Manufacturer).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList() }

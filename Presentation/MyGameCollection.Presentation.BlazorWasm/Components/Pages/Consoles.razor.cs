@@ -12,6 +12,7 @@ public partial class Consoles : IDisposable
     [Inject] private GamesApiService GamesApi { get; set; } = default!;
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private NewPicturesService NewPictures { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -62,15 +63,17 @@ public partial class Consoles : IDisposable
 
     private async Task AddConsoleAsync()
     {
-        if (await ShowConsoleDialogAsync("Add console", new ConsoleFormModel { Status = CollectionStatus.Owned }) is not { } model)
+        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Console);
+        if (await ShowConsoleDialogAsync("Add console", new ConsoleFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
             return;
 
-        await ExecuteAsync(() => ConsolesApi.AddConsoleAsync(model.ToAddRequest()), $"'{model.Name}' added.");
+        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await ConsolesApi.AddConsoleAsync(model.ToAddRequest()), model.Name),
+            $"'{model.Name}' added.");
     }
 
     private async Task OpenConsoleAsync(GetMyConsolesResponse console)
     {
-        if (await ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console), console) is not { } model)
+        if (await ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console), ItemPicturesModel.From(console)) is not { } model)
             return;
 
         await ExecuteAsync(() => ConsolesApi.UpdateConsoleAsync(console.Key, model.ToUpdateRequest()), $"'{model.Name}' updated.");
@@ -103,13 +106,13 @@ public partial class Consoles : IDisposable
     }
 
     /// <summary>Shows the console form; an <paramref name="existing"/> console opens read-only, with its pictures.</summary>
-    private async Task<ConsoleFormModel?> ShowConsoleDialogAsync(string title, ConsoleFormModel model, GetMyConsolesResponse? existing = null)
+    private async Task<ConsoleFormModel?> ShowConsoleDialogAsync(string title, ConsoleFormModel model, ItemPicturesModel pictures)
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
-            { "ReadOnly", existing is not null },
-            { "Pictures", existing is null ? null : ItemPicturesModel.From(existing) },
+            { "ReadOnly", !pictures.IsNew },
+            { "Pictures", pictures },
             { "OnPicturesChanged", EventCallback.Factory.Create(this, ReloadAsync) },
             { "Platforms", PlatformsInUse() }
         };

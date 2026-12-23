@@ -113,10 +113,7 @@
                 <DetailField Wide="true"><span class="detail-notes">@Model.Notes</span></DetailField>
             }
 
-            @if (Pictures is not null)
-            {
-                <ItemPictures Pictures="Pictures" ItemName="@Model.Title" WebUrl="@Model.ThumbnailUrl" />
-            }
+            <ItemPictures Pictures="Pictures" ItemName="@Model.Title" WebUrl="@Model.ThumbnailUrl" />
         </MudGrid>
         @if (GameKey is { } gameKey)
         {
@@ -130,8 +127,8 @@
 @code {
     [Parameter, EditorRequired] public GameFormModel Model { get; set; } = default!;
 
-    /// <summary>The game's pictures, to look at them. Empty for a game that is not saved yet.</summary>
-    [Parameter] public ItemPicturesModel? Pictures { get; set; }
+    /// <summary>The game's pictures, to look at them.</summary>
+    [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
 
     /// <summary>The game's key, to manage its add-ons. Empty for a game that is not saved yet.</summary>
     [Parameter] public Guid? GameKey { get; set; }

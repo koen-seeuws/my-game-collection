@@ -304,24 +304,8 @@
                         </MudItem>
                     }
                     <FormSection Title="Pictures & notes" Icon="@Icons.Material.Outlined.Image" />
-                    @if (Pictures is null)
-                    {
-                        <MudItem xs="12">
-                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-                                <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.VideogameAsset" Class="thumbnail-preview" />
-                                <MudTextField @bind-Value="Model.ThumbnailUrl" For="() => Model.ThumbnailUrl" Label="Thumbnail URL"
-                                              Variant="Variant.Outlined" MaxLength="500" Immediate="true" Clearable="true"
-                                              Placeholder="https://..." HelperText="Filled in from IGDB when available"
-                                              Class="flex-grow-1" />
-                            </MudStack>
-                        </MudItem>
-                        <OwnPicturesHint />
-                    }
-                    else
-                    {
-                        <ItemPictures Pictures="Pictures" ItemName="@Model.Title" @bind-WebUrl="Model.ThumbnailUrl" Editable="true"
-                                      OnChanged="OnPicturesChanged" />
-                    }
+                    <ItemPictures Pictures="Pictures" ItemName="@Model.Title" @bind-WebUrl="Model.ThumbnailUrl" Editable="true"
+                                  OnChanged="OnPicturesChanged" />
                     <MudItem xs="12">
                         <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
                                       Lines="3" MaxLength="2000" />
@@ -360,9 +344,9 @@
     [Parameter]
     public bool ReadOnly { get; set; }
 
-    /// <summary>The pictures of an existing game: its details show them, its form also changes them.</summary>
-    [Parameter]
-    public ItemPicturesModel? Pictures { get; set; }
+    /// <summary>The game's pictures: its details show them, its form also changes them.</summary>
+    [Parameter, EditorRequired]
+    public ItemPicturesModel Pictures { get; set; } = default!;
 
     /// <summary>Raised after a picture was added or deleted, or another thumbnail was chosen, so the page behind can reload.</summary>
     [Parameter]

@@ -13,6 +13,7 @@ public partial class Dashboard : IDisposable
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private CollectionApiService CollectionApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private NewPicturesService NewPictures { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -107,28 +108,33 @@ public partial class Dashboard : IDisposable
 
     private async Task AddGameAsync()
     {
+        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
         if (await ShowFormDialogAsync<GameDialog, GameFormModel>("Add game",
-                new GameFormModel { Status = CollectionStatus.Owned }) is not { } model)
+                new GameFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
             return;
 
-        await ExecuteAsync(() => GamesApi.AddGameAsync(model.ToAddRequest()), $"'{model.Title}' added.");
+        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await GamesApi.AddGameAsync(model.ToAddRequest()), model.Title),
+            $"'{model.Title}' added.");
     }
 
     private async Task AddConsoleAsync()
     {
+        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Console);
         if (await ShowFormDialogAsync<ConsoleDialog, ConsoleFormModel>("Add console",
-                new ConsoleFormModel { Status = CollectionStatus.Owned }) is not { } model)
+                new ConsoleFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
             return;
 
-        await ExecuteAsync(() => ConsolesApi.AddConsoleAsync(model.ToAddRequest()), $"'{model.Name}' added.");
+        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await ConsolesApi.AddConsoleAsync(model.ToAddRequest()), model.Name),
+            $"'{model.Name}' added.");
     }
 
-    private async Task<TModel?> ShowFormDialogAsync<TDialog, TModel>(string title, TModel model)
+    private async Task<TModel?> ShowFormDialogAsync<TDialog, TModel>(string title, TModel model, ItemPicturesModel pictures)
         where TDialog : ComponentBase where TModel : class
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
+            { "Pictures", pictures },
             // Platform names already in use, suggested first when entering a game or console.
             { "Platforms", _summary?.Platforms.Select(p => p.Platform).ToList() ?? [] }
         };

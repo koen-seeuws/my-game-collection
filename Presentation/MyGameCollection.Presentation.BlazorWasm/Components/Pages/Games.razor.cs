@@ -12,6 +12,7 @@ public partial class Games : IDisposable
     [Inject] private GamesApiService GamesApi { get; set; } = default!;
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private NewPicturesService NewPictures { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -58,15 +59,17 @@ public partial class Games : IDisposable
 
     private async Task AddGameAsync()
     {
-        if (await ShowGameDialogAsync("Add game", new GameFormModel { Status = CollectionStatus.Owned }) is not { } model)
+        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
+        if (await ShowGameDialogAsync("Add game", new GameFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
             return;
 
-        await ExecuteAsync(() => GamesApi.AddGameAsync(model.ToAddRequest()), $"'{model.Title}' added.");
+        await ExecuteAsync(async () => await NewPictures.AddAsync(pictures, await GamesApi.AddGameAsync(model.ToAddRequest()), model.Title),
+            $"'{model.Title}' added.");
     }
 
     private async Task OpenGameAsync(GetMyGamesResponse game)
     {
-        if (await ShowGameDialogAsync(game.Title, GameFormModel.From(game), game) is not { } model)
+        if (await ShowGameDialogAsync(game.Title, GameFormModel.From(game), ItemPicturesModel.From(game), game) is not { } model)
             return;
 
         await ExecuteAsync(() => GamesApi.UpdateGameAsync(game.Key, model.ToUpdateRequest()), $"'{model.Title}' updated.");
@@ -103,7 +106,8 @@ public partial class Games : IDisposable
     }
 
     /// <summary>Shows the game form; an <paramref name="existing"/> game opens read-only, with its add-ons and pictures.</summary>
-    private async Task<GameFormModel?> ShowGameDialogAsync(string title, GameFormModel model, GetMyGamesResponse? existing = null)
+    private async Task<GameFormModel?> ShowGameDialogAsync(string title, GameFormModel model, ItemPicturesModel pictures,
+        GetMyGamesResponse? existing = null)
     {
         var parameters = new DialogParameters
         {
@@ -112,7 +116,7 @@ public partial class Games : IDisposable
             { "GameKey", existing?.Key },
             { "AddOns", existing?.AddOns ?? [] },
             { "OnAddOnsChanged", EventCallback.Factory.Create(this, ReloadAsync) },
-            { "Pictures", existing is null ? null : ItemPicturesModel.From(existing) },
+            { "Pictures", pictures },
             { "OnPicturesChanged", EventCallback.Factory.Create(this, ReloadAsync) },
             { "Platforms", _platformsInUse },
             { "Companies", _games.SelectMany(g => g.Developers.Concat(g.Publishers)).ToList() }

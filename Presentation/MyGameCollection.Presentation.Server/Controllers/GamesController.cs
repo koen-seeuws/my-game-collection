@@ -28,10 +28,10 @@ public sealed class GamesController : ControllerBase
         (await _dispatcher.QueryAsync(new GetMyGamesQuery(), cancellationToken)).Select(game => game.ToResponse()).ToList();
 
     [HttpPost]
-    public async Task<IActionResult> AddGame(AddGameRequest request, CancellationToken cancellationToken)
+    public async Task<AddItemResponse> AddGame(AddGameRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
-        return NoContent();
+        var reply = await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        return new AddItemResponse { Key = reply.Key };
     }
 
     [HttpPut("{key:guid}")]
