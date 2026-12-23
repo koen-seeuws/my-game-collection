@@ -1,8 +1,8 @@
 name: CI
 
 # Builds the solution and runs the tests for every pull request and every push to main. The unit tests and the Playwright
-# tests, which use the app in a browser, each have a job of their own: they run at the same time, and show up as separate
-# checks. The ruleset of main refers to the jobs by name, so renaming one means changing it there as well.
+# tests, which use the app in a browser, each have a job of their own: they show up as separate checks, and run at the
+# same time once the build has succeeded. The ruleset of main refers to the jobs by name, so renaming one means changing it there as well.
 on:
   pull_request:
   push:
@@ -30,6 +30,7 @@ jobs:
       - run: dotnet build MyGameCollection.slnx --configuration Release --no-restore
 
   unit-tests:
+    needs: build
     runs-on: ubuntu-latest
     env:
       PROJECT: Tests/MyGameCollection.Tests.UnitTests
@@ -52,6 +53,7 @@ jobs:
           path: '**/TestResults/*.trx'
 
   playwright-tests:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
