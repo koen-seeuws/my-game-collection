@@ -24,6 +24,7 @@
     <Project Path="Presentation/MyGameCollection.Presentation.Server/MyGameCollection.Presentation.Server.csproj" />
   </Folder>
   <Folder Name="/5. Tests/">
+    <Project Path="Tests/MyGameCollection.Tests.Playwright/MyGameCollection.Tests.Playwright.csproj" />
     <Project Path="Tests/MyGameCollection.Tests.UnitTests/MyGameCollection.Tests.UnitTests.csproj" />
   </Folder>
 </Solution>
