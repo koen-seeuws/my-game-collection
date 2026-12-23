@@ -58,6 +58,8 @@
     /// <summary>Whether the first picture to show is in view. The pictures stay hidden until then, so no other one flashes by.</summary>
     private bool _started;
 
+    private bool _disposed;
+
     protected override void OnInitialized() => _index = Start;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -68,14 +70,21 @@
         try
         {
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./" + Assets["Components/Dialogs/PictureCarousel.razor.js"]);
-            _self = DotNetObjectReference.Create(this);
-            _controls = await _module.InvokeAsync<IJSObjectReference>("start", _carousel, _index, AutoFocus, _self);
+            // When the dialog was closed or switched to its form meanwhile, the pictures are gone.
+            if (!_disposed)
+            {
+                _self = DotNetObjectReference.Create(this);
+                _controls = await _module.InvokeAsync<IJSObjectReference>("start", _carousel, _index, AutoFocus, _self);
+            }
         }
         finally
         {
             _started = true;
             StateHasChanged();
         }
+
+        if (_disposed)
+            await ReleaseAsync();
     }
 
     /// <summary>Called when another picture comes into view.</summary>
@@ -92,7 +101,13 @@
             await _controls.InvokeVoidAsync("step", by);
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        return ReleaseAsync();
+    }
+
+    private async ValueTask ReleaseAsync()
     {
         try
         {
