@@ -2,7 +2,6 @@ using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.DeleteGame;
 using MyGameCollection.Application.Abstractions.Persistence;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
-using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
 
@@ -28,13 +27,13 @@ public class DeleteGameCommandHandler : ICommandHandler<DeleteGameCommand>
         var collection = await _repository.GetAsync(owner, cancellationToken)
             ?? throw new InvalidOperationException($"No game collection could be loaded for owner '{owner}'.");
 
-        var pictures = collection.PicturesOf(CollectionItemType.Game, command.Key);
         collection.DeleteGame(command.Key);
 
         await _repository.SaveAsync(collection, cancellationToken);
 
-        // Last: when this fails, the transaction is rolled back and the game is still there to delete again.
-        await _pictureStorage.DeleteAllAsync(collection.AggregateKey, CollectionItemType.Game, command.Key,
-            pictures.All.Select(p => p.Key), cancellationToken);
+        // Last, as this can't be undone, and not stopped halfway when the browser goes away. When it fails, the
+        // transaction is rolled back and the game is still there to delete again.
+        await _pictureStorage.DeleteFolderAsync(new PictureFolder(collection.AggregateKey, CollectionItemType.Game, command.Key),
+            CancellationToken.None);
     }
 }

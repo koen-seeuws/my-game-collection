@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Xml.Linq;
 using Azure.Core.Pipeline;
 using Azure.Storage.Blobs;
 using Microsoft.Extensions.Configuration;
@@ -48,6 +49,11 @@ public sealed class PictureStorageTests : IDisposable
 
         (await ReadAsync(storage, NewLocation())).Should().BeNull();
         await storage.Awaiting(s => s.DeleteAsync(NewLocation())).Should().NotThrowAsync();
+        await storage.Awaiting(s => s.DeleteFolderAsync(FolderOf(NewLocation()))).Should().NotThrowAsync();
+
+        // Neither when there are pictures, but none of that item.
+        await UploadAsync(storage, NewLocation(), PictureSamples.Jpeg);
+        await storage.Awaiting(s => s.DeleteFolderAsync(FolderOf(NewLocation()))).Should().NotThrowAsync();
     }
 
     [Theory]
@@ -66,6 +72,30 @@ public sealed class PictureStorageTests : IDisposable
         (await ReadAsync(storage, deleted)).Should().BeNull();
     }
 
+    [Theory]
+    [MemberData(nameof(Storages))]
+    public async Task Deleting_the_folder_of_an_item_deletes_all_its_pictures_and_no_others(string kind)
+    {
+        var storage = Storage(kind);
+        var first = NewLocation();
+        var second = first with { PictureKey = Guid.NewGuid() };
+        PictureLocation[] others =
+        [
+            first with { ItemKey = Guid.NewGuid() },
+            first with { ItemType = CollectionItemType.Console },
+            first with { CollectionId = Guid.NewGuid().ToString() }
+        ];
+        foreach (var location in (PictureLocation[])[first, second, .. others])
+            await UploadAsync(storage, location, PictureSamples.Jpeg);
+
+        await storage.DeleteFolderAsync(FolderOf(first));
+
+        (await ReadAsync(storage, first)).Should().BeNull();
+        (await ReadAsync(storage, second)).Should().BeNull();
+        foreach (var other in others)
+            (await ReadAsync(storage, other)).Should().Equal(PictureSamples.Jpeg);
+    }
+
     [Fact]
     public async Task On_disk_a_picture_is_a_file_at_its_path()
     {
@@ -78,6 +108,45 @@ public sealed class PictureStorageTests : IDisposable
         await Disk().DeleteAsync(location);
         Directory.Exists(Path.GetDirectoryName(file)).Should().BeFalse("the item has no pictures anymore");
         Directory.Exists(_folder).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task On_disk_the_folder_of_an_item_is_deleted_itself_too()
+    {
+        var location = NewLocation();
+        var folder = Path.Combine([_folder, .. FolderOf(location).Path.Split('/')]);
+        await UploadAsync(Disk(), location, PictureSamples.Png);
+        await File.WriteAllTextAsync(Path.Combine(folder, ".DS_Store"), "not a picture");
+
+        await Disk().DeleteFolderAsync(FolderOf(location));
+
+        Directory.Exists(folder).Should().BeFalse();
+        Directory.Exists(Path.GetDirectoryName(folder)).Should().BeTrue("that is where the other games are");
+    }
+
+    [Fact]
+    public async Task On_disk_a_folder_that_cannot_be_deleted_is_reported()
+    {
+        if (OperatingSystem.IsWindows())
+            return; // It has no such file modes.
+
+        var location = NewLocation();
+        var folder = Path.Combine([_folder, .. FolderOf(location).Path.Split('/')]);
+        await UploadAsync(Disk(), location, PictureSamples.Jpeg);
+        var mode = File.GetUnixFileMode(folder);
+        File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+
+        try
+        {
+            (await Disk().Awaiting(s => s.DeleteFolderAsync(FolderOf(location)))
+                .Should().ThrowAsync<PictureStorageUnavailableException>()).Which.Message.Should().NotContain(_folder);
+        }
+        finally
+        {
+            File.SetUnixFileMode(folder, mode);
+        }
+
+        (await ReadAsync(Disk(), location)).Should().Equal(PictureSamples.Jpeg);
     }
 
     [Fact]
@@ -126,6 +195,7 @@ public sealed class PictureStorageTests : IDisposable
         await storage.Awaiting(s => UploadAsync(s, NewLocation(), PictureSamples.Jpeg)).Should().ThrowAsync<PictureStorageUnavailableException>();
         await storage.Awaiting(s => s.DownloadAsync(NewLocation())).Should().ThrowAsync<PictureStorageUnavailableException>();
         await storage.Awaiting(s => s.DeleteAsync(NewLocation())).Should().ThrowAsync<PictureStorageUnavailableException>();
+        await storage.Awaiting(s => s.DeleteFolderAsync(FolderOf(NewLocation()))).Should().ThrowAsync<PictureStorageUnavailableException>();
     }
 
     [Fact]
@@ -178,6 +248,8 @@ public sealed class PictureStorageTests : IDisposable
     private static PictureLocation NewLocation() =>
         new(GameCollectionBuilder.Owner, CollectionItemType.Game, Guid.NewGuid(), Guid.NewGuid());
 
+    private static PictureFolder FolderOf(PictureLocation location) => new(location.CollectionId, location.ItemType, location.ItemKey);
+
     private static async Task UploadAsync(IPictureStorageService storage, PictureLocation location, byte[] content)
     {
         using var stream = new MemoryStream(content);
@@ -212,6 +284,9 @@ public sealed class PictureStorageTests : IDisposable
                 return Error(HttpStatusCode.Forbidden, "AuthenticationFailed");
 
             var path = Uri.UnescapeDataString(request.RequestUri!.AbsolutePath);
+            if (request.RequestUri.Query.Contains("comp=list"))
+                return CreatedContainers.Count == 0 ? Error(HttpStatusCode.NotFound, "ContainerNotFound") : List(path, request.RequestUri.Query);
+
             if (request.RequestUri.Query.Contains("restype=container"))
             {
                 CreatedContainers.Add(path.Split('/')[^1]);
@@ -240,6 +315,19 @@ public sealed class PictureStorageTests : IDisposable
 
             var reply = Reply(HttpStatusCode.OK);
             reply.Content = new ByteArrayContent(blob.Content);
+            return reply;
+        }
+
+        /// <summary>The names of the blobs in a container that start with the asked prefix, all on one page.</summary>
+        private HttpResponseMessage List(string container, string query)
+        {
+            var prefix = query.TrimStart('?').Split('&').Single(p => p.StartsWith("prefix="))["prefix=".Length..];
+            var names = Blobs.Keys.Select(path => path[$"{container}/".Length..]).Where(name => name.StartsWith(Uri.UnescapeDataString(prefix)));
+
+            var reply = Reply(HttpStatusCode.OK);
+            reply.Content = new StringContent(new XElement("EnumerationResults",
+                new XElement("Blobs", names.Select(name => new XElement("Blob", new XElement("Name", name), new XElement("Properties")))),
+                new XElement("NextMarker")).ToString(), null, "application/xml");
             return reply;
         }
 

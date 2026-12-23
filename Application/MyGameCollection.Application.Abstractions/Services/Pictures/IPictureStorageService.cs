@@ -19,4 +19,13 @@ public interface IPictureStorageService
     /// <summary>Deletes a picture. Does nothing when there is no picture there.</summary>
     /// <exception cref="PictureStorageUnavailableException">The picture could not be deleted.</exception>
     Task DeleteAsync(PictureLocation location, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes everything in an item's folder, also images the collection doesn't know (anymore). Does nothing when there
+    /// is no such folder.
+    /// </summary>
+    /// <exception cref="PictureStorageUnavailableException">
+    /// Not everything could be deleted. Some pictures may be gone already; it can simply be tried again.
+    /// </exception>
+    Task DeleteFolderAsync(PictureFolder folder, CancellationToken cancellationToken = default);
 }

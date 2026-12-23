@@ -19,7 +19,7 @@ internal sealed class DiskPictureStorageService : IPictureStorageService
     // The content type is not kept: files don't have one, and the collection knows it.
     public async Task UploadAsync(PictureLocation location, Stream content, string contentType, CancellationToken cancellationToken = default)
     {
-        var path = FullPathOf(location);
+        var path = FullPathOf(location.Path);
 
         try
         {
@@ -41,7 +41,7 @@ internal sealed class DiskPictureStorageService : IPictureStorageService
 
     public Task<Stream?> DownloadAsync(PictureLocation location, CancellationToken cancellationToken = default)
     {
-        var path = FullPathOf(location);
+        var path = FullPathOf(location.Path);
 
         try
         {
@@ -60,7 +60,7 @@ internal sealed class DiskPictureStorageService : IPictureStorageService
 
     public Task DeleteAsync(PictureLocation location, CancellationToken cancellationToken = default)
     {
-        var path = FullPathOf(location);
+        var path = FullPathOf(location.Path);
 
         try
         {
@@ -79,7 +79,26 @@ internal sealed class DiskPictureStorageService : IPictureStorageService
         return Task.CompletedTask;
     }
 
-    private string FullPathOf(PictureLocation location) => Path.Combine([_rootFolder, .. location.Path.Split('/')]);
+    public Task DeleteFolderAsync(PictureFolder folder, CancellationToken cancellationToken = default)
+    {
+        var path = FullPathOf(folder.Path);
+
+        try
+        {
+            Directory.Delete(path, recursive: true);
+        }
+        catch (DirectoryNotFoundException)
+        {
+        }
+        catch (Exception exception) when (IsDiskProblem(exception))
+        {
+            throw Unavailable(exception, path, "The pictures could not be deleted. Try again later.");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private string FullPathOf(string storagePath) => Path.Combine([_rootFolder, .. storagePath.Split('/')]);
 
     /// <summary>Tidies up the folder of an item without pictures. Leaving it behind does no harm.</summary>
     private static void DeleteFolderWhenEmpty(string folder)
