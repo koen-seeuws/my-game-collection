@@ -160,10 +160,11 @@ internal sealed class IgdbGameCatalogService(IgdbClient igdb, IOptions<IgdbOptio
         var platforms = await igdb.QueryAsync<IgdbPlatform>("platforms",
             $"search {IgdbClient.Quote(search.Trim())}; fields {ConsoleFields}; limit {options.Value.SearchLimit};",
             cancellationToken);
+        var manufacturers = await IgdbManufacturers.FindAsync(igdb, platforms, cancellationToken);
 
         return platforms
             .Where(platform => !string.IsNullOrWhiteSpace(platform.Name))
-            .Select(ToCatalogConsole)
+            .Select(platform => ToCatalogConsole(platform, manufacturers.GetValueOrDefault(platform.Id)))
             .ToList();
     }
 
@@ -171,10 +172,11 @@ internal sealed class IgdbGameCatalogService(IgdbClient igdb, IOptions<IgdbOptio
     {
         var platforms = await igdb.QueryAsync<IgdbPlatform>("platforms",
             $"fields {ConsoleFields}; where id = {consoleId}; limit 1;", cancellationToken);
+        var manufacturers = await IgdbManufacturers.FindAsync(igdb, platforms, cancellationToken);
 
         return platforms
             .Where(platform => !string.IsNullOrWhiteSpace(platform.Name))
-            .Select(ToCatalogConsole)
+            .Select(platform => ToCatalogConsole(platform, manufacturers.GetValueOrDefault(platform.Id)))
             .FirstOrDefault();
     }
 
@@ -182,10 +184,10 @@ internal sealed class IgdbGameCatalogService(IgdbClient igdb, IOptions<IgdbOptio
     private static readonly string ConsoleFields =
         "name, abbreviation, alternative_name, platform_logo.image_id, " +
         "versions.name, versions.platform_logo.image_id, " +
-        "versions.companies.manufacturer, versions.companies.company.name, " +
+        $"{IgdbManufacturers.Fields}, " +
         ReleaseDateFields("versions.platform_version_release_dates");
 
-    private static CatalogConsoleDto ToCatalogConsole(IgdbPlatform platform)
+    private static CatalogConsoleDto ToCatalogConsole(IgdbPlatform platform, string? manufacturer)
     {
         var versions = platform.Versions ?? [];
         return new CatalogConsoleDto
@@ -194,11 +196,7 @@ internal sealed class IgdbGameCatalogService(IgdbClient igdb, IOptions<IgdbOptio
             Name = platform.Name!,
             Abbreviation = platform.Abbreviation,
             AlternativeName = platform.AlternativeName,
-            Manufacturer = versions
-                .SelectMany(v => v.Companies ?? [])
-                .Where(c => c.Manufacturer && !string.IsNullOrWhiteSpace(c.Company?.Name))
-                .Select(c => c.Company!.Name)
-                .FirstOrDefault(),
+            Manufacturer = manufacturer,
             // The earliest release of any of the platform's versions (models / revisions).
             ReleaseDate = versions.Select(FirstReleaseDate).Min(),
             LogoUrl = IgdbClient.ImageUrl(platform.PlatformLogo?.ImageId, "t_thumb"),
