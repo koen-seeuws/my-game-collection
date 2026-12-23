@@ -54,8 +54,8 @@ public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand>
             // The images go before the console: a picture of it always has an image.
             foreach (var content in command.Pictures)
             {
-                var contentType = PictureFormat.ContentTypeOf(content)
-                    ?? throw new ArgumentException("The file is not a picture that can be added.");
+                // The validator only lets pictures through.
+                var contentType = PictureFormat.ContentTypeOf(content)!;
                 console = console.AddPicture(contentType);
                 var pictureKey = console.Pictures.All[^1].Key;
                 added.Add(pictureKey);

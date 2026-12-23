@@ -58,8 +58,8 @@ public class UpdateAccessoryCommandHandler : ICommandHandler<UpdateAccessoryComm
             // The images go before the accessory: a picture of it always has an image.
             foreach (var content in command.Pictures.Added)
             {
-                var contentType = PictureFormat.ContentTypeOf(content)
-                    ?? throw new ArgumentException("The file is not a picture that can be added.");
+                // The validator only lets pictures through.
+                var contentType = PictureFormat.ContentTypeOf(content)!;
                 accessory = accessory.AddPicture(contentType);
                 var pictureKey = accessory.Pictures.All[^1].Key;
                 added.Add(pictureKey);

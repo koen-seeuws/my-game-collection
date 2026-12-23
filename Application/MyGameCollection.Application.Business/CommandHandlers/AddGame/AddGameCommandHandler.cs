@@ -63,8 +63,8 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
             // The images go before the game: a picture of it always has an image.
             foreach (var content in command.Pictures)
             {
-                var contentType = PictureFormat.ContentTypeOf(content)
-                    ?? throw new ArgumentException("The file is not a picture that can be added.");
+                // The validator only lets pictures through.
+                var contentType = PictureFormat.ContentTypeOf(content)!;
                 game = game.AddPicture(contentType);
                 var pictureKey = game.Pictures.All[^1].Key;
                 added.Add(pictureKey);

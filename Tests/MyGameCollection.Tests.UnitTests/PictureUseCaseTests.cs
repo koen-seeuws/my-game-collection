@@ -216,6 +216,25 @@ public sealed class PictureUseCaseTests : IDisposable
         _storage.Pictures.Should().HaveCount(CollectionItemLimits.MaxPictures);
     }
 
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
+    public async Task A_file_that_is_not_a_picture_is_refused_by_the_validator(CollectionItemType itemType)
+    {
+        // The handlers rely on it: they don't check it again.
+        var file = "<html>"u8.ToArray();
+
+        await this.Awaiting(t => t.AddItemAsync(itemType, [PictureSamples.Jpeg, file])).Should().ThrowAsync<CommandValidationException>();
+        (await PicturesAsync(itemType)).Should().BeNull("there is no item");
+        _storage.Pictures.Should().BeEmpty();
+
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg]);
+        var before = await PicturesAsync(itemType);
+
+        await this.Awaiting(t => t.SaveAsync(itemType, item, Add(PictureSamples.Png, file))).Should().ThrowAsync<CommandValidationException>();
+        (await PicturesAsync(itemType)).Should().BeEquivalentTo(before);
+        _storage.Pictures.Should().ContainSingle();
+    }
+
     // ---- All of it is saved, or nothing. Every handler does this itself, so each of them is tested. ----
 
     [Theory]
