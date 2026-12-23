@@ -12,7 +12,6 @@ public partial class Accessories : IDisposable
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private AccessoriesApiService AccessoriesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
-    [Inject] private PictureChangesService PictureChanges { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -68,28 +67,11 @@ public partial class Accessories : IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    private async Task AddAccessoryAsync()
-    {
-        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Accessory);
-        if (await ShowAccessoryDialogAsync("Add accessory", new AccessoryFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
-            return;
+    private Task AddAccessoryAsync() => ShowAccessoryDialogAsync("Add accessory", new AccessoryFormModel { Status = CollectionStatus.Owned },
+        ItemPicturesModel.ForNew(CollectionItemType.Accessory));
 
-        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await AccessoriesApi.AddAccessoryAsync(model.ToAddRequest()), model.Name),
-            $"'{model.Name}' added.");
-    }
-
-    private async Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory)
-    {
-        var pictures = ItemPicturesModel.From(accessory);
-        if (await ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory), pictures) is not { } model)
-            return;
-
-        await ExecuteAsync(async () =>
-        {
-            await AccessoriesApi.UpdateAccessoryAsync(accessory.Key, model.ToUpdateRequest());
-            await PictureChanges.SaveAsync(pictures, accessory.Key, model.Name);
-        }, $"'{model.Name}' updated.");
-    }
+    private Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory) => ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory),
+        ItemPicturesModel.From(accessory));
 
     private async Task DeleteAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
@@ -118,20 +100,19 @@ public partial class Accessories : IDisposable
     }
 
     /// <summary>Shows the accessory form; an existing accessory opens read-only, with its pictures.</summary>
-    private async Task<AccessoryFormModel?> ShowAccessoryDialogAsync(string title, AccessoryFormModel model, ItemPicturesModel pictures)
+    private Task ShowAccessoryDialogAsync(string title, AccessoryFormModel model, ItemPicturesModel pictures)
     {
         var parameters = new DialogParameters<AccessoryDialog>
         {
             { d => d.Model, model },
             { d => d.ReadOnly, !pictures.IsNew },
             { d => d.Pictures, pictures },
+            { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
             { d => d.Platforms, PlatformsInUse() },
             { d => d.Manufacturers, _accessories.Select(a => a.Manufacturer).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList() }
         };
-        var dialog = await DialogService.ShowAsync<AccessoryDialog>(title, parameters,
+        return DialogService.ShowAsync<AccessoryDialog>(title, parameters,
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
-
-        return await dialog.Result is { Canceled: false, Data: AccessoryFormModel result } ? result : null;
     }
 
     private async Task ExecuteAsync(Func<Task> call, string successMessage)

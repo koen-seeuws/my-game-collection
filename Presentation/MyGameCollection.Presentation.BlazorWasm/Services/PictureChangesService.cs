@@ -1,4 +1,3 @@
-using MudBlazor;
 using MyGameCollection.Presentation.BlazorWasm.Models;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
@@ -7,64 +6,55 @@ namespace MyGameCollection.Presentation.BlazorWasm.Services;
 public sealed class PictureChangesService
 {
     private readonly PicturesApiService _picturesApi;
-    private readonly ISnackbar _snackbar;
 
-    public PictureChangesService(PicturesApiService picturesApi, ISnackbar snackbar)
+    public PictureChangesService(PicturesApiService picturesApi)
     {
         _picturesApi = picturesApi;
-        _snackbar = snackbar;
     }
 
     /// <summary>
-    /// Deletes and adds the item's pictures and chooses its thumbnail, as in its form. Doesn't fail when that is not
-    /// possible, as the item itself is saved by then: the user is told instead.
+    /// Deletes and adds the item's pictures and chooses its thumbnail. What succeeds is remembered in
+    /// <paramref name="pictures"/>, so calling this again only does what is left.
     /// </summary>
-    public async Task SaveAsync(ItemPicturesModel pictures, Guid itemKey, string itemName)
+    /// <returns>What went wrong, for the user. Empty when everything is saved.</returns>
+    public async Task<string?> SaveAsync(ItemPicturesModel pictures)
     {
-        // Pictures chosen right before pressing Save.
-        await pictures.Adding;
-
-        var progress = pictures.Added.Count > 0
-            ? _snackbar.Add($"Adding the pictures of '{itemName}'...", Severity.Info, options => options.RequireInteraction = true)
-            : null;
+        var itemKey = pictures.ItemKey ?? throw new InvalidOperationException("The item itself has to be saved first.");
         string? problem = null;
         try
         {
             // First, as it makes room for the new ones.
             foreach (var key in pictures.Deleted)
+            {
                 await DeleteAsync(pictures.ItemType, itemKey, key);
+                pictures.MarkDeleted(key);
+            }
 
-            var thumbnailKey = pictures.ThumbnailKey;
-            var isThumbnailChanged = pictures.IsThumbnailChanged;
-            foreach (var key in pictures.Keys.Where(pictures.Added.ContainsKey))
+            foreach (var key in pictures.Keys.Where(pictures.Added.ContainsKey).ToList())
             {
                 try
                 {
-                    var addedKey = await AddAsync(pictures.ItemType, itemKey, pictures.Added[key]);
-                    if (key == pictures.ThumbnailKey)
-                        thumbnailKey = addedKey;
+                    pictures.MarkAdded(key, await AddAsync(pictures.ItemType, itemKey, pictures.Added[key]));
                 }
                 catch (ArgumentException ex)
                 {
                     // Something about this picture: the others can still be fine.
                     problem = ex.Message;
-                    if (key == pictures.ThumbnailKey)
-                        isThumbnailChanged = false;
                 }
             }
 
-            if (isThumbnailChanged)
-                await _picturesApi.SelectThumbnailAsync(pictures.ItemType, itemKey, thumbnailKey);
+            if (pictures.IsThumbnailChanged)
+            {
+                await _picturesApi.SelectThumbnailAsync(pictures.ItemType, itemKey, pictures.ThumbnailKey);
+                pictures.MarkThumbnailChosen();
+            }
         }
         catch (Exception ex)
         {
             problem = ex.Message;
         }
 
-        if (progress is not null)
-            _snackbar.Remove(progress);
-        if (problem is not null)
-            _snackbar.Add($"'{itemName}' is saved, but not everything about its pictures: {problem} Open it and press Edit to try again.", Severity.Warning);
+        return problem;
     }
 
     private async Task DeleteAsync(CollectionItemType itemType, Guid itemKey, Guid key)

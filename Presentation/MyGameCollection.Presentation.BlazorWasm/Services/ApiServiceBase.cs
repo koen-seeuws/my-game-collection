@@ -17,7 +17,7 @@ namespace MyGameCollection.Presentation.BlazorWasm.Services;
 /// <item>403: <see cref="UnauthorizedAccessException"/>.</item>
 /// <item>404: <see cref="KeyNotFoundException"/>.</item>
 /// <item>409: <see cref="InvalidOperationException"/>.</item>
-/// <item>503: <see cref="ServiceUnavailableException"/>.</item>
+/// <item>503, or no reply at all: <see cref="ServiceUnavailableException"/>.</item>
 /// <item>Anything else: <see cref="ApiException"/>.</item>
 /// </list>
 /// </remarks>
@@ -119,12 +119,24 @@ public abstract class ApiServiceBase
     {
         using (request)
         {
-            var response = await _http.SendAsync(request, cancellationToken);
+            var response = await ReachAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode)
                 return response;
 
             using (response)
                 throw await ToExceptionAsync(response, cancellationToken);
+        }
+    }
+
+    private async Task<HttpResponseMessage> ReachAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _http.SendAsync(request, cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            throw new ServiceUnavailableException("The server can't be reached. Check your connection and try again.");
         }
     }
 

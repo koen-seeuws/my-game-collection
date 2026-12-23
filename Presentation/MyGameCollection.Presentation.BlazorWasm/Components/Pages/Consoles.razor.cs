@@ -12,7 +12,6 @@ public partial class Consoles : IDisposable
     [Inject] private GamesApiService GamesApi { get; set; } = default!;
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
-    [Inject] private PictureChangesService PictureChanges { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -61,28 +60,11 @@ public partial class Consoles : IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    private async Task AddConsoleAsync()
-    {
-        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Console);
-        if (await ShowConsoleDialogAsync("Add console", new ConsoleFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
-            return;
+    private Task AddConsoleAsync() => ShowConsoleDialogAsync("Add console", new ConsoleFormModel { Status = CollectionStatus.Owned },
+        ItemPicturesModel.ForNew(CollectionItemType.Console));
 
-        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await ConsolesApi.AddConsoleAsync(model.ToAddRequest()), model.Name),
-            $"'{model.Name}' added.");
-    }
-
-    private async Task OpenConsoleAsync(GetMyConsolesResponse console)
-    {
-        var pictures = ItemPicturesModel.From(console);
-        if (await ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console), pictures) is not { } model)
-            return;
-
-        await ExecuteAsync(async () =>
-        {
-            await ConsolesApi.UpdateConsoleAsync(console.Key, model.ToUpdateRequest());
-            await PictureChanges.SaveAsync(pictures, console.Key, model.Name);
-        }, $"'{model.Name}' updated.");
-    }
+    private Task OpenConsoleAsync(GetMyConsolesResponse console) => ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console),
+        ItemPicturesModel.From(console));
 
     private async Task DeleteConsoleAsync(GetMyConsolesResponse console)
     {
@@ -111,19 +93,18 @@ public partial class Consoles : IDisposable
     }
 
     /// <summary>Shows the console form; an existing console opens read-only, with its pictures.</summary>
-    private async Task<ConsoleFormModel?> ShowConsoleDialogAsync(string title, ConsoleFormModel model, ItemPicturesModel pictures)
+    private Task ShowConsoleDialogAsync(string title, ConsoleFormModel model, ItemPicturesModel pictures)
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
             { "ReadOnly", !pictures.IsNew },
             { "Pictures", pictures },
+            { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
             { "Platforms", PlatformsInUse() }
         };
-        var dialog = await DialogService.ShowAsync<ConsoleDialog>(title, parameters,
+        return DialogService.ShowAsync<ConsoleDialog>(title, parameters,
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
-
-        return await dialog.Result is { Canceled: false, Data: ConsoleFormModel result } ? result : null;
     }
 
     private async Task ExecuteAsync(Func<Task> call, string successMessage)

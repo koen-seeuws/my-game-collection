@@ -164,14 +164,14 @@
 
     private async Task AddAllAsync(IJSObjectReference module, string take, object[] from)
     {
-        await using var files = await module.InvokeAsync<IJSObjectReference>(take, from);
-        var names = await files.InvokeAsync<string[]>("names");
-        if (names.Length > Room)
-            Snackbar.Add($"An item can have {CollectionItemLimits.MaxPictures} pictures: only the first {Room} are added.", Severity.Warning);
-
-        var count = Math.Min(names.Length, Room);
         try
         {
+            await using var files = await module.InvokeAsync<IJSObjectReference>(take, from);
+            var names = await files.InvokeAsync<string[]>("names");
+            if (names.Length > Room)
+                Snackbar.Add($"An item can have {CollectionItemLimits.MaxPictures} pictures: only the first {Room} are added.", Severity.Warning);
+
+            var count = Math.Min(names.Length, Room);
             for (var i = 0; i < count; i++)
             {
                 _progress = count == 1 ? "Adding your picture..." : $"Adding picture {i + 1} of {count}...";

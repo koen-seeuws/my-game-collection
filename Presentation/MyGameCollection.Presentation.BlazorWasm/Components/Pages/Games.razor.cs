@@ -12,7 +12,6 @@ public partial class Games : IDisposable
     [Inject] private GamesApiService GamesApi { get; set; } = default!;
     [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
-    [Inject] private PictureChangesService PictureChanges { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -57,28 +56,11 @@ public partial class Games : IDisposable
         }
     }
 
-    private async Task AddGameAsync()
-    {
-        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
-        if (await ShowGameDialogAsync("Add game", new GameFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
-            return;
+    private Task AddGameAsync() => ShowGameDialogAsync("Add game", new GameFormModel { Status = CollectionStatus.Owned },
+        ItemPicturesModel.ForNew(CollectionItemType.Game));
 
-        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await GamesApi.AddGameAsync(model.ToAddRequest()), model.Title),
-            $"'{model.Title}' added.");
-    }
-
-    private async Task OpenGameAsync(GetMyGamesResponse game)
-    {
-        var pictures = ItemPicturesModel.From(game);
-        if (await ShowGameDialogAsync(game.Title, GameFormModel.From(game), pictures, game) is not { } model)
-            return;
-
-        await ExecuteAsync(async () =>
-        {
-            await GamesApi.UpdateGameAsync(game.Key, model.ToUpdateRequest());
-            await PictureChanges.SaveAsync(pictures, game.Key, model.Title);
-        }, $"'{model.Title}' updated.");
-    }
+    private Task OpenGameAsync(GetMyGamesResponse game) => ShowGameDialogAsync(game.Title, GameFormModel.From(game),
+        ItemPicturesModel.From(game), game);
 
     private async Task DeleteGameAsync(GetMyGamesResponse game)
     {
@@ -111,7 +93,7 @@ public partial class Games : IDisposable
     }
 
     /// <summary>Shows the game form; an <paramref name="existing"/> game opens read-only, with its add-ons and pictures.</summary>
-    private async Task<GameFormModel?> ShowGameDialogAsync(string title, GameFormModel model, ItemPicturesModel pictures,
+    private Task ShowGameDialogAsync(string title, GameFormModel model, ItemPicturesModel pictures,
         GetMyGamesResponse? existing = null)
     {
         var parameters = new DialogParameters
@@ -122,13 +104,12 @@ public partial class Games : IDisposable
             { "AddOns", existing?.AddOns ?? [] },
             { "OnAddOnsChanged", EventCallback.Factory.Create(this, ReloadAsync) },
             { "Pictures", pictures },
+            { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
             { "Platforms", _platformsInUse },
             { "Companies", _games.SelectMany(g => g.Developers.Concat(g.Publishers)).ToList() }
         };
-        var dialog = await DialogService.ShowAsync<GameDialog>(title, parameters,
+        return DialogService.ShowAsync<GameDialog>(title, parameters,
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
-
-        return await dialog.Result is { Canceled: false, Data: GameFormModel result } ? result : null;
     }
 
     /// <summary>Reloads the games behind an open dialog, e.g. after one of their add-ons changed.</summary>

@@ -228,6 +228,11 @@ body::after {
     box-shadow: 0 0 40px rgba(34, 211, 238, 0.15), 0 24px 64px rgba(0, 0, 0, 0.6) !important;
 }
 
+/* A form that is being saved. */
+.mud-dialog [inert] {
+    opacity: 0.5;
+}
+
 .mud-dialog .mud-dialog-title {
     font-family: var(--neon-heading-font);
     letter-spacing: 0.04em;

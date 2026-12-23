@@ -9,11 +9,8 @@ namespace MyGameCollection.Presentation.BlazorWasm.Components.Pages;
 
 public partial class Dashboard : IDisposable
 {
-    [Inject] private GamesApiService GamesApi { get; set; } = default!;
-    [Inject] private ConsolesApiService ConsolesApi { get; set; } = default!;
     [Inject] private CollectionApiService CollectionApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
-    [Inject] private PictureChangesService PictureChanges { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
@@ -106,61 +103,24 @@ public partial class Dashboard : IDisposable
         _chartSeries = _chartValues.AsChartDataSet();
     }
 
-    private async Task AddGameAsync()
-    {
-        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
-        if (await ShowFormDialogAsync<GameDialog, GameFormModel>("Add game",
-                new GameFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
-            return;
+    private Task AddGameAsync() => ShowFormDialogAsync<GameDialog>("Add game",
+        new GameFormModel { Status = CollectionStatus.Owned }, ItemPicturesModel.ForNew(CollectionItemType.Game));
 
-        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await GamesApi.AddGameAsync(model.ToAddRequest()), model.Title),
-            $"'{model.Title}' added.");
-    }
+    private Task AddConsoleAsync() => ShowFormDialogAsync<ConsoleDialog>("Add console",
+        new ConsoleFormModel { Status = CollectionStatus.Owned }, ItemPicturesModel.ForNew(CollectionItemType.Console));
 
-    private async Task AddConsoleAsync()
-    {
-        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Console);
-        if (await ShowFormDialogAsync<ConsoleDialog, ConsoleFormModel>("Add console",
-                new ConsoleFormModel { Status = CollectionStatus.Owned }, pictures) is not { } model)
-            return;
-
-        await ExecuteAsync(async () => await PictureChanges.SaveAsync(pictures, await ConsolesApi.AddConsoleAsync(model.ToAddRequest()), model.Name),
-            $"'{model.Name}' added.");
-    }
-
-    private async Task<TModel?> ShowFormDialogAsync<TDialog, TModel>(string title, TModel model, ItemPicturesModel pictures)
-        where TDialog : ComponentBase where TModel : class
+    private Task ShowFormDialogAsync<TDialog>(string title, object model, ItemPicturesModel pictures) where TDialog : FormDialogBase
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
             { "Pictures", pictures },
+            { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
             // Platform names already in use, suggested first when entering a game or console.
             { "Platforms", _summary?.Platforms.Select(p => p.Platform).ToList() ?? [] }
         };
-        var dialog = await DialogService.ShowAsync<TDialog>(title, parameters,
+        return DialogService.ShowAsync<TDialog>(title, parameters,
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
-
-        return await dialog.Result is { Canceled: false, Data: TModel result } ? result : null;
-    }
-
-    private async Task ExecuteAsync(Func<Task> call, string successMessage)
-    {
-        try
-        {
-            await call();
-            Snackbar.Add(successMessage, Severity.Success);
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-        {
-            Snackbar.Add(ex.Message, Severity.Warning);
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
-        }
-
-        await LoadAsync();
     }
 
     private void OnUserChanged() => InvokeAsync(async () =>

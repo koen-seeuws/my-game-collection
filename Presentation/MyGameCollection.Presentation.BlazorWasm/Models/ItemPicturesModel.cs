@@ -4,31 +4,34 @@ namespace MyGameCollection.Presentation.BlazorWasm.Models;
 
 /// <summary>
 /// The pictures of a game, console or accessory: the one at its thumbnail URL (usually IGDB's) and the owner's own, and
-/// which of them represents the item. Changes stay in here until the item is saved.
+/// which of them represents the item. Changes stay in here until they are saved, together with the item.
 /// </summary>
 public sealed class ItemPicturesModel
 {
     /// <summary>The <see cref="WebSource"/> of pictures from IGDB.</summary>
     public const string Igdb = "IGDB";
 
-    private readonly Guid? _itemKey;
-    private readonly IReadOnlyList<Guid> _savedKeys;
-    private readonly Guid? _savedThumbnailKey;
     private readonly Dictionary<Guid, NewPicture> _newPictures = [];
+    private readonly Dictionary<Guid, string> _formUrls = [];
+    private readonly List<Guid> _savedKeys;
+    private Guid? _savedThumbnailKey;
 
     private ItemPicturesModel(CollectionItemType itemType, Guid? itemKey, string? webUrl, IReadOnlyList<Guid> keys, Guid? thumbnailKey)
     {
         ItemType = itemType;
         WebUrl = webUrl;
-        Keys = _savedKeys = keys;
+        Keys = keys;
         ThumbnailKey = _savedThumbnailKey = thumbnailKey;
-        _itemKey = itemKey;
+        ItemKey = itemKey;
+        _savedKeys = [.. keys];
     }
 
     public CollectionItemType ItemType { get; }
 
-    /// <summary>Whether the item itself is not saved yet.</summary>
-    public bool IsNew => _itemKey is null;
+    /// <summary>The item's key. Empty until the item itself is saved for the first time.</summary>
+    public Guid? ItemKey { get; set; }
+
+    public bool IsNew => ItemKey is null;
 
     /// <summary>The item's thumbnail URL. Stays the same when one of the owner's own pictures is chosen instead.</summary>
     public string? WebUrl { get; set; }
@@ -69,29 +72,31 @@ public sealed class ItemPicturesModel
         }
     }
 
-    public string UrlOf(Guid pictureKey) => _newPictures.TryGetValue(pictureKey, out var picture)
-        ? picture.Url
-        : PicturesApiService.UrlOf(ItemType, _itemKey!.Value, pictureKey);
+    public string UrlOf(Guid pictureKey) => _formUrls.TryGetValue(pictureKey, out var url)
+        ? url
+        : PicturesApiService.UrlOf(ItemType, ItemKey!.Value, pictureKey);
 
     // ---- Changes that are not saved yet ----
 
     /// <summary>Done once all pictures chosen so far are in <see cref="Keys"/>: making them smaller takes a moment.</summary>
     public Task Adding { get; set; } = Task.CompletedTask;
 
-    /// <summary>The pictures to add when the item is saved, by the key they have here until then.</summary>
+    /// <summary>The pictures still to add, by the key they have here until then.</summary>
     public IReadOnlyDictionary<Guid, NewPicture> Added => _newPictures;
 
-    /// <summary>The saved pictures to delete when the item is saved.</summary>
+    /// <summary>The saved pictures still to delete.</summary>
     public IReadOnlyList<Guid> Deleted => _savedKeys.Except(Keys).ToList();
 
-    /// <summary>Whether another thumbnail is to be chosen when the item is saved, after deleting <see cref="Deleted"/>.</summary>
-    public bool IsThumbnailChanged => ThumbnailKey != (_savedThumbnailKey is { } key && Keys.Contains(key) ? key : null);
+    /// <summary>Whether another thumbnail is still to be chosen. That has to wait while the picture is in <see cref="Added"/>.</summary>
+    public bool IsThumbnailChanged =>
+        ThumbnailKey != _savedThumbnailKey && !(ThumbnailKey is { } key && _newPictures.ContainsKey(key));
 
-    /// <returns>A key for the picture until the item is saved; it gets another one when it is really added.</returns>
+    /// <returns>A key for the picture until it is saved; it gets another one then.</returns>
     public Guid Add(NewPicture picture)
     {
         var key = Guid.NewGuid();
         _newPictures.Add(key, picture);
+        _formUrls.Add(key, picture.Url);
         Keys = [.. Keys, key];
         return key;
     }
@@ -104,6 +109,29 @@ public sealed class ItemPicturesModel
         if (ThumbnailKey == key)
             ThumbnailKey = null;
     }
+
+    /// <summary>Remembers that a picture in <see cref="Added"/> is saved, and the key it has from now on.</summary>
+    public void MarkAdded(Guid key, Guid savedKey)
+    {
+        _newPictures.Remove(key);
+        _savedKeys.Add(savedKey);
+        // The form already shows it: no need to load it from the server.
+        _formUrls.Add(savedKey, _formUrls[key]);
+        Keys = Keys.Select(k => k == key ? savedKey : k).ToList();
+        if (ThumbnailKey == key)
+            ThumbnailKey = savedKey;
+    }
+
+    /// <summary>Remembers that a picture in <see cref="Deleted"/> is gone.</summary>
+    public void MarkDeleted(Guid key)
+    {
+        _savedKeys.Remove(key);
+        if (_savedThumbnailKey == key)
+            _savedThumbnailKey = null;
+    }
+
+    /// <summary>Remembers that the chosen thumbnail is saved.</summary>
+    public void MarkThumbnailChosen() => _savedThumbnailKey = ThumbnailKey;
 
     public static ItemPicturesModel ForNew(CollectionItemType itemType) => new(itemType, null, null, [], null);
 

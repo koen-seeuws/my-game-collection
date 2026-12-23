@@ -10,8 +10,8 @@ public sealed class ApiValidationException(IReadOnlyList<string> errors) : Argum
 }
 
 /// <summary>
-/// Something the server depends on (IGDB, ScanDex or the picture storage) could not be reached; the message says so for
-/// the user.
+/// The server, or something it depends on (IGDB, ScanDex or the picture storage), could not be reached; the message says
+/// so for the user.
 /// </summary>
 public sealed class ServiceUnavailableException(string message) : Exception(message);
 
