@@ -1,4 +1,3 @@
-using MyGameCollection.Application.Abstractions.Commands;
 using MyGameCollection.Application.Abstractions.Commands.AcquireGame;
 using MyGameCollection.Application.Abstractions.Commands.AddGame;
 using MyGameCollection.Application.Abstractions.Commands.SubmitGameBarcode;
@@ -14,7 +13,7 @@ namespace MyGameCollection.Presentation.Server.Api.Mapping;
 /// <summary>Turns game requests into commands, and game DTOs into responses.</summary>
 internal static class GameMappings
 {
-    public static AddGameCommand ToCommand(this AddGameRequest request, PictureChanges pictures) => new()
+    public static AddGameCommand ToCommand(this AddGameRequest request, IReadOnlyList<byte[]> pictures) => new()
     {
         Title = request.Title,
         Platform = request.Platform,
@@ -40,10 +39,11 @@ internal static class GameMappings
         Notes = request.Notes,
         ThumbnailUrl = request.ThumbnailUrl,
         CatalogId = request.CatalogId,
-        Pictures = pictures
+        Pictures = pictures,
+        ThumbnailPictureIndex = request.ThumbnailPictureIndex
     };
 
-    public static UpdateGameCommand ToCommand(this UpdateGameRequest request, Guid key, PictureChanges pictures) => new()
+    public static UpdateGameCommand ToCommand(this UpdateGameRequest request, Guid key, IReadOnlyList<byte[]> addedPictures) => new()
     {
         Key = key,
         Title = request.Title,
@@ -70,7 +70,7 @@ internal static class GameMappings
         Notes = request.Notes,
         ThumbnailUrl = request.ThumbnailUrl,
         CatalogId = request.CatalogId,
-        Pictures = pictures
+        Pictures = request.Pictures.ToPictureChanges(addedPictures)
     };
 
     public static AcquireGameCommand ToAcquireGameCommand(this AcquireItemRequest request, Guid key) => new()

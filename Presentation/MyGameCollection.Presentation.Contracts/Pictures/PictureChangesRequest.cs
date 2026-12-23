@@ -1,7 +1,7 @@
 namespace MyGameCollection.Presentation.Contracts.Pictures;
 
 /// <summary>
-/// What changes about someone's own pictures of an item, saved together with the item. New pictures are sent along as
+/// What changes about someone's own pictures of an existing item, saved together with the item. New pictures are sent along as
 /// files (see <see cref="ItemUpload"/>).
 /// </summary>
 public record PictureChangesRequest

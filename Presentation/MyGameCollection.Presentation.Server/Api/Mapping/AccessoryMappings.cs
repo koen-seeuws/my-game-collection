@@ -1,4 +1,3 @@
-using MyGameCollection.Application.Abstractions.Commands;
 using MyGameCollection.Application.Abstractions.Commands.AcquireAccessory;
 using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 using MyGameCollection.Application.Abstractions.Commands.UpdateAccessory;
@@ -12,7 +11,7 @@ namespace MyGameCollection.Presentation.Server.Api.Mapping;
 /// <summary>Turns accessory requests into commands, and accessory DTOs into responses.</summary>
 internal static class AccessoryMappings
 {
-    public static AddAccessoryCommand ToCommand(this AddAccessoryRequest request, PictureChanges pictures) => new()
+    public static AddAccessoryCommand ToCommand(this AddAccessoryRequest request, IReadOnlyList<byte[]> pictures) => new()
     {
         Name = request.Name,
         Type = request.Type.Map<Domain.AccessoryType>(),
@@ -30,10 +29,11 @@ internal static class AccessoryMappings
         PurchaseOrigin = request.PurchaseOrigin?.Map<Domain.PurchaseOrigin>(),
         Notes = request.Notes,
         ThumbnailUrl = request.ThumbnailUrl,
-        Pictures = pictures
+        Pictures = pictures,
+        ThumbnailPictureIndex = request.ThumbnailPictureIndex
     };
 
-    public static UpdateAccessoryCommand ToCommand(this UpdateAccessoryRequest request, Guid key, PictureChanges pictures) => new()
+    public static UpdateAccessoryCommand ToCommand(this UpdateAccessoryRequest request, Guid key, IReadOnlyList<byte[]> addedPictures) => new()
     {
         Key = key,
         Name = request.Name,
@@ -52,7 +52,7 @@ internal static class AccessoryMappings
         PurchaseOrigin = request.PurchaseOrigin?.Map<Domain.PurchaseOrigin>(),
         Notes = request.Notes,
         ThumbnailUrl = request.ThumbnailUrl,
-        Pictures = pictures
+        Pictures = request.Pictures.ToPictureChanges(addedPictures)
     };
 
     public static AcquireAccessoryCommand ToAcquireAccessoryCommand(this AcquireItemRequest request, Guid key) => new()

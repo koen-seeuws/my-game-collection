@@ -1,6 +1,7 @@
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 using MyGameCollection.Application.Abstractions.Persistence;
+using MyGameCollection.Application.Abstractions.Services.Pictures;
 using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
@@ -10,13 +11,14 @@ namespace MyGameCollection.Application.Business.CommandHandlers.AddAccessory;
 public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
 {
     private readonly IRepository<GameCollection, string> _repository;
-    private readonly ItemSavingService _items;
+    private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
 
-    public AddAccessoryCommandHandler(IRepository<GameCollection, string> repository, ItemSavingService items, IUserContext userContext)
+    public AddAccessoryCommandHandler(IRepository<GameCollection, string> repository, IPictureStorageService pictureStorage,
+        IUserContext userContext)
     {
         _repository = repository;
-        _items = items;
+        _pictureStorage = pictureStorage;
         _userContext = userContext;
     }
 
@@ -44,6 +46,32 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
             notes: command.Notes,
             thumbnailUrl: command.ThumbnailUrl);
 
-        await _items.SaveAsync(collection, CollectionItemType.Accessory, key, command.Pictures, cancellationToken);
+        List<Guid> added = [];
+        try
+        {
+            // The images go before the collection: a picture in there always has an image.
+            foreach (var content in command.Pictures)
+            {
+                var contentType = PictureFormat.ContentTypeOf(content)
+                    ?? throw new ArgumentException("The file is not a picture that can be added.");
+                var pictureKey = collection.AddPicture(CollectionItemType.Accessory, key, contentType);
+                added.Add(pictureKey);
+
+                using var image = new MemoryStream(content, writable: false);
+                await _pictureStorage.UploadAsync(new PictureLocation(collection.AggregateKey, CollectionItemType.Accessory, key, pictureKey),
+                    image, contentType, cancellationToken);
+            }
+
+            if (command.ThumbnailPictureIndex is { } index)
+                collection.SelectThumbnail(CollectionItemType.Accessory, key, added[index]);
+
+            await _repository.SaveAsync(collection, cancellationToken);
+        }
+        catch
+        {
+            // Nothing is saved, so nothing refers to the new images.
+            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Accessory, key, added);
+            throw;
+        }
     }
 }

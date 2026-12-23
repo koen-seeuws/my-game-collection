@@ -59,6 +59,15 @@ public record AddGameCommand : ICommand
     /// <summary>The item's id in the external catalog (IGDB). Empty when not picked from the catalog.</summary>
     public long? CatalogId { get; init; }
 
-    /// <summary>What changes about the owner's own pictures of the item.</summary>
-    public PictureChanges Pictures { get; init; } = PictureChanges.None;
+    /// <summary>
+    /// The owner's own pictures of the item, in the order they are added: JPEG, PNG or WebP images of at most
+    /// <see cref="CollectionItemLimits.MaxPictureBytes"/> each.
+    /// </summary>
+    public IReadOnlyList<byte[]> Pictures { get; init; } = [];
+
+    /// <summary>
+    /// The position in <see cref="Pictures"/>, counted from 0, of the one that represents the item. Empty when that is the
+    /// one at <see cref="ThumbnailUrl"/>.
+    /// </summary>
+    public int? ThumbnailPictureIndex { get; init; }
 }

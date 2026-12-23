@@ -1,8 +1,14 @@
 using System.Text;
 using FluentValidation.Results;
 using MyGameCollection.Application.Abstractions.Commands;
+using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
+using MyGameCollection.Application.Abstractions.Commands.AddConsole;
+using MyGameCollection.Application.Abstractions.Commands.AddGame;
 using MyGameCollection.Application.Abstractions.Commands.UpdateConsole;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
+using MyGameCollection.Application.Validation.Validators.AddAccessory;
+using MyGameCollection.Application.Validation.Validators.AddConsole;
+using MyGameCollection.Application.Validation.Validators.AddGame;
 using MyGameCollection.Application.Validation.Validators.UpdateConsole;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
@@ -62,7 +68,7 @@ public class PictureTests
         var deleted = collection.AddPicture(CollectionItemType.Game, game.Key, "image/jpeg");
         collection.SelectThumbnail(CollectionItemType.Game, game.Key, deleted);
 
-        collection.DeletePicture(CollectionItemType.Game, game.Key, deleted);
+        collection.DeletePictures(CollectionItemType.Game, game.Key, [deleted]).Should().Equal(deleted);
 
         collection.Games[0].Pictures.All.Should().ContainSingle().Which.Key.Should().Be(kept);
         collection.Games[0].Pictures.ThumbnailKey.Should().BeNull();
@@ -77,7 +83,7 @@ public class PictureTests
         var other = collection.AddPicture(CollectionItemType.Console, itemKey, "image/jpeg");
         collection.SelectThumbnail(CollectionItemType.Console, itemKey, thumbnail);
 
-        collection.DeletePicture(CollectionItemType.Console, itemKey, other);
+        collection.DeletePictures(CollectionItemType.Console, itemKey, [other]).Should().Equal(other);
 
         collection.Consoles[0].Pictures.ThumbnailKey.Should().Be(thumbnail);
     }
@@ -90,8 +96,9 @@ public class PictureTests
         var collection = GameCollectionBuilder.WithGames(mine, other);
         var picture = collection.AddPicture(CollectionItemType.Game, other.Key, "image/jpeg");
 
-        collection.Invoking(c => c.SelectThumbnail(CollectionItemType.Game, mine.Key, picture)).Should().Throw<KeyNotFoundException>();
-        collection.Invoking(c => c.DeletePicture(CollectionItemType.Game, mine.Key, picture)).Should().Throw<KeyNotFoundException>();
+        collection.Invoking(c => c.SelectThumbnail(CollectionItemType.Game, mine.Key, picture)).Should().Throw<InvalidOperationException>();
+        collection.DeletePictures(CollectionItemType.Game, mine.Key, [picture]).Should().BeEmpty();
+        collection.PicturesOf(CollectionItemType.Game, other.Key).All.Should().ContainSingle();
         collection.Invoking(c => c.AddPicture(CollectionItemType.Console, mine.Key, "image/jpeg")).Should().Throw<KeyNotFoundException>();
     }
 
@@ -187,6 +194,35 @@ public class PictureTests
 
         static IEnumerable<ValidationFailure> ErrorsWith(ThumbnailChoice thumbnail) =>
             Validate(new PictureChanges { Added = [PictureSamples.Jpeg], Thumbnail = thumbnail });
+    }
+
+    [Fact]
+    public void A_new_item_follows_the_same_rules_for_its_pictures()
+    {
+        ErrorsOf([PictureSamples.Jpeg, PictureSamples.Png], thumbnail: 1).Should().BeEmpty();
+        ErrorsOf([], thumbnail: null).Should().BeEmpty();
+
+        ErrorsOf([PictureSamples.Jpeg, "<html>"u8.ToArray()], thumbnail: null).Should().Equal("Pictures[1]", "Pictures[1]", "Pictures[1]");
+        ErrorsOf([PictureSamples.Jpeg], thumbnail: 1).Should().Equal(Enumerable.Repeat("ThumbnailPictureIndex", 3));
+        ErrorsOf([.. Enumerable.Repeat(PictureSamples.Jpeg, CollectionItemLimits.MaxPictures + 1)], thumbnail: null)
+            .Should().Equal("Pictures", "Pictures", "Pictures");
+
+        // The properties with an error, of a new game, console and accessory.
+        static IEnumerable<string> ErrorsOf(byte[][] pictures, int? thumbnail) => new[]
+        {
+            new AddGameCommandInputValidator().Validate(new AddGameCommand
+            {
+                Title = "Tetris", Platform = "Game Boy", Pictures = pictures, ThumbnailPictureIndex = thumbnail
+            }),
+            new AddConsoleCommandInputValidator().Validate(new AddConsoleCommand
+            {
+                Name = "Game Boy", Manufacturer = "Nintendo", Pictures = pictures, ThumbnailPictureIndex = thumbnail
+            }),
+            new AddAccessoryCommandInputValidator().Validate(new AddAccessoryCommand
+            {
+                Name = "Link cable", Pictures = pictures, ThumbnailPictureIndex = thumbnail
+            })
+        }.SelectMany(result => result.Errors.Select(e => e.PropertyName));
     }
 
     private static List<ValidationFailure> Validate(PictureChanges pictures) => new UpdateConsoleCommandInputValidator()

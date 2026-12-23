@@ -34,7 +34,7 @@ public class DeleteConsoleCommandHandler : ICommandHandler<DeleteConsoleCommand>
         await _repository.SaveAsync(collection, cancellationToken);
 
         // Last: when this fails, the transaction is rolled back and the console is still there to delete again.
-        await _pictureStorage.DeleteAllAsync(collection.AggregateKey, CollectionItemType.Console, command.Key, pictures,
-            cancellationToken);
+        await _pictureStorage.DeleteAllAsync(collection.AggregateKey, CollectionItemType.Console, command.Key,
+            pictures.All.Select(p => p.Key), cancellationToken);
     }
 }

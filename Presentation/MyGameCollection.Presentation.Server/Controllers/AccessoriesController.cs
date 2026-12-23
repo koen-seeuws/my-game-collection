@@ -35,8 +35,7 @@ public sealed class AccessoriesController : ControllerBase
     public async Task<IActionResult> AddAccessory([FromJsonPart(ItemUpload.ItemPart)] AddAccessoryRequest request,
         [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        var changes = await request.Pictures.ToPictureChangesAsync(pictures, cancellationToken);
-        await _dispatcher.SendAsync(request.ToCommand(changes), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 
@@ -47,8 +46,7 @@ public sealed class AccessoriesController : ControllerBase
     public async Task<IActionResult> UpdateAccessory(Guid key, [FromJsonPart(ItemUpload.ItemPart)] UpdateAccessoryRequest request,
         [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        var changes = await request.Pictures.ToPictureChangesAsync(pictures, cancellationToken);
-        await _dispatcher.SendAsync(request.ToCommand(key, changes), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(key, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 

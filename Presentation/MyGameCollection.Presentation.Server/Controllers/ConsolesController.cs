@@ -36,8 +36,7 @@ public sealed class ConsolesController : ControllerBase
     public async Task<IActionResult> AddConsole([FromJsonPart(ItemUpload.ItemPart)] AddConsoleRequest request,
         [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        var changes = await request.Pictures.ToPictureChangesAsync(pictures, cancellationToken);
-        await _dispatcher.SendAsync(request.ToCommand(changes), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 
@@ -48,8 +47,7 @@ public sealed class ConsolesController : ControllerBase
     public async Task<IActionResult> UpdateConsole(Guid key, [FromJsonPart(ItemUpload.ItemPart)] UpdateConsoleRequest request,
         [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        var changes = await request.Pictures.ToPictureChangesAsync(pictures, cancellationToken);
-        await _dispatcher.SendAsync(request.ToCommand(key, changes), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(key, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 

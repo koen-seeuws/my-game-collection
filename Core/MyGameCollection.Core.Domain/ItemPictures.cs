@@ -21,18 +21,18 @@ public record ItemPictures
         return this with { All = All.Add(picture) };
     }
 
-    /// <summary>Removes a picture; when it was the thumbnail, the item goes back to its thumbnail URL.</summary>
-    internal ItemPictures Remove(Guid key) => this with
+    /// <summary>Removes pictures; when the thumbnail is one of them, the item goes back to its thumbnail URL.</summary>
+    internal ItemPictures Remove(IReadOnlyCollection<Guid> keys) => this with
     {
-        All = All.Remove(Find(key)),
-        ThumbnailKey = ThumbnailKey == key ? null : ThumbnailKey
+        All = All.RemoveAll(p => keys.Contains(p.Key)),
+        ThumbnailKey = ThumbnailKey is { } key && keys.Contains(key) ? null : ThumbnailKey
     };
 
-    internal ItemPictures SelectThumbnail(Guid? key) => this with
+    internal ItemPictures SelectThumbnail(Guid? key)
     {
-        ThumbnailKey = key is { } pictureKey ? Find(pictureKey).Key : null
-    };
+        if (key is not null && All.All(p => p.Key != key))
+            throw new InvalidOperationException("The picture chosen as thumbnail was deleted in the meantime. Choose another one.");
 
-    private ItemPicture Find(Guid key) =>
-        All.Find(p => p.Key == key) ?? throw new KeyNotFoundException($"Picture '{key}' not found.");
+        return this with { ThumbnailKey = key };
+    }
 }

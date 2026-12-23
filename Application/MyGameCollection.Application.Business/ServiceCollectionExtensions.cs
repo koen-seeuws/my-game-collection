@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Business.Decorators;
 using MyGameCollection.Application.Business.Dispatching;
-using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Application.Validation;
 
 namespace MyGameCollection.Application.Business;
@@ -14,7 +13,6 @@ public static class ServiceCollectionExtensions
         services.AddCommandInputValidators();
         services.AddCommandHandlers();
         services.AddQueryHandlers();
-        services.AddScoped<ItemSavingService>();
 
         // Runs each use case in its own DI scope.
         services.AddScoped<IUseCaseDispatcher, UseCaseDispatcher>();

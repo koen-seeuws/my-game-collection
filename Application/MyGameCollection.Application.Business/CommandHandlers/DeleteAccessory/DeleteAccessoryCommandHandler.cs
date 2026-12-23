@@ -34,7 +34,7 @@ public class DeleteAccessoryCommandHandler : ICommandHandler<DeleteAccessoryComm
         await _repository.SaveAsync(collection, cancellationToken);
 
         // Last: when this fails, the transaction is rolled back and the accessory is still there to delete again.
-        await _pictureStorage.DeleteAllAsync(collection.AggregateKey, CollectionItemType.Accessory, command.Key, pictures,
-            cancellationToken);
+        await _pictureStorage.DeleteAllAsync(collection.AggregateKey, CollectionItemType.Accessory, command.Key,
+            pictures.All.Select(p => p.Key), cancellationToken);
     }
 }

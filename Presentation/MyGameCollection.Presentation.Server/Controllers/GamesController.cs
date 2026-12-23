@@ -36,8 +36,7 @@ public sealed class GamesController : ControllerBase
     public async Task<IActionResult> AddGame([FromJsonPart(ItemUpload.ItemPart)] AddGameRequest request,
         [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        var changes = await request.Pictures.ToPictureChangesAsync(pictures, cancellationToken);
-        await _dispatcher.SendAsync(request.ToCommand(changes), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 
@@ -48,8 +47,7 @@ public sealed class GamesController : ControllerBase
     public async Task<IActionResult> UpdateGame(Guid key, [FromJsonPart(ItemUpload.ItemPart)] UpdateGameRequest request,
         [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        var changes = await request.Pictures.ToPictureChangesAsync(pictures, cancellationToken);
-        await _dispatcher.SendAsync(request.ToCommand(key, changes), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(key, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
         return NoContent();
     }
 

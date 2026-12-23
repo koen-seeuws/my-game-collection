@@ -2,7 +2,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Commands;
 
-/// <summary>What changes about the owner's own pictures of an item, saved together with the item itself.</summary>
+/// <summary>What changes about the owner's own pictures of an existing item, saved together with the item itself.</summary>
 public record PictureChanges
 {
     public static readonly PictureChanges None = new();

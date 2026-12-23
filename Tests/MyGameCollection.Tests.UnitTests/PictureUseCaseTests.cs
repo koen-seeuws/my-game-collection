@@ -19,7 +19,6 @@ using MyGameCollection.Application.Abstractions.Queries.GetMyGames;
 using MyGameCollection.Application.Abstractions.Queries.GetMyPicture;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
 using MyGameCollection.Application.Business;
-using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Infrastructure.EFC;
@@ -35,6 +34,7 @@ public sealed class PictureUseCaseTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("mgc-picture-use-cases-").FullName;
     private readonly FakeUserContext _user = new() { UserId = Guid.NewGuid().ToString().ToUpperInvariant() };
     private readonly MemoryPictureStorage _storage = new();
+    private readonly Database _database = new();
     private readonly ServiceProvider _services;
 
     public PictureUseCaseTests()
@@ -50,6 +50,9 @@ public sealed class PictureUseCaseTests : IDisposable
         services.AddSqlLitePersistenceServices(new ConfigurationBuilder()
             .AddInMemoryCollection([new KeyValuePair<string, string?>("ConnectionStrings:Database", connectionString)])
             .Build());
+        var repository = services.Single(s => s.ServiceType == typeof(IRepository<GameCollection, string>)).ImplementationType!;
+        services.AddScoped<IRepository<GameCollection, string>>(provider => new UnreliableRepository(
+            (IRepository<GameCollection, string>)ActivatorUtilities.CreateInstance(provider, repository), _database));
         _services = services.BuildServiceProvider();
     }
 
@@ -68,7 +71,7 @@ public sealed class PictureUseCaseTests : IDisposable
     [MemberData(nameof(ItemTypes))]
     public async Task A_new_item_is_saved_with_its_pictures(CollectionItemType itemType)
     {
-        var item = await AddItemAsync(itemType, Add(PictureSamples.Jpeg, PictureSamples.Png) with { Thumbnail = new() { AddedIndex = 1 } });
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg, PictureSamples.Png], thumbnail: 1);
 
         var pictures = await PicturesAsync(itemType);
         pictures!.Keys.Should().HaveCount(2);
@@ -83,7 +86,7 @@ public sealed class PictureUseCaseTests : IDisposable
     [MemberData(nameof(ItemTypes))]
     public async Task Pictures_are_added_deleted_and_chosen_by_saving_the_item(CollectionItemType itemType)
     {
-        var item = await AddItemAsync(itemType, Add(PictureSamples.Jpeg, PictureSamples.Jpeg));
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg, PictureSamples.Jpeg]);
         var (first, second) = await KeysAsync(itemType);
 
         await SaveAsync(itemType, item, new PictureChanges { Thumbnail = new() { PictureKey = first } });
@@ -109,7 +112,7 @@ public sealed class PictureUseCaseTests : IDisposable
     [MemberData(nameof(ItemTypes))]
     public async Task Deleting_an_item_deletes_its_pictures(CollectionItemType itemType)
     {
-        var item = await AddItemAsync(itemType, Add(PictureSamples.Jpeg, PictureSamples.Png));
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg, PictureSamples.Png]);
 
         await DeleteItemAsync(itemType, item);
 
@@ -121,7 +124,7 @@ public sealed class PictureUseCaseTests : IDisposable
     [MemberData(nameof(ItemTypes))]
     public async Task Saving_an_item_without_its_thumbnail_url_keeps_the_own_pictures(CollectionItemType itemType)
     {
-        var item = await AddItemAsync(itemType, Add(PictureSamples.Jpeg) with { Thumbnail = new() { AddedIndex = 0 } });
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg], thumbnail: 0);
         var picture = (await PicturesAsync(itemType))!.Keys.Single();
 
         await SaveAsync(itemType, item, PictureChanges.None, thumbnailUrl: null);
@@ -133,7 +136,7 @@ public sealed class PictureUseCaseTests : IDisposable
     [Fact]
     public async Task Somebody_else_cannot_see_or_change_a_picture()
     {
-        var game = await AddItemAsync(CollectionItemType.Game, Add(PictureSamples.Jpeg));
+        var game = await AddItemAsync(CollectionItemType.Game, [PictureSamples.Jpeg]);
         var picture = (await PicturesAsync(CollectionItemType.Game))!.Keys.Single();
 
         _user.UserId = Guid.NewGuid().ToString().ToUpperInvariant();
@@ -152,7 +155,7 @@ public sealed class PictureUseCaseTests : IDisposable
     [Fact]
     public async Task A_picture_is_only_found_with_its_own_item()
     {
-        await AddItemAsync(CollectionItemType.Game, Add(PictureSamples.Jpeg));
+        await AddItemAsync(CollectionItemType.Game, [PictureSamples.Jpeg]);
         var console = await AddItemAsync(CollectionItemType.Console);
         var picture = (await PicturesAsync(CollectionItemType.Game))!.Keys.Single();
 
@@ -160,31 +163,35 @@ public sealed class PictureUseCaseTests : IDisposable
         (await ShowAsync(CollectionItemType.Game, Guid.NewGuid(), picture)).Should().BeNull();
     }
 
-    [Fact]
-    public async Task A_picture_that_is_already_gone_can_be_deleted_but_not_chosen()
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
+    public async Task A_picture_that_is_already_gone_can_be_deleted_but_not_chosen(CollectionItemType itemType)
     {
-        var game = await AddItemAsync(CollectionItemType.Game, Add(PictureSamples.Jpeg));
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg]);
+        var before = _storage.Pictures.Keys.ToList();
         var gone = Guid.NewGuid();
 
-        await SaveAsync(CollectionItemType.Game, game, new PictureChanges { Deleted = [gone] });
-        await this.Awaiting(t => t.SaveAsync(CollectionItemType.Game, game, new PictureChanges { Thumbnail = new() { PictureKey = gone } }))
+        await SaveAsync(itemType, item, new PictureChanges { Deleted = [gone] });
+        await this.Awaiting(t => t.SaveAsync(itemType, item, Add(PictureSamples.Png) with { Thumbnail = new() { PictureKey = gone } }))
             .Should().ThrowAsync<InvalidOperationException>().WithMessage("*thumbnail was deleted*");
+
+        _storage.Pictures.Keys.Should().Equal(before);
     }
 
-    [Fact]
-    public async Task An_item_with_the_most_pictures_it_can_have_can_have_one_replaced_but_not_one_more()
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
+    public async Task An_item_with_the_most_pictures_it_can_have_can_have_one_replaced_but_not_one_more(CollectionItemType itemType)
     {
-        var most = Enumerable.Repeat(PictureSamples.Jpeg, CollectionItemLimits.MaxPictures).ToArray();
-        var game = await AddItemAsync(CollectionItemType.Game, Add(most));
-        var first = (await PicturesAsync(CollectionItemType.Game))!.Keys[0];
+        var item = await AddItemAsync(itemType, [.. Enumerable.Repeat(PictureSamples.Jpeg, CollectionItemLimits.MaxPictures)]);
+        var first = (await PicturesAsync(itemType))!.Keys[0];
 
-        await SaveAsync(CollectionItemType.Game, game, Add(PictureSamples.Png) with { Deleted = [first] });
-        await this.Awaiting(t => t.SaveAsync(CollectionItemType.Game, game, Add(PictureSamples.Png))).Should().ThrowAsync<InvalidOperationException>();
+        await SaveAsync(itemType, item, Add(PictureSamples.Png) with { Deleted = [first] });
+        await this.Awaiting(t => t.SaveAsync(itemType, item, Add(PictureSamples.Png))).Should().ThrowAsync<InvalidOperationException>();
 
         _storage.Pictures.Should().HaveCount(CollectionItemLimits.MaxPictures);
     }
 
-    // ---- All of it is saved, or nothing ----
+    // ---- All of it is saved, or nothing. Every handler does this itself, so each of them is tested. ----
 
     [Theory]
     [MemberData(nameof(ItemTypes))]
@@ -192,7 +199,7 @@ public sealed class PictureUseCaseTests : IDisposable
     {
         _storage.FailingUpload = 2;
 
-        await this.Awaiting(t => t.AddItemAsync(itemType, Add(PictureSamples.Jpeg, PictureSamples.Png)))
+        await this.Awaiting(t => t.AddItemAsync(itemType, [PictureSamples.Jpeg, PictureSamples.Png]))
             .Should().ThrowAsync<PictureStorageUnavailableException>();
 
         (await PicturesAsync(itemType)).Should().BeNull("there is no item");
@@ -200,60 +207,75 @@ public sealed class PictureUseCaseTests : IDisposable
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Nothing_about_an_item_changes_when_a_picture_cannot_be_added_or_deleted(bool failsToAdd)
+    [MemberData(nameof(ItemTypes))]
+    public async Task Nothing_about_an_item_changes_when_a_picture_cannot_be_added(CollectionItemType itemType)
     {
-        var game = await AddItemAsync(CollectionItemType.Game, Add(PictureSamples.Jpeg) with { Thumbnail = new() { AddedIndex = 0 } });
-        var before = await PicturesAsync(CollectionItemType.Game);
-        if (failsToAdd)
-            _storage.FailingUpload = 3;
-        else
-            _storage.Undeletable = before!.Keys.Single();
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg], thumbnail: 0);
+        _storage.FailingUpload = 3;
 
-        await this.Awaiting(t => t.SaveAsync(CollectionItemType.Game, game,
-                Add(PictureSamples.Png, PictureSamples.Png) with { Deleted = before!.Keys }, thumbnailUrl: null))
-            .Should().ThrowAsync<PictureStorageUnavailableException>();
+        await NothingChangesAsync<PictureStorageUnavailableException>(itemType, item);
+    }
 
-        (await PicturesAsync(CollectionItemType.Game)).Should().BeEquivalentTo(before, "the thumbnail URL isn't changed either");
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
+    public async Task Nothing_about_an_item_changes_when_a_picture_cannot_be_deleted(CollectionItemType itemType)
+    {
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg], thumbnail: 0);
+        _storage.Undeletable = (await PicturesAsync(itemType))!.Keys.Single();
+
+        await NothingChangesAsync<PictureStorageUnavailableException>(itemType, item);
+    }
+
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
+    public async Task New_images_are_cleaned_up_when_the_collection_cannot_be_saved(CollectionItemType itemType)
+    {
+        _database.IsFull = true;
+        await this.Awaiting(t => t.AddItemAsync(itemType, [PictureSamples.Jpeg])).Should().ThrowAsync<TimeoutException>();
+        _storage.Pictures.Should().BeEmpty();
+
+        _database.IsFull = false;
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg], thumbnail: 0);
+        _database.IsFull = true;
+        await NothingChangesAsync<TimeoutException>(itemType, item);
+    }
+
+    /// <summary>Tries to replace an item's only picture by two others, and to change something about the item itself.</summary>
+    private async Task NothingChangesAsync<TException>(CollectionItemType itemType, Guid item) where TException : Exception
+    {
+        var before = await PicturesAsync(itemType);
+
+        await this.Awaiting(t => t.SaveAsync(itemType, item,
+            Add(PictureSamples.Png, PictureSamples.Png) with { Deleted = before!.Keys }, thumbnailUrl: null)).Should().ThrowAsync<TException>();
+
+        (await PicturesAsync(itemType)).Should().BeEquivalentTo(before, "the thumbnail URL isn't changed either");
         _storage.Pictures.Keys.Select(l => l.PictureKey).Should().Equal(before!.Keys);
     }
 
-    [Fact]
-    public async Task An_item_is_not_deleted_when_its_pictures_cannot_be()
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
+    public async Task An_item_is_not_deleted_when_its_pictures_cannot_be(CollectionItemType itemType)
     {
-        var game = await AddItemAsync(CollectionItemType.Game, Add(PictureSamples.Jpeg));
-        var before = await PicturesAsync(CollectionItemType.Game);
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg]);
+        var before = await PicturesAsync(itemType);
         _storage.Undeletable = before!.Keys.Single();
 
-        await this.Awaiting(t => t.DeleteItemAsync(CollectionItemType.Game, game)).Should().ThrowAsync<PictureStorageUnavailableException>();
+        await this.Awaiting(t => t.DeleteItemAsync(itemType, item)).Should().ThrowAsync<PictureStorageUnavailableException>();
 
-        (await PicturesAsync(CollectionItemType.Game)).Should().BeEquivalentTo(before);
+        (await PicturesAsync(itemType)).Should().BeEquivalentTo(before);
     }
 
-    [Fact]
-    public async Task New_images_are_cleaned_up_when_the_collection_cannot_be_saved()
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
+    public async Task A_browser_that_goes_away_once_images_are_being_deleted_does_not_stop_the_save(CollectionItemType itemType)
     {
-        var collection = GameCollectionBuilder.WithGames(GameCollectionBuilder.Game());
-
-        await new ItemSavingService(new FailingRepository(), _storage)
-            .Awaiting(s => s.SaveAsync(collection, CollectionItemType.Game, collection.Games[0].Key, Add(PictureSamples.Jpeg), default))
-            .Should().ThrowAsync<TimeoutException>();
-
-        _storage.Pictures.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task A_browser_that_goes_away_once_images_are_being_deleted_does_not_stop_the_save()
-    {
-        var game = await AddItemAsync(CollectionItemType.Game, Add(PictureSamples.Jpeg, PictureSamples.Png));
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg, PictureSamples.Png]);
         using var browser = new CancellationTokenSource();
         _storage.Deleting = browser.Cancel;
 
-        await SaveAsync(CollectionItemType.Game, game, new PictureChanges { Deleted = (await PicturesAsync(CollectionItemType.Game))!.Keys },
-            cancellationToken: browser.Token);
+        await SaveAsync(itemType, item, new PictureChanges { Deleted = (await PicturesAsync(itemType))!.Keys }, cancellationToken: browser.Token);
 
-        (await PicturesAsync(CollectionItemType.Game))!.Keys.Should().BeEmpty();
+        (await PicturesAsync(itemType))!.Keys.Should().BeEmpty();
         _storage.Pictures.Should().BeEmpty();
     }
 
@@ -265,20 +287,25 @@ public sealed class PictureUseCaseTests : IDisposable
 
     /// <summary>Adds the only item of its kind, with a thumbnail from IGDB.</summary>
     /// <returns>The item's key.</returns>
-    private async Task<Guid> AddItemAsync(CollectionItemType itemType, PictureChanges? pictures = null)
+    private async Task<Guid> AddItemAsync(CollectionItemType itemType, byte[][]? pictures = null, int? thumbnail = null)
     {
-        pictures ??= PictureChanges.None;
+        pictures ??= [];
         await Dispatcher.SendAsync(itemType switch
         {
             CollectionItemType.Game => new AddGameCommand
             {
-                Title = "Super Mario World", Platform = "Super Nintendo", ThumbnailUrl = IgdbCover, Pictures = pictures
+                Title = "Super Mario World", Platform = "Super Nintendo", ThumbnailUrl = IgdbCover, Pictures = pictures,
+                ThumbnailPictureIndex = thumbnail
             },
             CollectionItemType.Console => new AddConsoleCommand
             {
-                Name = "Super Nintendo", Manufacturer = "Nintendo", ThumbnailUrl = IgdbCover, Pictures = pictures
+                Name = "Super Nintendo", Manufacturer = "Nintendo", ThumbnailUrl = IgdbCover, Pictures = pictures,
+                ThumbnailPictureIndex = thumbnail
             },
-            _ => (ICommand)new AddAccessoryCommand { Name = "Super Scope", ThumbnailUrl = IgdbCover, Pictures = pictures }
+            _ => (ICommand)new AddAccessoryCommand
+            {
+                Name = "Super Scope", ThumbnailUrl = IgdbCover, Pictures = pictures, ThumbnailPictureIndex = thumbnail
+            }
         });
 
         return itemType switch
@@ -347,10 +374,19 @@ public sealed class PictureUseCaseTests : IDisposable
         public bool IsAdmin => false;
     }
 
-    private sealed class FailingRepository : IRepository<GameCollection, string>
+    /// <summary>Whether saving to the database fails.</summary>
+    private sealed class Database
     {
-        public Task<GameCollection?> GetAsync(string key, CancellationToken ct = default) => throw new NotSupportedException();
-        public Task SaveAsync(GameCollection aggregate, CancellationToken ct = default) => throw new TimeoutException();
+        public bool IsFull { get; set; }
+    }
+
+    private sealed class UnreliableRepository(IRepository<GameCollection, string> repository, Database database)
+        : IRepository<GameCollection, string>
+    {
+        public Task<GameCollection?> GetAsync(string key, CancellationToken ct = default) => repository.GetAsync(key, ct);
+
+        public Task SaveAsync(GameCollection aggregate, CancellationToken ct = default) =>
+            database.IsFull ? throw new TimeoutException() : repository.SaveAsync(aggregate, ct);
     }
 
     private sealed class MemoryPictureStorage : IPictureStorageService

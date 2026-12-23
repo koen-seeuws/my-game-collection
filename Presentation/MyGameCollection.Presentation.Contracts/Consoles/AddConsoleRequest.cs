@@ -1,5 +1,3 @@
-using MyGameCollection.Presentation.Contracts.Pictures;
-
 namespace MyGameCollection.Presentation.Contracts.Consoles;
 
 /// <summary>A console to add to the collection or the wishlist.</summary>
@@ -21,6 +19,9 @@ public record AddConsoleRequest
     public string? ThumbnailUrl { get; init; }
     public long? CatalogId { get; init; }
 
-    /// <summary>What changes about the owner's own pictures of the item. Empty when nothing does.</summary>
-    public PictureChangesRequest? Pictures { get; init; }
+    /// <summary>
+    /// Which of the pictures sent along as files represents the item, counted from 0. Empty when that is the one at
+    /// <see cref="ThumbnailUrl"/>.
+    /// </summary>
+    public int? ThumbnailPictureIndex { get; init; }
 }

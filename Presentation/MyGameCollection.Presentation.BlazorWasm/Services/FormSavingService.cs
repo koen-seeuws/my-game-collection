@@ -29,38 +29,36 @@ public sealed class FormSavingService
     }
 
     public Task<SaveResult> SaveAsync(GameFormModel game, ItemPicturesModel pictures) => SaveAsync(game.Title, pictures,
-        changes => _gamesApi.AddGameAsync(game.ToAddRequest() with { Pictures = changes }, pictures.Added),
-        (key, changes) => _gamesApi.UpdateGameAsync(key, game.ToUpdateRequest() with { Pictures = changes }, pictures.Added));
+        () => _gamesApi.AddGameAsync(game.ToAddRequest() with { ThumbnailPictureIndex = pictures.AddedThumbnailIndex }, pictures.Added),
+        key => _gamesApi.UpdateGameAsync(key, game.ToUpdateRequest() with { Pictures = pictures.ToRequest() }, pictures.Added));
 
     public Task<SaveResult> SaveAsync(ConsoleFormModel console, ItemPicturesModel pictures) => SaveAsync(console.Name, pictures,
-        changes => _consolesApi.AddConsoleAsync(console.ToAddRequest() with { Pictures = changes }, pictures.Added),
-        (key, changes) => _consolesApi.UpdateConsoleAsync(key, console.ToUpdateRequest() with { Pictures = changes }, pictures.Added));
+        () => _consolesApi.AddConsoleAsync(console.ToAddRequest() with { ThumbnailPictureIndex = pictures.AddedThumbnailIndex }, pictures.Added),
+        key => _consolesApi.UpdateConsoleAsync(key, console.ToUpdateRequest() with { Pictures = pictures.ToRequest() }, pictures.Added));
 
     public Task<SaveResult> SaveAsync(AccessoryFormModel accessory, ItemPicturesModel pictures) => SaveAsync(accessory.Name, pictures,
-        changes => _accessoriesApi.AddAccessoryAsync(accessory.ToAddRequest() with { Pictures = changes }, pictures.Added),
-        (key, changes) => _accessoriesApi.UpdateAccessoryAsync(key, accessory.ToUpdateRequest() with { Pictures = changes }, pictures.Added));
+        () => _accessoriesApi.AddAccessoryAsync(accessory.ToAddRequest() with { ThumbnailPictureIndex = pictures.AddedThumbnailIndex }, pictures.Added),
+        key => _accessoriesApi.UpdateAccessoryAsync(key, accessory.ToUpdateRequest() with { Pictures = pictures.ToRequest() }, pictures.Added));
 
     /// <param name="addOnKey">Empty for a new add-on.</param>
     public Task<SaveResult> SaveAsync(AddOnFormModel addOn, Guid gameKey, Guid? addOnKey) => addOnKey is { } key
         ? SaveAsync(addOn.Title, "updated", () => _addOnsApi.UpdateAddOnAsync(key, addOn.ToUpdateRequest()))
         : SaveAsync(addOn.Title, "added", () => _addOnsApi.AddAddOnAsync(addOn.ToAddRequest(gameKey)), gone: "its game");
 
-    /// <summary>Saves an item together with what was changed about its pictures: all of it, or nothing.</summary>
-    private async Task<SaveResult> SaveAsync(string name, ItemPicturesModel pictures, Func<PictureChangesRequest, Task> add,
-        Func<Guid, PictureChangesRequest, Task> update)
+    /// <summary>Saves an item together with its new pictures and what was changed about the others: all of it, or nothing.</summary>
+    private async Task<SaveResult> SaveAsync(string name, ItemPicturesModel pictures, Func<Task> add, Func<Guid, Task> update)
     {
         // Pictures chosen right before pressing Save.
         await pictures.Adding;
 
-        return pictures.ItemKey is { } key
-            ? await SaveAsync(name, "updated", () => update(key, ToRequest(pictures)))
-            : await SaveAsync(name, "added", () => add(ToRequest(pictures)));
-    }
+        return await SaveAsync(name, pictures.IsNew ? "added" : "updated", () =>
+        {
+            if (pictures.Added.Sum(p => (long)p.Content.Length) > ItemUpload.MaxPicturesBytes)
+                throw new ArgumentException("The new pictures are too large together. Delete some of them, and add those after saving.");
 
-    private static PictureChangesRequest ToRequest(ItemPicturesModel pictures) =>
-        pictures.Added.Sum(p => (long)p.Content.Length) <= ItemUpload.MaxPicturesBytes
-            ? pictures.ToRequest()
-            : throw new ArgumentException("The new pictures are too large together. Delete some of them, and add those after saving.");
+            return pictures.ItemKey is { } key ? update(key) : add();
+        });
+    }
 
     /// <param name="done">What happened to it once it is saved.</param>
     /// <param name="gone">What was deleted in the meantime when the server can't find it.</param>

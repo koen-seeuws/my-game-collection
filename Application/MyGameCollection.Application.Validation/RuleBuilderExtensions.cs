@@ -82,6 +82,19 @@ public static class RuleBuilderExtensions
     public static IRuleBuilderOptions<T, PictureChanges> PictureChanges<T>(this IRuleBuilder<T, PictureChanges> ruleBuilder) =>
         ruleBuilder.SetValidator(new PictureChangesValidator());
 
+    /// <summary>New pictures of an item: at most <see cref="CollectionItemLimits.MaxPictures"/>.</summary>
+    public static IRuleBuilderOptions<T, IReadOnlyList<byte[]>> PictureCount<T>(this IRuleBuilder<T, IReadOnlyList<byte[]>> ruleBuilder) =>
+        ruleBuilder
+            .Must(pictures => pictures.Count <= CollectionItemLimits.MaxPictures)
+            .WithMessage($"An item cannot have more than {CollectionItemLimits.MaxPictures} pictures.");
+
+    /// <summary>Empty, or the position of one of the new pictures.</summary>
+    public static IRuleBuilderOptions<T, int?> PictureIndex<T>(this IRuleBuilder<T, int?> ruleBuilder,
+        Func<T, IReadOnlyList<byte[]>> pictures) =>
+        ruleBuilder
+            .Must((command, index) => index is null || (index >= 0 && index < pictures(command).Count))
+            .WithMessage("Choose one of the item's pictures as its thumbnail.");
+
     /// <summary>A JPEG, PNG or WebP image of at most <see cref="CollectionItemLimits.MaxPictureBytes"/>.</summary>
     public static IRuleBuilderOptions<T, byte[]> Picture<T>(this IRuleBuilderInitialCollection<T, byte[]> ruleBuilder) =>
         ruleBuilder

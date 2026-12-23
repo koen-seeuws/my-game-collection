@@ -3,25 +3,27 @@ using MyGameCollection.Presentation.Contracts.Pictures;
 
 namespace MyGameCollection.Presentation.Server.Api.Mapping;
 
-/// <summary>Turns what a request changes about an item's pictures into what its command changes.</summary>
+/// <summary>Reads the pictures sent along with an item, and turns what changes about its pictures into what the command changes.</summary>
 internal static class PictureMappings
 {
-    /// <summary>What to change about the pictures: what the request asks for, and the new ones sent along as files.</summary>
-    public static async Task<PictureChanges> ToPictureChangesAsync(this PictureChangesRequest? changes, IReadOnlyList<IFormFile>? added,
-        CancellationToken cancellationToken)
+    /// <summary>What changes about an item's pictures, with <paramref name="added"/> as the new ones, sent along as files.</summary>
+    public static PictureChanges ToPictureChanges(this PictureChangesRequest? changes, IReadOnlyList<byte[]> added) => new()
     {
-        List<byte[]> pictures = [];
-        foreach (var file in added ?? [])
-            pictures.Add(await ReadAsync(file, cancellationToken));
+        Added = added,
+        Deleted = changes?.Deleted ?? [],
+        Thumbnail = changes?.Thumbnail is { } thumbnail
+            ? new ThumbnailChoice { PictureKey = thumbnail.PictureKey, AddedIndex = thumbnail.AddedIndex }
+            : null
+    };
 
-        return new PictureChanges
-        {
-            Added = pictures,
-            Deleted = changes?.Deleted ?? [],
-            Thumbnail = changes?.Thumbnail is { } thumbnail
-                ? new ThumbnailChoice { PictureKey = thumbnail.PictureKey, AddedIndex = thumbnail.AddedIndex }
-                : null
-        };
+    /// <summary>The files sent along with a request. Empty when there are none.</summary>
+    public static async Task<IReadOnlyList<byte[]>> ReadAllAsync(this IReadOnlyList<IFormFile>? files, CancellationToken cancellationToken)
+    {
+        List<byte[]> contents = [];
+        foreach (var file in files ?? [])
+            contents.Add(await ReadAsync(file, cancellationToken));
+
+        return contents;
     }
 
     private static async Task<byte[]> ReadAsync(IFormFile file, CancellationToken cancellationToken)

@@ -1,4 +1,3 @@
-using MyGameCollection.Application.Abstractions.Commands;
 using MyGameCollection.Application.Abstractions.Commands.AcquireConsole;
 using MyGameCollection.Application.Abstractions.Commands.AddConsole;
 using MyGameCollection.Application.Abstractions.Commands.UpdateConsole;
@@ -12,7 +11,7 @@ namespace MyGameCollection.Presentation.Server.Api.Mapping;
 /// <summary>Turns console requests into commands, and console DTOs into responses.</summary>
 internal static class ConsoleMappings
 {
-    public static AddConsoleCommand ToCommand(this AddConsoleRequest request, PictureChanges pictures) => new()
+    public static AddConsoleCommand ToCommand(this AddConsoleRequest request, IReadOnlyList<byte[]> pictures) => new()
     {
         Name = request.Name,
         Manufacturer = request.Manufacturer,
@@ -29,10 +28,11 @@ internal static class ConsoleMappings
         Notes = request.Notes,
         ThumbnailUrl = request.ThumbnailUrl,
         CatalogId = request.CatalogId,
-        Pictures = pictures
+        Pictures = pictures,
+        ThumbnailPictureIndex = request.ThumbnailPictureIndex
     };
 
-    public static UpdateConsoleCommand ToCommand(this UpdateConsoleRequest request, Guid key, PictureChanges pictures) => new()
+    public static UpdateConsoleCommand ToCommand(this UpdateConsoleRequest request, Guid key, IReadOnlyList<byte[]> addedPictures) => new()
     {
         Key = key,
         Name = request.Name,
@@ -50,7 +50,7 @@ internal static class ConsoleMappings
         Notes = request.Notes,
         ThumbnailUrl = request.ThumbnailUrl,
         CatalogId = request.CatalogId,
-        Pictures = pictures
+        Pictures = request.Pictures.ToPictureChanges(addedPictures)
     };
 
     public static AcquireConsoleCommand ToAcquireConsoleCommand(this AcquireItemRequest request, Guid key) => new()

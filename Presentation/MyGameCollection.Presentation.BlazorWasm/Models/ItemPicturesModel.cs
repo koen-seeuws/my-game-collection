@@ -102,12 +102,15 @@ public sealed class ItemPicturesModel
             ThumbnailKey = null;
     }
 
-    /// <summary>What was changed, to save with the item; the pictures in <see cref="Added"/> are sent along.</summary>
+    /// <summary>The position in <see cref="Added"/> of the picture chosen as thumbnail. Empty when it isn't a new one.</summary>
+    public int? AddedThumbnailIndex => ThumbnailKey is { } key && _newPictures.ContainsKey(key) ? AddedKeys.IndexOf(key) : null;
+
+    /// <summary>What was changed about a saved item's pictures; the ones in <see cref="Added"/> are sent along.</summary>
     public PictureChangesRequest ToRequest() => new()
     {
         Deleted = _savedKeys.Except(Keys).ToList(),
         Thumbnail = ThumbnailKey == _savedThumbnailKey ? null
-            : ThumbnailKey is { } key && _newPictures.ContainsKey(key) ? new() { AddedIndex = AddedKeys.IndexOf(key) }
+            : AddedThumbnailIndex is { } index ? new() { AddedIndex = index }
             : new() { PictureKey = ThumbnailKey }
     };
 

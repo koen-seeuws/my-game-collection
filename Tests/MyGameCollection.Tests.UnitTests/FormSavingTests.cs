@@ -66,7 +66,7 @@ public sealed class FormSavingTests : IDisposable
         _server.Requests.Should().Equal("POST /api/games");
         _server.Title.Should().Be("Tetris");
         _server.Added.Should().Equal("front", "back", "side");
-        _server.Changes.Should().BeEquivalentTo(new PictureChangesRequest { Thumbnail = new() { AddedIndex = 1 } });
+        _server.ThumbnailPictureIndex.Should().Be(1);
         Messages.Should().Equal("'Tetris' added.");
     }
 
@@ -79,7 +79,7 @@ public sealed class FormSavingTests : IDisposable
         await SaveAsync(pictures);
 
         _server.Added.Should().Equal("front");
-        _server.Changes.Should().BeEquivalentTo(new PictureChangesRequest());
+        _server.ThumbnailPictureIndex.Should().BeNull();
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class FormSavingTests : IDisposable
         result.Should().Be(SaveResult.Saved);
         _server.Requests.Should().Equal(isNew ? $"POST /api/{path}" : $"PUT /api/{path}/{Item}");
         _server.Added.Should().Equal("front");
-        _server.Changes!.Thumbnail!.AddedIndex.Should().Be(0);
+        (isNew ? _server.ThumbnailPictureIndex : _server.Changes!.Thumbnail!.AddedIndex).Should().Be(0);
     }
 
     // ---- A saved item ----
@@ -315,9 +315,10 @@ public sealed class FormSavingTests : IDisposable
         public List<string> Requests { get; } = [];
         public bool IsReachable { get; set; } = true;
 
-        /// <summary>What the last item was sent with: its title, the names of its new pictures and the other changes.</summary>
+        /// <summary>What the last item was sent with: its title, the names of its new pictures, and what else is about its pictures.</summary>
         public string? Title { get; private set; }
         public IReadOnlyList<string> Added { get; private set; } = [];
+        public int? ThumbnailPictureIndex { get; private set; }
         public PictureChangesRequest? Changes { get; private set; }
 
         /// <summary>Sets the reply for a URL, by its last part.</summary>
@@ -333,7 +334,8 @@ public sealed class FormSavingTests : IDisposable
             {
                 var item = await form.Single(part => NameOf(part) == ItemUpload.ItemPart).ReadFromJsonAsync<JsonElement>(cancellationToken);
                 Title = item.TryGetProperty("title", out var title) ? title.GetString() : null;
-                Changes = item.GetProperty("pictures").Deserialize<PictureChangesRequest>(JsonSerializerOptions.Web);
+                ThumbnailPictureIndex = item.TryGetProperty("thumbnailPictureIndex", out var index) ? index.Deserialize<int?>() : null;
+                Changes = item.TryGetProperty("pictures", out var changes) ? changes.Deserialize<PictureChangesRequest>(JsonSerializerOptions.Web) : null;
                 Added = form.Where(part => NameOf(part) == ItemUpload.PicturesPart)
                     .Select(part => part.Headers.ContentDisposition!.FileName!.Trim('"')).ToList();
             }
