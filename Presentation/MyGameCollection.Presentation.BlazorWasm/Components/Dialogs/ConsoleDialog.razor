@@ -36,6 +36,10 @@
                         </MudStack>
                     </ItemTemplate>
                 </CatalogLookup>
+                @if (Model.CatalogId is not null)
+                {
+                    <CatalogRefresh TItem="CatalogConsole" ItemKind="console" FetchFunc="FetchCatalogConsoleAsync" OnRefreshed="RefreshFromCatalog" />
+                }
                 @if (_catalogConsole is { Versions.Count: > 1 } catalogConsole)
                 {
                     <div class="mb-4">
@@ -179,7 +183,10 @@
     private async Task<CatalogConsole?> FindByBarcodeAsync(string barcode, CancellationToken ct) =>
         (await ConsolesApi.FindConsoleByBarcodeAsync(barcode, ct))?.ToModel();
 
-    /// <summary>The console last picked from IGDB, whose models are offered in the model picker.</summary>
+    private async Task<CatalogConsole?> FetchCatalogConsoleAsync() =>
+        Model.CatalogId is { } catalogId ? (await CatalogApi.GetConsoleAsync(catalogId))?.ToModel() : null;
+
+    /// <summary>The console last picked or refreshed from IGDB, whose models are offered in the model picker.</summary>
     private CatalogConsole? _catalogConsole;
 
     private CatalogConsoleVersion? _catalogVersion;
@@ -203,38 +210,34 @@
     private void ApplyCatalogVersion(CatalogConsoleVersion version)
     {
         // Text the previously picked model filled in is replaced; text the user typed is kept.
-        var previousFill = _catalogVersion is { } previous ? ModelName(previous.Name) : null;
+        var previousFill = _catalogVersion is { } previous ? ModelName(previous) : null;
         var modelIsOurs = previousFill is not null && string.Equals(Model.Model, previousFill, StringComparison.Ordinal);
 
         _catalogVersion = version;
 
-        Model.Model = ModelName(version.Name) ?? (modelIsOurs ? null : Model.Model);
+        Model.Model = ModelName(version) ?? (modelIsOurs ? null : Model.Model);
         Model.ReleaseDate = version.ReleaseDate ?? Model.ReleaseDate;
         Model.ThumbnailUrl = version.ThumbnailUrl ?? _catalogConsole?.ThumbnailUrl ?? Model.ThumbnailUrl;
     }
 
+    private string? ModelName(CatalogConsoleVersion version) => _catalogConsole?.ModelNameOf(version, Model.Name);
+
     /// <summary>
-    /// The model / revision text for an IGDB version name: "PlayStation 5 Pro" becomes "Pro",
-    /// and IGDB's generic "Initial version" leaves the field as it is.
+    /// Fills in what IGDB knows now of a console picked before, keeping the name, model and picture the user chose.
+    /// Whatever IGDB does not know (any more) is kept as it was. Nothing is stored until the dialog is saved.
     /// </summary>
-    private string? ModelName(string versionName)
+    private void RefreshFromCatalog(CatalogConsole console)
     {
-        if (versionName.Equals("Initial version", StringComparison.OrdinalIgnoreCase))
-            return null;
+        _catalogConsole = console;
+        _catalogVersion = console.FindVersion(Model.Model, Model.Name);
 
-        foreach (var prefix in new[] { Model.Name, _catalogConsole?.Name })
-        {
-            if (!string.IsNullOrWhiteSpace(prefix)
-                && versionName.Length > prefix.Length
-                && versionName.StartsWith(prefix + " ", StringComparison.OrdinalIgnoreCase))
-            {
-                // "Super Nintendo (original European version)" becomes "original European version".
-                var rest = versionName[(prefix.Length + 1)..].Trim();
-                return rest is ['(', .., ')'] ? rest[1..^1].Trim() : rest;
-            }
-        }
+        Model.Manufacturer = KnownPlatforms.ManufacturerOf(Model.Name) ?? console.Manufacturer ?? Model.Manufacturer;
 
-        return versionName;
+        // The console's own release date is that of its first model: a later model IGDB does not know keeps its date.
+        var releaseDate = _catalogVersion is { } version ? version.ReleaseDate
+            : string.IsNullOrWhiteSpace(Model.Model) ? console.ReleaseDate
+            : null;
+        Model.ReleaseDate = releaseDate ?? Model.ReleaseDate ?? console.ReleaseDate;
     }
 
     private Task<IEnumerable<string>> SearchNamesAsync(string? search, CancellationToken _) =>
