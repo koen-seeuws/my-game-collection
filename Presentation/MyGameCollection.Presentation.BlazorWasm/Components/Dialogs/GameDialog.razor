@@ -2,6 +2,7 @@
 @using System.Globalization
 @inject CatalogApiService CatalogApi
 @inject GamesApiService GamesApi
+@inject ILogger<GameDialog> Logger
 @implements IDisposable
 
 <MudDialog>
@@ -483,8 +484,9 @@
 
             _refreshResult = "Updated from IGDB. Save to keep the changes.";
         }
-        catch (ServiceUnavailableException)
+        catch (ServiceUnavailableException ex)
         {
+            Logger.LogWarning("The game is not updated from IGDB: {Reason}", ex.Message);
             _refreshResult = "IGDB could not be reached. Try again later.";
         }
         finally
@@ -571,9 +573,10 @@
         {
             // Another game was picked meanwhile.
         }
-        catch (ServiceUnavailableException)
+        catch (ServiceUnavailableException ex)
         {
             // Editions are a nice-to-have: the game itself is already filled in.
+            Logger.LogWarning("The editions of IGDB game {CatalogId} can't be chosen: {Reason}", game.Id, ex.Message);
         }
         finally
         {

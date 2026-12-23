@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 using MyGameCollection.Application.Abstractions.Persistence;
@@ -13,13 +14,15 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
     private readonly IRepository<GameCollection, string> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly IUserContext _userContext;
+    private readonly ILogger<AddAccessoryCommandHandler> _logger;
 
     public AddAccessoryCommandHandler(IRepository<GameCollection, string> repository, IPictureStorageService pictureStorage,
-        IUserContext userContext)
+        IUserContext userContext, ILogger<AddAccessoryCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
         _userContext = userContext;
+        _logger = logger;
     }
 
     public async Task HandleAsync(AddAccessoryCommand command, CancellationToken cancellationToken)
@@ -70,8 +73,11 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
         catch
         {
             // Nothing is saved, so nothing refers to the new images.
-            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Accessory, key, added);
+            await _pictureStorage.TryDeleteAllAsync(collection.AggregateKey, CollectionItemType.Accessory, key, added, _logger);
             throw;
         }
+
+        _logger.LogInformation("Added accessory {AccessoryKey} with {PictureCount} pictures to the collection of {Owner}.",
+            key, added.Count, owner);
     }
 }

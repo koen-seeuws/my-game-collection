@@ -1,4 +1,5 @@
 @typeparam TItem
+@inject ILogger<CatalogLookup<TItem>> Logger
 @implements IDisposable
 
 @* Lives outside the item form, so pressing Enter here searches instead of saving the form. *@
@@ -132,6 +133,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "The lookup failed.");
             _message = (Severity.Error, $"The lookup failed: {ex.Message}");
         }
         finally
@@ -194,6 +196,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "The barcode lookup failed.");
             _message = (Severity.Error, $"The barcode lookup failed: {ex.Message}");
         }
         finally

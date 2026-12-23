@@ -14,6 +14,7 @@ public partial class Consoles : IDisposable
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private ILogger<Consoles> Logger { get; set; } = default!;
 
     private IReadOnlyList<GetMyConsolesResponse> _consoles = [];
 
@@ -45,6 +46,7 @@ public partial class Consoles : IDisposable
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not load the consoles.");
             Snackbar.Add($"Could not load your consoles: {ex.Message}", Severity.Error);
         }
         finally
@@ -124,6 +126,7 @@ public partial class Consoles : IDisposable
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not change a console.");
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 

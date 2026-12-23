@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MyGameCollection.Application.Abstractions.Services;
 
@@ -9,7 +10,8 @@ namespace MyGameCollection.Infrastructure.IGDB;
 /// Fetches and caches the app access token IGDB requires (Twitch client-credentials flow).
 /// </summary>
 /// <remarks>Registered as a singleton: the token is valid for about two months and is shared by all users.</remarks>
-internal sealed class IgdbTokenProvider(IHttpClientFactory httpClientFactory, IOptions<IgdbOptions> options)
+internal sealed class IgdbTokenProvider(IHttpClientFactory httpClientFactory, IOptions<IgdbOptions> options,
+    ILogger<IgdbTokenProvider> logger)
 {
     public const string HttpClientName = "IgdbToken";
 
@@ -47,6 +49,7 @@ internal sealed class IgdbTokenProvider(IHttpClientFactory httpClientFactory, IO
             _token = reply.AccessToken;
             // Renew a little early so a token never expires mid-request.
             _expiresAt = DateTimeOffset.UtcNow.AddSeconds(Math.Max(0, reply.ExpiresIn - 300));
+            logger.LogInformation("Got an IGDB access token to use until {ExpiresAt:u}.", _expiresAt);
             return _token;
         }
         finally

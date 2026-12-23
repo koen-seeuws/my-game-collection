@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MyGameCollection.Application.Abstractions.Services;
 using MyGameCollection.Application.Abstractions.Services.Barcodes;
@@ -8,8 +9,8 @@ using MyGameCollection.Application.Abstractions.Services.Barcodes;
 namespace MyGameCollection.Infrastructure.ScanDex;
 
 /// <summary>Looks up which IGDB game a barcode belongs to on ScanDex, and adds the matches it doesn't know yet.</summary>
-internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptions<ScanDexOptions> options)
-    : IBarcodeCatalogService
+internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptions<ScanDexOptions> options,
+    ILogger<ScanDexBarcodeCatalogService> logger) : IBarcodeCatalogService
 {
     public async Task<BarcodeMatchDto?> FindAsync(Barcode barcode, CancellationToken cancellationToken = default)
     {
@@ -18,7 +19,7 @@ internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptio
         using var request = new HttpRequestMessage(HttpMethod.Get,
             new Uri(settings.ApiBaseUrl, $"lookup?value={Uri.EscapeDataString(barcode.Value)}"));
 
-        return await SendAsync(request, "look up the barcode", async response =>
+        var match = await SendAsync(request, "look up the barcode", async response =>
         {
             // ScanDex answers 404 for a barcode it has never seen.
             if (response.StatusCode == HttpStatusCode.NotFound)
@@ -28,6 +29,13 @@ internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptio
             var lookup = await response.Content.ReadFromJsonAsync<ScanDexLookup>(cancellationToken);
             return lookup is null ? null : ToMatch(lookup);
         }, cancellationToken);
+
+        if (match is null)
+            logger.LogInformation("ScanDex does not know which game barcode {Barcode} is.", barcode);
+        else
+            logger.LogDebug("ScanDex knows barcode {Barcode} as IGDB game {CatalogGameId}.", barcode, match.CatalogGameId);
+
+        return match;
     }
 
     public async Task SubmitAsync(NewBarcodeMatchDto match, CancellationToken cancellationToken = default)
@@ -45,6 +53,9 @@ internal sealed class ScanDexBarcodeCatalogService(HttpClient httpClient, IOptio
             await EnsureSuccessAsync(response, "add the barcode", cancellationToken);
             return null;
         }, cancellationToken);
+
+        logger.LogInformation("Added barcode {Barcode} to ScanDex as IGDB game {CatalogGameId} on platform {CatalogPlatformId}.",
+            match.Barcode, match.CatalogGameId, match.CatalogPlatformId);
     }
 
     private ScanDexOptions EnsureConfigured(string action)

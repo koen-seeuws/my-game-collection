@@ -14,6 +14,8 @@ internal sealed class DiskPictureStorageService : IPictureStorageService
     {
         _rootFolder = Path.GetFullPath(options.Value.Path!);
         _logger = logger;
+
+        _logger.LogInformation("Pictures are kept in {Folder}.", _rootFolder);
     }
 
     // The content type is not kept: files don't have one, and the collection knows it.
@@ -82,7 +84,7 @@ internal sealed class DiskPictureStorageService : IPictureStorageService
     private string FullPathOf(PictureLocation location) => Path.Combine([_rootFolder, .. location.Path.Split('/')]);
 
     /// <summary>Tidies up the folder of an item without pictures. Leaving it behind does no harm.</summary>
-    private static void DeleteFolderWhenEmpty(string folder)
+    private void DeleteFolderWhenEmpty(string folder)
     {
         try
         {
@@ -91,17 +93,23 @@ internal sealed class DiskPictureStorageService : IPictureStorageService
         }
         catch (Exception exception) when (IsDiskProblem(exception))
         {
+            _logger.LogDebug(exception, "The empty folder {Folder} could not be deleted.", folder);
         }
     }
 
-    private static void TryDelete(string path)
+    private void TryDelete(string path)
     {
         try
         {
             File.Delete(path);
         }
+        catch (DirectoryNotFoundException)
+        {
+            // Then there is no half a picture either.
+        }
         catch (Exception exception) when (IsDiskProblem(exception))
         {
+            _logger.LogWarning(exception, "The unfinished picture {Path} could not be deleted.", path);
         }
     }
 

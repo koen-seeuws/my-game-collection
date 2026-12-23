@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 
 namespace MyGameCollection.Application.Business.Dispatching;
@@ -15,16 +17,21 @@ namespace MyGameCollection.Application.Business.Dispatching;
 /// </remarks>
 internal sealed class UseCaseDispatcher : IUseCaseDispatcher
 {
+    /// <summary>Taking longer than this is worth a warning, also when it succeeds.</summary>
+    private static readonly TimeSpan SlowAfter = TimeSpan.FromSeconds(3);
+
     // One strongly typed invoker per concrete command/query type, so reflection is only paid once.
     private static readonly ConcurrentDictionary<Type, object> CommandInvokers = new();
     private static readonly ConcurrentDictionary<Type, object> CommandWithReplyInvokers = new();
     private static readonly ConcurrentDictionary<Type, object> QueryInvokers = new();
 
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<UseCaseDispatcher> _logger;
 
-    public UseCaseDispatcher(IServiceScopeFactory scopeFactory)
+    public UseCaseDispatcher(IServiceScopeFactory scopeFactory, ILogger<UseCaseDispatcher> logger)
     {
         _scopeFactory = scopeFactory;
+        _logger = logger;
     }
 
     public async Task SendAsync(ICommand command, CancellationToken cancellationToken = default)
@@ -35,7 +42,11 @@ internal sealed class UseCaseDispatcher : IUseCaseDispatcher
             static type => Activator.CreateInstance(typeof(CommandInvoker<>).MakeGenericType(type))!);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
-        await invoker.HandleAsync(command, scope.ServiceProvider, cancellationToken);
+        await LogDurationAsync(command, async () =>
+        {
+            await invoker.HandleAsync(command, scope.ServiceProvider, cancellationToken);
+            return true;
+        });
     }
 
     public async Task<TReply> SendAsync<TReply>(ICommandInterfaces<TReply> command, CancellationToken cancellationToken = default)
@@ -47,7 +58,7 @@ internal sealed class UseCaseDispatcher : IUseCaseDispatcher
                 typeof(CommandWithReplyInvoker<,>).MakeGenericType(type, typeof(TReply)))!);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
-        return await invoker.HandleAsync(command, scope.ServiceProvider, cancellationToken);
+        return await LogDurationAsync(command, () => invoker.HandleAsync(command, scope.ServiceProvider, cancellationToken));
     }
 
     public async Task<TReply> QueryAsync<TReply>(IQuery<TReply> query, CancellationToken cancellationToken = default)
@@ -59,7 +70,38 @@ internal sealed class UseCaseDispatcher : IUseCaseDispatcher
                 typeof(QueryInvoker<,>).MakeGenericType(type, typeof(TReply)))!);
 
         await using var scope = _scopeFactory.CreateAsyncScope();
-        return await invoker.HandleAsync(query, scope.ServiceProvider, cancellationToken);
+        return await LogDurationAsync(query, () => invoker.HandleAsync(query, scope.ServiceProvider, cancellationToken));
+    }
+
+    /// <summary>
+    /// Logs how long a command or query took. Only its name is logged, never its contents: those can be a password or
+    /// an invite token.
+    /// </summary>
+    private async Task<T> LogDurationAsync<T>(object useCase, Func<Task<T>> handle)
+    {
+        var name = useCase.GetType().Name;
+        var start = Stopwatch.GetTimestamp();
+
+        T result;
+        try
+        {
+            result = await handle();
+        }
+        catch (Exception exception)
+        {
+            // Whoever called decides how bad this is, and logs the exception itself.
+            _logger.LogDebug("{UseCase} failed after {ElapsedMs:0} ms: {ExceptionType}.",
+                name, Stopwatch.GetElapsedTime(start).TotalMilliseconds, exception.GetType().Name);
+            throw;
+        }
+
+        var elapsed = Stopwatch.GetElapsedTime(start);
+        if (elapsed > SlowAfter)
+            _logger.LogWarning("{UseCase} was slow: it took {ElapsedMs:0} ms.", name, elapsed.TotalMilliseconds);
+        else
+            _logger.LogDebug("{UseCase} took {ElapsedMs:0} ms.", name, elapsed.TotalMilliseconds);
+
+        return result;
     }
 
     private abstract class CommandInvoker

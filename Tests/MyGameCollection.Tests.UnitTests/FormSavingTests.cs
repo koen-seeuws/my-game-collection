@@ -29,6 +29,7 @@ public sealed class FormSavingTests : IDisposable
     public FormSavingTests()
     {
         _services = new ServiceCollection()
+            .AddLogging()
             .AddSingleton(new HttpClient(_server) { BaseAddress = new Uri("http://localhost/") })
             .AddSingleton<NavigationManager, FakeNavigationManager>()
             .AddMudBlazorSnackbar()

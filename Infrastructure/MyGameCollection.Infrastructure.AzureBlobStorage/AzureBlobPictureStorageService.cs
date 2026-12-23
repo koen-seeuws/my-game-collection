@@ -34,6 +34,7 @@ internal sealed class AzureBlobPictureStorageService : IPictureStorageService
             {
                 // The very first picture.
                 await _container.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+                _logger.LogInformation("Created the container {Container} for pictures.", _container.Name);
                 content.Position = start;
                 await blob.UploadAsync(content, options, cancellationToken);
             }

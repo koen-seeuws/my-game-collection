@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.CreateFirstAdminInvite;
 using MyGameCollection.Application.Business;
@@ -37,7 +39,8 @@ else
 }
 
 // Where the owners' own pictures are kept.
-switch (builder.Configuration.GetValue("PictureStorage:Provider", PictureStorageProvider.Disk))
+var pictureStorageProvider = builder.Configuration.GetValue("PictureStorage:Provider", PictureStorageProvider.Disk);
+switch (pictureStorageProvider)
 {
     case PictureStorageProvider.AzureBlobStorage:
         builder.Services.AddAzureBlobPictureStorage(builder.Configuration);
@@ -62,7 +65,14 @@ builder.Services.AddScoped<IUserContext, HttpUserContext>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Events.OnRedirectToLogin = context => ReplyOrRedirect(context, StatusCodes.Status401Unauthorized);
-    options.Events.OnRedirectToAccessDenied = context => ReplyOrRedirect(context, StatusCodes.Status403Forbidden);
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        // The category of app.Logger, which does not exist yet here.
+        context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(builder.Environment.ApplicationName)
+            .LogWarning("User {UserId} has no access to {Endpoint}.",
+                context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), context.HttpContext.GetEndpoint()?.DisplayName);
+        return ReplyOrRedirect(context, StatusCodes.Status403Forbidden);
+    };
 });
 
 // Re-check the signed-in account every few minutes, so a removed account, or one whose password changed, loses
@@ -101,6 +111,8 @@ builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 
 var app = builder.Build();
+
+LogSetup(app, databaseProvider, pictureStorageProvider);
 
 // Bring the database schema up to date (FluentMigrator) before anything reads from it.
 DatabaseMigrator.MigrateUp(connectionString, databaseProvider, app.Services.GetRequiredService<ILoggerFactory>());
@@ -159,6 +171,18 @@ static Task ReplyOrRedirect(Microsoft.AspNetCore.Authentication.RedirectContext<
     else
         context.Response.Redirect(context.RedirectUri);
     return Task.CompletedTask;
+}
+
+// What the app runs with, to tell a wrong setting from a bug.
+static void LogSetup(WebApplication app, DatabaseProvider databaseProvider, PictureStorageProvider pictureStorageProvider)
+{
+    app.Logger.LogInformation("Starting with a {DatabaseProvider} database and {PictureStorageProvider} picture storage.",
+        databaseProvider, pictureStorageProvider);
+
+    if (!app.Services.GetRequiredService<IOptions<IgdbOptions>>().Value.IsConfigured)
+        app.Logger.LogWarning("Searching games and consoles on IGDB won't work: Igdb:ClientId and Igdb:ClientSecret are not configured.");
+    if (!app.Services.GetRequiredService<IOptions<ScanDexOptions>>().Value.IsConfigured)
+        app.Logger.LogWarning("Looking up barcodes on ScanDex won't work: ScanDex:AccessToken is not configured.");
 }
 
 // Until somebody is an administrator, log a one-time link to create the administrator account.

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -16,10 +17,12 @@ namespace MyGameCollection.Presentation.Server.Controllers;
 public sealed class AccountController : ControllerBase
 {
     private readonly IUseCaseDispatcher _dispatcher;
+    private readonly ILogger<AccountController> _logger;
 
-    public AccountController(IUseCaseDispatcher dispatcher)
+    public AccountController(IUseCaseDispatcher dispatcher, ILogger<AccountController> logger)
     {
         _dispatcher = dispatcher;
+        _logger = logger;
     }
 
     /// <summary>Who is signed in; 401 Unauthorized when nobody is.</summary>
@@ -33,6 +36,7 @@ public sealed class AccountController : ControllerBase
     public async Task<IActionResult> Logout([FromServices] SignInManager<AppUser> signInManager)
     {
         await signInManager.SignOutAsync();
+        _logger.LogInformation("User {UserId} signed out.", User.FindFirstValue(ClaimTypes.NameIdentifier));
         return NoContent();
     }
 }
