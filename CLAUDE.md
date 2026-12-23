@@ -15,3 +15,11 @@ Every feature or change I ask for goes through its own branch and pull request â
 - **Command handlers never call other command handlers.** Each command handler is a single use case; shared logic belongs in the domain (aggregates) or in a shared service, not in another command handler.
 - **Query handlers never call other query handlers.** Each query handler fetches its own data.
 - **A command handler may call a query handler** when it needs information on top of what the aggregates it loads already provide.
+
+### Where query handlers live
+
+The query and its reply are always in `Application.Abstractions`, under `Queries/<QueryName>`. The handler is in `QueryHandlers/<QueryName>` of the project these rules point to:
+
+- **It reads from one source: the infrastructure project of that source.** `Infrastructure.EFC` for the collection, `Infrastructure.Identity` for users and invites, `Infrastructure.IGDB` for the catalog. It reads that source directly (`DbContext`, `IgdbClient`); don't add a service method that only one query handler would use.
+- **It combines services or applies rules of its own: `Application.Business`.** It only uses interfaces from `Application.Abstractions`, e.g. `FindGameByBarcode` (ScanDex, then IGDB) and `DownloadPicture` (checks the URL and the picture format). A handler that only passes on what one service returns does not belong here.
+- **It needs a `DbContext`: always the project of that `DbContext`**, also when it uses a service next to it, e.g. `GetMyPicture` (the database, then the picture storage). `Application.Business` never references an infrastructure project.
