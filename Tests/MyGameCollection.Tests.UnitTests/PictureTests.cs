@@ -137,6 +137,8 @@ public class PictureTests
 
         new PictureLocation("3F2504E0-4F89-41D3-9A0C-0305E82C3301", itemType, item, picture).Path.Should().Be(
             $"3f2504e0-4f89-41d3-9a0c-0305e82c3301/{folder}/11111111-aaaa-4111-8111-111111111111/22222222-bbbb-4222-8222-222222222222");
+        new PictureFolder("3F2504E0-4F89-41D3-9A0C-0305E82C3301", itemType, item).Path.Should().Be(
+            $"3f2504e0-4f89-41d3-9a0c-0305e82c3301/{folder}/11111111-aaaa-4111-8111-111111111111");
     }
 
     [Theory]

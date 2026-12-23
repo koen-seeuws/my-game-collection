@@ -124,6 +124,22 @@ public sealed class PictureUseCaseTests : IDisposable
 
     [Theory]
     [MemberData(nameof(ItemTypes))]
+    public async Task Deleting_an_item_deletes_images_left_behind_in_its_folder_but_no_others(CollectionItemType itemType)
+    {
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg]);
+        var leftBehind = new PictureLocation(_user.UserId, itemType, item, Guid.NewGuid());
+        var ofAnotherItem = leftBehind with { ItemKey = Guid.NewGuid() };
+        var ofSomebodyElse = leftBehind with { CollectionId = Guid.NewGuid().ToString() };
+        foreach (var location in new[] { leftBehind, ofAnotherItem, ofSomebodyElse })
+            _storage.Pictures[location] = PictureSamples.Png;
+
+        await DeleteItemAsync(itemType, item);
+
+        _storage.Pictures.Keys.Should().BeEquivalentTo([ofAnotherItem, ofSomebodyElse]);
+    }
+
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
     public async Task Saving_an_item_without_its_thumbnail_url_keeps_the_own_pictures(CollectionItemType itemType)
     {
         var item = await AddItemAsync(itemType, [PictureSamples.Jpeg], thumbnail: 0);
@@ -308,6 +324,20 @@ public sealed class PictureUseCaseTests : IDisposable
         _storage.Pictures.Should().BeEmpty();
     }
 
+    [Theory]
+    [MemberData(nameof(ItemTypes))]
+    public async Task A_browser_that_goes_away_once_images_are_being_deleted_does_not_stop_the_delete(CollectionItemType itemType)
+    {
+        var item = await AddItemAsync(itemType, [PictureSamples.Jpeg, PictureSamples.Png]);
+        using var browser = new CancellationTokenSource();
+        _storage.Deleting = browser.Cancel;
+
+        await DeleteItemAsync(itemType, item, browser.Token);
+
+        (await PicturesAsync(itemType)).Should().BeNull();
+        _storage.Pictures.Should().BeEmpty();
+    }
+
     // ---- Every kind of item, seen the same way ----
 
     private sealed record Pictures(string? ThumbnailUrl, IReadOnlyList<Guid> Keys, Guid? ThumbnailKey);
@@ -360,12 +390,12 @@ public sealed class PictureUseCaseTests : IDisposable
         _ => (ICommand)new UpdateAccessoryCommand { Key = key, Name = "Super Scope", ThumbnailUrl = thumbnailUrl, Pictures = pictures }
     }, cancellationToken);
 
-    private Task DeleteItemAsync(CollectionItemType itemType, Guid key) => Dispatcher.SendAsync(itemType switch
+    private Task DeleteItemAsync(CollectionItemType itemType, Guid key, CancellationToken cancellationToken = default) => Dispatcher.SendAsync(itemType switch
     {
         CollectionItemType.Game => new DeleteGameCommand { Key = key },
         CollectionItemType.Console => new DeleteConsoleCommand { Key = key },
         _ => (ICommand)new DeleteAccessoryCommand { Key = key }
-    });
+    }, cancellationToken);
 
     private async Task<Pictures?> PicturesAsync(CollectionItemType itemType) => itemType switch
     {
@@ -433,7 +463,7 @@ public sealed class PictureUseCaseTests : IDisposable
         /// <summary>Whether any picture can be deleted at all.</summary>
         public bool CanDelete { get; set; } = true;
 
-        /// <summary>Called right before a picture is deleted.</summary>
+        /// <summary>Called right before a picture or folder is deleted.</summary>
         public Action? Deleting { get; set; }
 
         public async Task UploadAsync(PictureLocation location, Stream content, string contentType, CancellationToken cancellationToken = default)
@@ -457,6 +487,19 @@ public sealed class PictureUseCaseTests : IDisposable
                 throw new PictureStorageUnavailableException("The storage is unavailable.");
 
             Pictures.Remove(location);
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteFolderAsync(PictureFolder folder, CancellationToken cancellationToken = default)
+        {
+            Deleting?.Invoke();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var locations = Pictures.Keys.Where(l => l.Path.StartsWith($"{folder.Path}/")).ToList();
+            if (!CanDelete || locations.Any(l => l.PictureKey == Undeletable))
+                throw new PictureStorageUnavailableException("The storage is unavailable.");
+
+            locations.ForEach(l => Pictures.Remove(l));
             return Task.CompletedTask;
         }
     }

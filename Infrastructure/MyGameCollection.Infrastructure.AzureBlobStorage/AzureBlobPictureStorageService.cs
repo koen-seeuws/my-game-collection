@@ -41,7 +41,7 @@ internal sealed class AzureBlobPictureStorageService : IPictureStorageService
         }
         catch (Exception exception) when (IsStorageProblem(exception, cancellationToken))
         {
-            throw Unavailable(exception, location, "The picture could not be saved. Try again later.");
+            throw Unavailable(exception, location.Path, "The picture could not be saved. Try again later.");
         }
     }
 
@@ -58,7 +58,7 @@ internal sealed class AzureBlobPictureStorageService : IPictureStorageService
         }
         catch (Exception exception) when (IsStorageProblem(exception, cancellationToken))
         {
-            throw Unavailable(exception, location, "The picture could not be loaded. Try again later.");
+            throw Unavailable(exception, location.Path, "The picture could not be loaded. Try again later.");
         }
     }
 
@@ -72,7 +72,26 @@ internal sealed class AzureBlobPictureStorageService : IPictureStorageService
         }
         catch (Exception exception) when (IsStorageProblem(exception, cancellationToken))
         {
-            throw Unavailable(exception, location, "The picture could not be deleted. Try again later.");
+            throw Unavailable(exception, location.Path, "The picture could not be deleted. Try again later.");
+        }
+    }
+
+    // A container has no real folders to delete, only blobs whose names start the same.
+    public async Task DeleteFolderAsync(PictureFolder folder, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var blobs = _container.GetBlobsAsync(new GetBlobsOptions { Prefix = $"{folder.Path}/" }, cancellationToken);
+            await foreach (var blob in blobs)
+                await _container.DeleteBlobIfExistsAsync(blob.Name, DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: cancellationToken);
+        }
+        catch (RequestFailedException exception) when (exception.ErrorCode == BlobErrorCode.ContainerNotFound)
+        {
+            // No picture was ever stored.
+        }
+        catch (Exception exception) when (IsStorageProblem(exception, cancellationToken))
+        {
+            throw Unavailable(exception, folder.Path, "The pictures could not be deleted. Try again later.");
         }
     }
 
@@ -84,9 +103,9 @@ internal sealed class AzureBlobPictureStorageService : IPictureStorageService
         exception is RequestFailedException or AggregateException
         || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested);
 
-    private PictureStorageUnavailableException Unavailable(Exception exception, PictureLocation location, string message)
+    private PictureStorageUnavailableException Unavailable(Exception exception, string path, string message)
     {
-        _logger.LogError(exception, "Azure Blob Storage failed for {Container}/{Path}.", _container.Name, location.Path);
+        _logger.LogError(exception, "Azure Blob Storage failed for {Container}/{Path}.", _container.Name, path);
         return new PictureStorageUnavailableException(message, exception);
     }
 }
