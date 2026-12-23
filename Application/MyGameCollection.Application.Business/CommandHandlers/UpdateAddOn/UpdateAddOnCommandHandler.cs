@@ -2,31 +2,30 @@ using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.UpdateAddOn;
 using MyGameCollection.Application.Abstractions.Persistence;
+using MyGameCollection.Application.Business.Access;
 using MyGameCollection.Core.Domain;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.UpdateAddOn;
 
 public class UpdateAddOnCommandHandler : ICommandHandler<UpdateAddOnCommand>
 {
-    private readonly IRepository<GameCollection, string> _repository;
-    private readonly IUserContext _userContext;
+    private readonly EditableItems<Game> _editableGames;
+    private readonly IRepository<Game, Guid> _repository;
     private readonly ILogger<UpdateAddOnCommandHandler> _logger;
 
-    public UpdateAddOnCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext,
+    public UpdateAddOnCommandHandler(EditableItems<Game> editableGames, IRepository<Game, Guid> repository,
         ILogger<UpdateAddOnCommandHandler> logger)
     {
+        _editableGames = editableGames;
         _repository = repository;
-        _userContext = userContext;
         _logger = logger;
     }
 
     public async Task HandleAsync(UpdateAddOnCommand command, CancellationToken cancellationToken)
     {
-        var owner = _userContext.UserId;
-        var collection = await _repository.GetAsync(owner, cancellationToken)
-            ?? throw new InvalidOperationException($"No game collection could be loaded for owner '{owner}'.");
+        var game = await _editableGames.GetAsync(command.GameKey, cancellationToken);
 
-        collection.UpdateAddOn(
+        game = game.UpdateAddOn(
             command.Key,
             title: command.Title,
             type: command.Type,
@@ -42,8 +41,9 @@ public class UpdateAddOnCommandHandler : ICommandHandler<UpdateAddOnCommand>
             thumbnailUrl: command.ThumbnailUrl,
             catalogId: command.CatalogId);
 
-        await _repository.SaveAsync(collection, cancellationToken);
+        await _repository.SaveAsync(game, cancellationToken);
 
-        _logger.LogInformation("Updated add-on {AddOnKey} in the collection of {Owner}.", command.Key, owner);
+        _logger.LogInformation("Updated add-on {AddOnKey} of game {GameKey} in the collection of {Owner}.",
+            command.Key, game.Key, game.CollectionKey);
     }
 }

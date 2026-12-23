@@ -282,7 +282,7 @@ public sealed class FormSavingTests : IDisposable
             .SaveAsync(new AddOnFormModel { Title = "Tetris DX" }, Item, exists ? addOn : null);
 
         result.Should().Be(expected);
-        _server.Requests.Should().Equal(exists ? $"PUT /api/add-ons/{addOn}" : "POST /api/add-ons");
+        _server.Requests.Should().Equal(exists ? $"PUT /api/games/{Item}/add-ons/{addOn}" : $"POST /api/games/{Item}/add-ons");
         Messages.Should().Equal(message);
     }
 

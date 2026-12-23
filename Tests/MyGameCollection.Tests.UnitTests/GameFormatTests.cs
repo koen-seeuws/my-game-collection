@@ -2,7 +2,7 @@ using MyGameCollection.Application.Abstractions.Commands.AddGame;
 using MyGameCollection.Application.Validation.Validators.AddGame;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
-using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -11,11 +11,9 @@ public class GameFormatTests
     [Fact]
     public void AddGame_WithoutFormat_IsPhysical()
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Goat Simulator 3", "PlayStation 5");
 
-        collection.AddGame("Goat Simulator 3", "PlayStation 5");
-
-        collection.Games.Should().ContainSingle().Which.Format.Should().Be(GameFormat.Physical);
+        game.Format.Should().Be(GameFormat.Physical);
     }
 
     [Theory]
@@ -23,22 +21,19 @@ public class GameFormatTests
     [InlineData(GameFormat.Subscription)]
     public void AddGame_WithFormat_StoresIt(GameFormat format)
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Goat Simulator 3", "PlayStation 5", format: format);
 
-        collection.AddGame("Goat Simulator 3", "PlayStation 5", format: format);
-
-        collection.Games.Should().ContainSingle().Which.Format.Should().Be(format);
+        game.Format.Should().Be(format);
     }
 
     [Fact]
     public void UpdateGame_ChangesTheFormat()
     {
-        var collection = Empty();
-        var key = collection.AddGame("Goat Simulator 3", "PlayStation 5", format: GameFormat.Subscription);
+        var game = Game.Create(Owner, "Goat Simulator 3", "PlayStation 5", format: GameFormat.Subscription);
 
-        collection.UpdateGame(key, "Goat Simulator 3", "PlayStation 5", format: GameFormat.Digital);
+        game = game.Update("Goat Simulator 3", "PlayStation 5", format: GameFormat.Digital);
 
-        collection.Games[0].Format.Should().Be(GameFormat.Digital);
+        game.Format.Should().Be(GameFormat.Digital);
     }
 
     [Fact]

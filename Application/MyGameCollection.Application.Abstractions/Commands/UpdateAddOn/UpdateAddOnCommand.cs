@@ -4,6 +4,9 @@ namespace MyGameCollection.Application.Abstractions.Commands.UpdateAddOn;
 
 public record UpdateAddOnCommand : ICommand
 {
+    /// <summary>The game it is an add-on of.</summary>
+    public required Guid GameKey { get; init; }
+
     public required Guid Key { get; init; }
 
     public required string Title { get; init; }

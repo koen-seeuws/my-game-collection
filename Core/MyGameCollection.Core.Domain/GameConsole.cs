@@ -2,10 +2,8 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Core.Domain;
 
-public record GameConsole
+public partial record GameConsole : CollectionItem
 {
-    public required Guid Key { get; init; }
-
     /// <summary>The console's id in the external catalog (IGDB), to look it up again. Empty when not picked from the catalog.</summary>
     public long? CatalogId { get; init; }
 
@@ -35,7 +33,4 @@ public record GameConsole
 
     /// <summary>Absolute http(s) URL of a cover art or picture, e.g. IGDB's. Kept when an own picture is the thumbnail.</summary>
     public string? ThumbnailUrl { get; init; }
-
-    /// <summary>The owner's own pictures, one of which can be the thumbnail instead of <see cref="ThumbnailUrl"/>.</summary>
-    public ItemPictures Pictures { get; init; } = ItemPictures.None;
 }

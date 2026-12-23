@@ -52,9 +52,8 @@ public sealed class AddOnFormModel : ReleaseDateFormModel
         ThumbnailUrl = addOn.ThumbnailUrl
     };
 
-    public AddAddOnRequest ToAddRequest(Guid gameKey) => new()
+    public AddAddOnRequest ToAddRequest() => new()
     {
-        GameKey = gameKey,
         Title = Title,
         Type = Type,
         CatalogId = CatalogId,

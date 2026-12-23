@@ -2,47 +2,48 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Core.Domain;
 
-public static partial class GameCollectionOperations
+public partial record Accessory
 {
-    public static void UpdateConsole(
-        this GameCollection collection,
-        Guid key,
+    /// <summary>An accessory that is new in the collection (or on the wishlist) <paramref name="collectionKey"/>.</summary>
+    public static Accessory Create(
+        string collectionKey,
         string name,
-        string manufacturer,
+        AccessoryType type = AccessoryType.Controller,
+        string? platform = null,
+        string? manufacturer = null,
         string? model = null,
         string? colour = null,
+        int quantity = 1,
         Region region = Region.Pal,
         ItemCondition condition = ItemCondition.Good,
         Completeness completeness = Completeness.Loose,
         CollectionStatus status = CollectionStatus.Owned,
-        ReleaseDate? releaseDate = null,
         DateOnly? purchaseDate = null,
         decimal? purchasePrice = null,
         PurchaseOrigin? purchaseOrigin = null,
         string? notes = null,
-        string? thumbnailUrl = null,
-        long? catalogId = null)
+        string? thumbnailUrl = null)
     {
-        var index = collection.IndexOfConsole(key);
-        var updated = GameCollectionValidation.Validated(collection.Consoles[index] with
+        return ItemValidation.Validated(new Accessory
         {
+            Key = Guid.NewGuid(),
+            CollectionKey = collectionKey,
             Name = name,
+            Type = type,
+            Platform = platform,
             Manufacturer = manufacturer,
             Model = model,
             Colour = colour,
+            Quantity = quantity,
             Region = region,
             Condition = condition,
             Completeness = completeness,
             Status = status,
-            ReleaseDate = releaseDate,
             PurchaseDate = purchaseDate,
             PurchasePrice = purchasePrice,
             PurchaseOrigin = purchaseOrigin,
             Notes = notes,
-            ThumbnailUrl = thumbnailUrl,
-            CatalogId = catalogId
+            ThumbnailUrl = thumbnailUrl
         });
-
-        collection.Consoles = collection.Consoles.SetItem(index, updated);
     }
 }

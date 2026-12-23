@@ -3,7 +3,7 @@ using MyGameCollection.Application.Abstractions.Commands.AddGame;
 using MyGameCollection.Application.Validation.Validators.AddGame;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
-using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -57,23 +57,20 @@ public class ReleaseDateTests
     [Fact]
     public void AddGame_WithANonExistingDay_Throws()
     {
-        var collection = Empty();
-
-        collection.Invoking(c => c.AddGame("Sonic the Hedgehog", "Mega Drive", releaseDate: new ReleaseDate(1991, 2, 30)))
+        FluentActions.Invoking(() => Game.Create(Owner, "Sonic the Hedgehog", "Mega Drive", releaseDate: new ReleaseDate(1991, 2, 30)))
             .Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Fact]
     public void UpdateGame_CanMakeTheReleaseDateMoreOrLessPrecise()
     {
-        var collection = Empty();
-        var key = collection.AddGame("Sonic the Hedgehog", "Mega Drive", releaseDate: new ReleaseDate(1991));
+        var game = Game.Create(Owner, "Sonic the Hedgehog", "Mega Drive", releaseDate: new ReleaseDate(1991));
 
-        collection.UpdateGame(key, "Sonic the Hedgehog", "Mega Drive", releaseDate: new ReleaseDate(1991, 6, 23));
-        collection.Games.Single().ReleaseDate.Should().Be(new ReleaseDate(1991, 6, 23));
+        game = game.Update("Sonic the Hedgehog", "Mega Drive", releaseDate: new ReleaseDate(1991, 6, 23));
+        game.ReleaseDate.Should().Be(new ReleaseDate(1991, 6, 23));
 
-        collection.UpdateGame(key, "Sonic the Hedgehog", "Mega Drive", releaseDate: null);
-        collection.Games.Single().ReleaseDate.Should().BeNull();
+        game = game.Update("Sonic the Hedgehog", "Mega Drive", releaseDate: null);
+        game.ReleaseDate.Should().BeNull();
     }
 
     [Fact]

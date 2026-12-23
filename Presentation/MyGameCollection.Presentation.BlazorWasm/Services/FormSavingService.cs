@@ -44,8 +44,8 @@ public sealed class FormSavingService
 
     /// <param name="addOnKey">Empty for a new add-on.</param>
     public Task<SaveResult> SaveAsync(AddOnFormModel addOn, Guid gameKey, Guid? addOnKey) => addOnKey is { } key
-        ? SaveAsync(addOn.Title, "updated", () => _addOnsApi.UpdateAddOnAsync(key, addOn.ToUpdateRequest()))
-        : SaveAsync(addOn.Title, "added", () => _addOnsApi.AddAddOnAsync(addOn.ToAddRequest(gameKey)), gone: "its game");
+        ? SaveAsync(addOn.Title, "updated", () => _addOnsApi.UpdateAddOnAsync(gameKey, key, addOn.ToUpdateRequest()))
+        : SaveAsync(addOn.Title, "added", () => _addOnsApi.AddAddOnAsync(gameKey, addOn.ToAddRequest()), gone: "its game");
 
     /// <summary>Saves an item together with its new pictures and what was changed about the others: all of it, or nothing.</summary>
     private async Task<SaveResult> SaveAsync(string name, ItemPicturesModel pictures, Func<Task> add, Func<Guid, Task> update)

@@ -2,11 +2,11 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Core.Domain;
 
-public static partial class GameCollectionOperations
+public partial record Game
 {
-    /// <summary>Adds a game to the collection (or to the wishlist) and returns its key.</summary>
-    public static Guid AddGame(
-        this GameCollection collection,
+    /// <summary>A game that is new in the collection (or on the wishlist) <paramref name="collectionKey"/>.</summary>
+    public static Game Create(
+        string collectionKey,
         string title,
         string platform,
         string? edition = null,
@@ -32,9 +32,10 @@ public static partial class GameCollectionOperations
         string? thumbnailUrl = null,
         long? catalogId = null)
     {
-        var game = GameCollectionValidation.Validated(new Game
+        return ItemValidation.Validated(new Game
         {
             Key = Guid.NewGuid(),
+            CollectionKey = collectionKey,
             Title = title,
             Platform = platform,
             Edition = edition,
@@ -60,9 +61,5 @@ public static partial class GameCollectionOperations
             ThumbnailUrl = thumbnailUrl,
             CatalogId = catalogId
         });
-
-        collection.Games = collection.Games.Add(game);
-
-        return game.Key;
     }
 }

@@ -21,7 +21,8 @@ public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery
 
         return await _dbContext.Accessories
             .Where(accessory => accessory.GameCollection.Owner.ToUpper() == owner.ToUpper())
-            .OrderBy(accessory => accessory.Position)
+            // In the order they were added.
+            .OrderBy(accessory => accessory.Id)
             .Select(accessory => new GetMyAccessoriesQueryReply
             {
                 Key = accessory.Key,

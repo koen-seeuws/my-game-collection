@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using MyGameCollection.Application.Abstractions;
+using MyGameCollection.Application.Business.Access;
 using MyGameCollection.Application.Business.Decorators;
 using MyGameCollection.Application.Business.Dispatching;
 using MyGameCollection.Application.Validation;
@@ -13,6 +14,7 @@ public static class ServiceCollectionExtensions
         services.AddCommandInputValidators();
         services.AddCommandHandlers();
         services.AddQueryHandlers();
+        services.AddScoped(typeof(EditableItems<>));
 
         // Runs each use case in its own DI scope.
         services.AddScoped<IUseCaseDispatcher, UseCaseDispatcher>();

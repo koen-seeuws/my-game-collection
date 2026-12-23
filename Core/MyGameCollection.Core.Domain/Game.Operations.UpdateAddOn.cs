@@ -2,11 +2,10 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Core.Domain;
 
-public static partial class GameCollectionOperations
+public partial record Game
 {
-    public static void UpdateAddOn(
-        this GameCollection collection,
-        Guid key,
+    public Game UpdateAddOn(
+        Guid addOnKey,
         string title,
         AddOnType type = AddOnType.Dlc,
         GameFormat format = GameFormat.Digital,
@@ -21,10 +20,8 @@ public static partial class GameCollectionOperations
         string? thumbnailUrl = null,
         long? catalogId = null)
     {
-        var index = collection.IndexOfAddOn(key);
-        var addOn = collection.Games[index.GameIndex].AddOns[index.AddOnIndex];
-
-        collection.SetAddOn(index, GameCollectionValidation.Validated(addOn with
+        var index = IndexOfAddOn(addOnKey);
+        var updated = ItemValidation.Validated(AddOns[index] with
         {
             Title = title,
             Type = type,
@@ -39,6 +36,8 @@ public static partial class GameCollectionOperations
             Notes = notes,
             ThumbnailUrl = thumbnailUrl,
             CatalogId = catalogId
-        }));
+        });
+
+        return this with { AddOns = AddOns.SetItem(index, updated) };
     }
 }

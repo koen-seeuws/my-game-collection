@@ -3,7 +3,7 @@ using MyGameCollection.Application.Validation.Validators.AddGame;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Infrastructure.IGDB;
-using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -12,50 +12,43 @@ public class GameCompanyTests
     [Fact]
     public void AddGame_WithoutCompanies_HasNone()
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Super Mario World", "Super Nintendo");
 
-        collection.AddGame("Super Mario World", "Super Nintendo");
-
-        collection.Games[0].Developers.Should().BeEmpty();
-        collection.Games[0].Publishers.Should().BeEmpty();
+        game.Developers.Should().BeEmpty();
+        game.Publishers.Should().BeEmpty();
     }
 
     [Fact]
     public void AddGame_KeepsCompaniesTrimmedInOrder_WithoutBlanksOrDuplicates()
     {
-        var collection = Empty();
-
-        collection.AddGame("Minecraft", "PC",
+        var game = Game.Create(Owner, "Minecraft", "PC",
             developers: [" Mojang Studios ", "", "4J Studios", "mojang studios"],
             publishers: ["Microsoft", "  "]);
 
-        collection.Games[0].Developers.Should().Equal("Mojang Studios", "4J Studios");
-        collection.Games[0].Publishers.Should().Equal("Microsoft");
+        game.Developers.Should().Equal("Mojang Studios", "4J Studios");
+        game.Publishers.Should().Equal("Microsoft");
     }
 
     [Fact]
     public void UpdateGame_ReplacesAndClearsTheCompanies()
     {
-        var collection = Empty();
-        var key = collection.AddGame("Goat Simulator 3", "PlayStation 5", developers: ["Coffee Stain North"]);
+        var game = Game.Create(Owner, "Goat Simulator 3", "PlayStation 5", developers: ["Coffee Stain North"]);
 
-        collection.UpdateGame(key, "Goat Simulator 3", "PlayStation 5",
+        game = game.Update("Goat Simulator 3", "PlayStation 5",
             developers: ["Coffee Stain North"], publishers: ["Coffee Stain Publishing"]);
-        collection.Games[0].Publishers.Should().Equal("Coffee Stain Publishing");
+        game.Publishers.Should().Equal("Coffee Stain Publishing");
 
-        collection.UpdateGame(key, "Goat Simulator 3", "PlayStation 5");
-        collection.Games[0].Developers.Should().BeEmpty();
-        collection.Games[0].Publishers.Should().BeEmpty();
+        game = game.Update("Goat Simulator 3", "PlayStation 5");
+        game.Developers.Should().BeEmpty();
+        game.Publishers.Should().BeEmpty();
     }
 
     [Fact]
     public void AddGame_WithTooManyPublishers_Throws()
     {
-        var collection = Empty();
         var publishers = Enumerable.Range(1, CollectionItemLimits.MaxCompanies + 1).Select(i => $"Publisher {i}");
 
-        collection.Invoking(c => c.AddGame("Everywhere", "PC", publishers: publishers)).Should().Throw<ArgumentException>();
-        collection.Games.Should().BeEmpty();
+        FluentActions.Invoking(() => Game.Create(Owner, "Everywhere", "PC", publishers: publishers)).Should().Throw<ArgumentException>();
     }
 
     [Fact]

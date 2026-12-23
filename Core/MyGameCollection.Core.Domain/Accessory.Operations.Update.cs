@@ -2,11 +2,10 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Core.Domain;
 
-public static partial class GameCollectionOperations
+public partial record Accessory
 {
-    /// <summary>Adds an accessory to the collection (or to the wishlist) and returns its key.</summary>
-    public static Guid AddAccessory(
-        this GameCollection collection,
+    /// <summary>Replaces what is known about the accessory, except its pictures.</summary>
+    public Accessory Update(
         string name,
         AccessoryType type = AccessoryType.Controller,
         string? platform = null,
@@ -24,9 +23,8 @@ public static partial class GameCollectionOperations
         string? notes = null,
         string? thumbnailUrl = null)
     {
-        var accessory = GameCollectionValidation.Validated(new Accessory
+        return ItemValidation.Validated(this with
         {
-            Key = Guid.NewGuid(),
             Name = name,
             Type = type,
             Platform = platform,
@@ -44,9 +42,5 @@ public static partial class GameCollectionOperations
             Notes = notes,
             ThumbnailUrl = thumbnailUrl
         });
-
-        collection.Accessories = collection.Accessories.Add(accessory);
-
-        return accessory.Key;
     }
 }

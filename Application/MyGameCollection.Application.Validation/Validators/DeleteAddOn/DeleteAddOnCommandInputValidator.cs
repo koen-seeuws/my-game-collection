@@ -6,6 +6,7 @@ public sealed class DeleteAddOnCommandInputValidator : CommandInputValidatorBase
 {
     public DeleteAddOnCommandInputValidator()
     {
+        RuleFor(c => c.GameKey).ItemKey();
         RuleFor(c => c.Key).ItemKey();
     }
 }

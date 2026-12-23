@@ -2,49 +2,43 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Core.Domain;
 
-public static partial class GameCollectionOperations
+public partial record GameConsole
 {
-    public static void UpdateAccessory(
-        this GameCollection collection,
-        Guid key,
+    /// <summary>Replaces what is known about the console, except its pictures.</summary>
+    public GameConsole Update(
         string name,
-        AccessoryType type = AccessoryType.Controller,
-        string? platform = null,
-        string? manufacturer = null,
+        string manufacturer,
         string? model = null,
         string? colour = null,
-        int quantity = 1,
         Region region = Region.Pal,
         ItemCondition condition = ItemCondition.Good,
         Completeness completeness = Completeness.Loose,
         CollectionStatus status = CollectionStatus.Owned,
+        ReleaseDate? releaseDate = null,
         DateOnly? purchaseDate = null,
         decimal? purchasePrice = null,
         PurchaseOrigin? purchaseOrigin = null,
         string? notes = null,
-        string? thumbnailUrl = null)
+        string? thumbnailUrl = null,
+        long? catalogId = null)
     {
-        var index = collection.IndexOfAccessory(key);
-        var updated = GameCollectionValidation.Validated(collection.Accessories[index] with
+        return ItemValidation.Validated(this with
         {
             Name = name,
-            Type = type,
-            Platform = platform,
             Manufacturer = manufacturer,
             Model = model,
             Colour = colour,
-            Quantity = quantity,
             Region = region,
             Condition = condition,
             Completeness = completeness,
             Status = status,
+            ReleaseDate = releaseDate,
             PurchaseDate = purchaseDate,
             PurchasePrice = purchasePrice,
             PurchaseOrigin = purchaseOrigin,
             Notes = notes,
-            ThumbnailUrl = thumbnailUrl
+            ThumbnailUrl = thumbnailUrl,
+            CatalogId = catalogId
         });
-
-        collection.Accessories = collection.Accessories.SetItem(index, updated);
     }
 }

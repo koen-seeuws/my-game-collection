@@ -2,7 +2,7 @@ using MyGameCollection.Application.Abstractions.Commands.AddGame;
 using MyGameCollection.Application.Validation.Validators.AddGame;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
-using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -13,11 +13,8 @@ public class PlayStatusTests
     [Fact]
     public void AddGame_WithoutPlayStatus_IsNotTracked()
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Super Metroid", "Super Nintendo");
 
-        collection.AddGame("Super Metroid", "Super Nintendo");
-
-        var game = collection.Games.Should().ContainSingle().Subject;
         game.PlayStatus.Should().BeNull();
         game.CompletedOn.Should().BeNull();
     }
@@ -31,11 +28,9 @@ public class PlayStatusTests
     [InlineData(PlayStatus.HundredPercent)]
     public void AddGame_WithPlayStatus_StoresIt(PlayStatus playStatus)
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Super Metroid", "Super Nintendo", playStatus: playStatus);
 
-        collection.AddGame("Super Metroid", "Super Nintendo", playStatus: playStatus);
-
-        collection.Games[0].PlayStatus.Should().Be(playStatus);
+        game.PlayStatus.Should().Be(playStatus);
     }
 
     [Theory]
@@ -43,11 +38,9 @@ public class PlayStatusTests
     [InlineData(PlayStatus.HundredPercent)]
     public void AddGame_Finished_KeepsTheCompletionDate(PlayStatus playStatus)
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Super Metroid", "Super Nintendo", playStatus: playStatus, completedOn: CompletedDay);
 
-        collection.AddGame("Super Metroid", "Super Nintendo", playStatus: playStatus, completedOn: CompletedDay);
-
-        collection.Games[0].CompletedOn.Should().Be(CompletedDay);
+        game.CompletedOn.Should().Be(CompletedDay);
     }
 
     [Theory]
@@ -58,32 +51,26 @@ public class PlayStatusTests
     [InlineData(PlayStatus.Dropped)]
     public void AddGame_NotFinished_HasNoCompletionDate(PlayStatus? playStatus)
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Super Metroid", "Super Nintendo", playStatus: playStatus, completedOn: CompletedDay);
 
-        collection.AddGame("Super Metroid", "Super Nintendo", playStatus: playStatus, completedOn: CompletedDay);
-
-        collection.Games[0].CompletedOn.Should().BeNull();
+        game.CompletedOn.Should().BeNull();
     }
 
     [Fact]
     public void AddGame_OnWishlist_CanStillHaveAPlayStatus()
     {
         // E.g. finished on a borrowed copy, and now wanted for the shelf.
-        var collection = Empty();
-
-        collection.AddGame("Super Metroid", "Super Nintendo", status: CollectionStatus.Wishlist,
+        var game = Game.Create(Owner, "Super Metroid", "Super Nintendo", status: CollectionStatus.Wishlist,
             playStatus: PlayStatus.Completed, completedOn: CompletedDay);
 
-        collection.Games[0].PlayStatus.Should().Be(PlayStatus.Completed);
-        collection.Games[0].CompletedOn.Should().Be(CompletedDay);
+        game.PlayStatus.Should().Be(PlayStatus.Completed);
+        game.CompletedOn.Should().Be(CompletedDay);
     }
 
     [Fact]
     public void AddGame_UnknownPlayStatus_Throws()
     {
-        var collection = Empty();
-
-        var act = () => collection.AddGame("Super Metroid", "Super Nintendo", playStatus: (PlayStatus)42);
+        var act = () => Game.Create(Owner, "Super Metroid", "Super Nintendo", playStatus: (PlayStatus)42);
 
         act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("playStatus");
     }
@@ -91,28 +78,26 @@ public class PlayStatusTests
     [Fact]
     public void UpdateGame_ReopeningAFinishedGame_DropsTheCompletionDate()
     {
-        var collection = Empty();
-        var key = collection.AddGame("Super Metroid", "Super Nintendo",
+        var game = Game.Create(Owner, "Super Metroid", "Super Nintendo",
             playStatus: PlayStatus.Completed, completedOn: CompletedDay);
 
-        collection.UpdateGame(key, "Super Metroid", "Super Nintendo", playStatus: PlayStatus.Playing,
+        game = game.Update("Super Metroid", "Super Nintendo", playStatus: PlayStatus.Playing,
             completedOn: CompletedDay);
 
-        collection.Games[0].PlayStatus.Should().Be(PlayStatus.Playing);
-        collection.Games[0].CompletedOn.Should().BeNull();
+        game.PlayStatus.Should().Be(PlayStatus.Playing);
+        game.CompletedOn.Should().BeNull();
     }
 
     [Fact]
     public void AcquireGame_KeepsThePlayStatus()
     {
-        var collection = Empty();
-        var key = collection.AddGame("Super Metroid", "Super Nintendo", status: CollectionStatus.Wishlist,
+        var game = Game.Create(Owner, "Super Metroid", "Super Nintendo", status: CollectionStatus.Wishlist,
             playStatus: PlayStatus.HundredPercent, completedOn: CompletedDay);
 
-        collection.AcquireGame(key, new DateOnly(2026, 11, 27), 40m);
+        game = game.Acquire(new DateOnly(2026, 11, 27), 40m);
 
-        collection.Games[0].PlayStatus.Should().Be(PlayStatus.HundredPercent);
-        collection.Games[0].CompletedOn.Should().Be(CompletedDay);
+        game.PlayStatus.Should().Be(PlayStatus.HundredPercent);
+        game.CompletedOn.Should().Be(CompletedDay);
     }
 
     [Fact]

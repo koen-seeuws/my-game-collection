@@ -2,34 +2,34 @@ using Microsoft.Extensions.Logging;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.DeleteAddOn;
 using MyGameCollection.Application.Abstractions.Persistence;
+using MyGameCollection.Application.Business.Access;
 using MyGameCollection.Core.Domain;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.DeleteAddOn;
 
 public class DeleteAddOnCommandHandler : ICommandHandler<DeleteAddOnCommand>
 {
-    private readonly IRepository<GameCollection, string> _repository;
-    private readonly IUserContext _userContext;
+    private readonly EditableItems<Game> _editableGames;
+    private readonly IRepository<Game, Guid> _repository;
     private readonly ILogger<DeleteAddOnCommandHandler> _logger;
 
-    public DeleteAddOnCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext,
+    public DeleteAddOnCommandHandler(EditableItems<Game> editableGames, IRepository<Game, Guid> repository,
         ILogger<DeleteAddOnCommandHandler> logger)
     {
+        _editableGames = editableGames;
         _repository = repository;
-        _userContext = userContext;
         _logger = logger;
     }
 
     public async Task HandleAsync(DeleteAddOnCommand command, CancellationToken cancellationToken)
     {
-        var owner = _userContext.UserId;
-        var collection = await _repository.GetAsync(owner, cancellationToken)
-            ?? throw new InvalidOperationException($"No game collection could be loaded for owner '{owner}'.");
+        var game = await _editableGames.GetAsync(command.GameKey, cancellationToken);
 
-        collection.DeleteAddOn(command.Key);
+        game = game.DeleteAddOn(command.Key);
 
-        await _repository.SaveAsync(collection, cancellationToken);
+        await _repository.SaveAsync(game, cancellationToken);
 
-        _logger.LogInformation("Deleted add-on {AddOnKey} from the collection of {Owner}.", command.Key, owner);
+        _logger.LogInformation("Deleted add-on {AddOnKey} of game {GameKey} from the collection of {Owner}.",
+            command.Key, game.Key, game.CollectionKey);
     }
 }

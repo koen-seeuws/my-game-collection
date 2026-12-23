@@ -12,7 +12,7 @@ namespace MyGameCollection.Presentation.Server.Controllers;
 /// <remarks>Add-ons are read with their game, through <see cref="GamesController.GetMyGames"/>.</remarks>
 [ApiController]
 [Authorize]
-[Route("api/add-ons")]
+[Route("api/games/{gameKey:guid}/add-ons")]
 public sealed class AddOnsController : ControllerBase
 {
     private readonly IUseCaseDispatcher _dispatcher;
@@ -23,30 +23,30 @@ public sealed class AddOnsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> AddAddOn(AddAddOnRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> AddAddOn(Guid gameKey, AddAddOnRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(gameKey), cancellationToken);
         return NoContent();
     }
 
     [HttpPut("{key:guid}")]
-    public async Task<IActionResult> UpdateAddOn(Guid key, UpdateAddOnRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateAddOn(Guid gameKey, Guid key, UpdateAddOnRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(key), cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(gameKey, key), cancellationToken);
         return NoContent();
     }
 
     [HttpDelete("{key:guid}")]
-    public async Task<IActionResult> DeleteAddOn(Guid key, CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteAddOn(Guid gameKey, Guid key, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(new DeleteAddOnCommand { Key = key }, cancellationToken);
+        await _dispatcher.SendAsync(new DeleteAddOnCommand { GameKey = gameKey, Key = key }, cancellationToken);
         return NoContent();
     }
 
     [HttpPost("{key:guid}/acquire")]
-    public async Task<IActionResult> AcquireAddOn(Guid key, AcquireItemRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> AcquireAddOn(Guid gameKey, Guid key, AcquireItemRequest request, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToAcquireAddOnCommand(key), cancellationToken);
+        await _dispatcher.SendAsync(request.ToAcquireAddOnCommand(gameKey, key), cancellationToken);
         return NoContent();
     }
 }

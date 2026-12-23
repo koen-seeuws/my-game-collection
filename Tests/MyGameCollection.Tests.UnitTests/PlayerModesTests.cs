@@ -5,7 +5,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Infrastructure.IGDB;
 using MyGameCollection.Presentation.BlazorWasm.Models;
 using PlayerModesDto = MyGameCollection.Presentation.Contracts.PlayerModesDto;
-using static MyGameCollection.Tests.UnitTests.GameCollectionBuilder;
+using static MyGameCollection.Tests.UnitTests.ItemBuilder;
 
 namespace MyGameCollection.Tests.UnitTests;
 
@@ -19,33 +19,28 @@ public class PlayerModesTests
     [Fact]
     public void AddGame_WithPlayers_StoresThemAsMultiplayer()
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Overcooked! 2", "Nintendo Switch", players: CouchCoopForFour);
 
-        collection.AddGame("Overcooked! 2", "Nintendo Switch", players: CouchCoopForFour);
-
-        collection.Games.Should().ContainSingle().Which.Players.Should().Be(CouchCoopForFour with { Multiplayer = true });
+        game.Players.Should().Be(CouchCoopForFour with { Multiplayer = true });
     }
 
     [Fact]
     public void AddGame_WithNothingKnownAboutPlayers_LeavesThemEmpty()
     {
-        var collection = Empty();
+        var game = Game.Create(Owner, "Goat Simulator 3", "PlayStation 5", players: new PlayerModes());
 
-        collection.AddGame("Goat Simulator 3", "PlayStation 5", players: new PlayerModes());
-
-        collection.Games[0].Players.Should().BeNull();
+        game.Players.Should().BeNull();
     }
 
     [Fact]
     public void UpdateGame_ChangesThePlayers()
     {
-        var collection = Empty();
-        var key = collection.AddGame("Overcooked! 2", "Nintendo Switch", players: CouchCoopForFour);
+        var game = Game.Create(Owner, "Overcooked! 2", "Nintendo Switch", players: CouchCoopForFour);
         var online = new PlayerModes { Multiplayer = true, MaxOnlinePlayers = 4, OnlineCoop = true };
 
-        collection.UpdateGame(key, "Overcooked! 2", "Nintendo Switch", players: online);
+        game = game.Update("Overcooked! 2", "Nintendo Switch", players: online);
 
-        collection.Games[0].Players.Should().Be(online);
+        game.Players.Should().Be(online);
     }
 
     [Theory]
@@ -54,13 +49,10 @@ public class PlayerModesTests
     [InlineData(10_001, null)]
     public void AddGame_WithImpossiblePlayerCount_IsRejected(int? local, int? online)
     {
-        var collection = Empty();
-
-        var add = () => collection.AddGame("Overcooked! 2", "Nintendo Switch",
+        var add = () => Game.Create(Owner, "Overcooked! 2", "Nintendo Switch",
             players: new PlayerModes { MaxLocalPlayers = local, MaxOnlinePlayers = online });
 
         add.Should().Throw<ArgumentOutOfRangeException>();
-        collection.Games.Should().BeEmpty();
     }
 
     [Fact]

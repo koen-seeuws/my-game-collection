@@ -92,7 +92,7 @@
             $"Are you sure you want to delete '{addOn.Title}'?", yesText: "Delete", cancelText: "Cancel") == true;
 
         if (confirmed)
-            await ExecuteAsync(() => AddOnsApi.DeleteAddOnAsync(addOn.Key), $"'{addOn.Title}' deleted.");
+            await ExecuteAsync(() => AddOnsApi.DeleteAddOnAsync(GameKey, addOn.Key), $"'{addOn.Title}' deleted.");
     }
 
     private async Task AcquireAsync(GetMyGamesResponse.AddOnResponse addOn)
@@ -108,7 +108,7 @@
         if (await dialog.Result is not { Canceled: false, Data: AcquireFormModel model })
             return;
 
-        await ExecuteAsync(() => AddOnsApi.AcquireAddOnAsync(addOn.Key, new AcquireItemRequest
+        await ExecuteAsync(() => AddOnsApi.AcquireAddOnAsync(GameKey, addOn.Key, new AcquireItemRequest
         {
             PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
             PurchasePrice = model.PurchasePrice,

@@ -8,6 +8,7 @@ public sealed class UpdateAddOnCommandInputValidator : CommandInputValidatorBase
 {
     public UpdateAddOnCommandInputValidator()
     {
+        RuleFor(c => c.GameKey).ItemKey();
         RuleFor(c => c.Key).ItemKey();
         RuleFor(c => c.Title).RequiredText(CollectionItemLimits.MaxNameLength);
         RuleFor(c => c.Type).IsInEnum();

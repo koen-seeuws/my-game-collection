@@ -2,12 +2,10 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Core.Domain;
 
-public static partial class GameCollectionOperations
+public partial record Game
 {
-    /// <summary>Adds an add-on (DLC, expansion...) to the game <paramref name="gameKey"/> and returns its key.</summary>
-    public static Guid AddAddOn(
-        this GameCollection collection,
-        Guid gameKey,
+    /// <summary>Adds an add-on (DLC, expansion...) to the game, with a new key, as the last one of its add-ons.</summary>
+    public Game AddAddOn(
         string title,
         AddOnType type = AddOnType.Dlc,
         GameFormat format = GameFormat.Digital,
@@ -22,10 +20,7 @@ public static partial class GameCollectionOperations
         string? thumbnailUrl = null,
         long? catalogId = null)
     {
-        var gameIndex = collection.IndexOfGame(gameKey);
-        var game = collection.Games[gameIndex];
-
-        var addOn = GameCollectionValidation.Validated(new AddOn
+        var addOn = ItemValidation.Validated(new AddOn
         {
             Key = Guid.NewGuid(),
             Title = title,
@@ -43,8 +38,6 @@ public static partial class GameCollectionOperations
             CatalogId = catalogId
         });
 
-        collection.Games = collection.Games.SetItem(gameIndex, game with { AddOns = game.AddOns.Add(addOn) });
-
-        return addOn.Key;
+        return this with { AddOns = AddOns.Add(addOn) };
     }
 }
