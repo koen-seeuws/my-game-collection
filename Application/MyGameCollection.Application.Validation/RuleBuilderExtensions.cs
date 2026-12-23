@@ -1,4 +1,5 @@
 using FluentValidation;
+using MyGameCollection.Application.Abstractions.Commands;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
 using MyGameCollection.Core.Domain.Abstractions;
 
@@ -77,18 +78,12 @@ public static class RuleBuilderExtensions
             .NotEmpty()
             .WithMessage("Choose an item.");
 
-    public static IRuleBuilderOptions<T, CollectionItemType> ItemType<T>(this IRuleBuilder<T, CollectionItemType> ruleBuilder) =>
-        ruleBuilder
-            .IsInEnum()
-            .WithMessage("Choose a game, console or accessory.");
-
-    public static IRuleBuilderOptions<T, Guid> PictureKey<T>(this IRuleBuilder<T, Guid> ruleBuilder) =>
-        ruleBuilder
-            .NotEmpty()
-            .WithMessage("Choose a picture.");
+    /// <summary>What changes about an item's pictures (see <see cref="PictureChangesValidator"/>).</summary>
+    public static IRuleBuilderOptions<T, PictureChanges> PictureChanges<T>(this IRuleBuilder<T, PictureChanges> ruleBuilder) =>
+        ruleBuilder.SetValidator(new PictureChangesValidator());
 
     /// <summary>A JPEG, PNG or WebP image of at most <see cref="CollectionItemLimits.MaxPictureBytes"/>.</summary>
-    public static IRuleBuilderOptions<T, byte[]> Picture<T>(this IRuleBuilderInitial<T, byte[]> ruleBuilder) =>
+    public static IRuleBuilderOptions<T, byte[]> Picture<T>(this IRuleBuilderInitialCollection<T, byte[]> ruleBuilder) =>
         ruleBuilder
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Choose a picture.")

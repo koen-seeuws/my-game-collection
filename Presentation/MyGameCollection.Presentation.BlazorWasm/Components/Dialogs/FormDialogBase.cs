@@ -11,7 +11,7 @@ public abstract class FormDialogBase : ComponentBase
 
     [Inject] protected FormSavingService FormSaving { get; set; } = default!;
 
-    /// <summary>Raised after the form, or part of it, was saved, so the page behind can reload.</summary>
+    /// <summary>Raised when the page behind should reload: the form was saved, or what it is about no longer exists.</summary>
     [Parameter] public EventCallback OnSaved { get; set; }
 
     /// <summary>Whether the form is being saved right now: until then it can't be changed or closed.</summary>

@@ -1,22 +1,26 @@
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddGame;
 using MyGameCollection.Application.Abstractions.Persistence;
+using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
+using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.AddGame;
 
-public class AddGameCommandHandler : ICommandHandler<AddGameCommand, AddGameCommandReply>
+public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
 {
     private readonly IRepository<GameCollection, string> _repository;
+    private readonly ItemSavingService _items;
     private readonly IUserContext _userContext;
 
-    public AddGameCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext)
+    public AddGameCommandHandler(IRepository<GameCollection, string> repository, ItemSavingService items, IUserContext userContext)
     {
         _repository = repository;
+        _items = items;
         _userContext = userContext;
     }
 
-    public async Task<AddGameCommandReply> HandleAsync(AddGameCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(AddGameCommand command, CancellationToken cancellationToken)
     {
         var owner = _userContext.UserId;
         var collection = await _repository.GetAsync(owner, cancellationToken)
@@ -48,8 +52,6 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand, AddGameComm
             thumbnailUrl: command.ThumbnailUrl,
             catalogId: command.CatalogId);
 
-        await _repository.SaveAsync(collection, cancellationToken);
-
-        return new AddGameCommandReply { Key = key };
+        await _items.SaveAsync(collection, CollectionItemType.Game, key, command.Pictures, cancellationToken);
     }
 }

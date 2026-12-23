@@ -1,22 +1,26 @@
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 using MyGameCollection.Application.Abstractions.Persistence;
+using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
+using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.AddAccessory;
 
-public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand, AddAccessoryCommandReply>
+public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
 {
     private readonly IRepository<GameCollection, string> _repository;
+    private readonly ItemSavingService _items;
     private readonly IUserContext _userContext;
 
-    public AddAccessoryCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext)
+    public AddAccessoryCommandHandler(IRepository<GameCollection, string> repository, ItemSavingService items, IUserContext userContext)
     {
         _repository = repository;
+        _items = items;
         _userContext = userContext;
     }
 
-    public async Task<AddAccessoryCommandReply> HandleAsync(AddAccessoryCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(AddAccessoryCommand command, CancellationToken cancellationToken)
     {
         var owner = _userContext.UserId;
         var collection = await _repository.GetAsync(owner, cancellationToken)
@@ -40,8 +44,6 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand, A
             notes: command.Notes,
             thumbnailUrl: command.ThumbnailUrl);
 
-        await _repository.SaveAsync(collection, cancellationToken);
-
-        return new AddAccessoryCommandReply { Key = key };
+        await _items.SaveAsync(collection, CollectionItemType.Accessory, key, command.Pictures, cancellationToken);
     }
 }

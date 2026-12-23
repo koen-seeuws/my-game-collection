@@ -2,9 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using MyGameCollection.Application.Abstractions;
-using MyGameCollection.Application.Abstractions.Commands.AddPicture;
-using MyGameCollection.Application.Abstractions.Commands.DeletePicture;
-using MyGameCollection.Application.Abstractions.Commands.SelectThumbnail;
 using MyGameCollection.Application.Abstractions.Queries.DownloadPicture;
 using MyGameCollection.Application.Abstractions.Queries.GetMyPicture;
 using MyGameCollection.Presentation.Contracts;
@@ -14,7 +11,9 @@ using Domain = MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
-/// <summary>The signed-in user's own pictures of a game, console or accessory, and which one is its thumbnail.</summary>
+/// <summary>
+/// Shows the signed-in user's own pictures of a game, console or accessory. They are added and deleted by saving the item.
+/// </summary>
 [ApiController]
 [Authorize]
 [Route("api/pictures/{itemType}/{itemKey:guid}")]
@@ -25,21 +24,6 @@ public sealed class PicturesController : ControllerBase
     public PicturesController(IUseCaseDispatcher dispatcher)
     {
         _dispatcher = dispatcher;
-    }
-
-    /// <summary>Adds a JPEG, PNG or WebP picture to an item.</summary>
-    [HttpPost]
-    public async Task<AddPictureResponse> AddPicture(CollectionItemType itemType, Guid itemKey, IFormFile? picture,
-        CancellationToken cancellationToken)
-    {
-        var reply = await _dispatcher.SendAsync(new AddPictureCommand
-        {
-            ItemType = itemType.Map<Domain.CollectionItemType>(),
-            ItemKey = itemKey,
-            Content = await ReadAsync(picture, cancellationToken)
-        }, cancellationToken);
-
-        return new AddPictureResponse { Key = reply.Key };
     }
 
     /// <summary>The image itself; 404 Not Found when the user has no such picture.</summary>
@@ -76,44 +60,5 @@ public sealed class PicturesController : ControllerBase
 
         Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
         return File(picture.Content, picture.ContentType);
-    }
-
-    [HttpDelete("{pictureKey:guid}")]
-    public async Task<IActionResult> DeletePicture(CollectionItemType itemType, Guid itemKey, Guid pictureKey,
-        CancellationToken cancellationToken)
-    {
-        await _dispatcher.SendAsync(new DeletePictureCommand
-        {
-            ItemType = itemType.Map<Domain.CollectionItemType>(),
-            ItemKey = itemKey,
-            PictureKey = pictureKey
-        }, cancellationToken);
-        return NoContent();
-    }
-
-    /// <summary>Makes one of the item's own pictures its thumbnail, or goes back to its thumbnail URL.</summary>
-    [HttpPut("thumbnail")]
-    public async Task<IActionResult> SelectThumbnail(CollectionItemType itemType, Guid itemKey, SelectThumbnailRequest request,
-        CancellationToken cancellationToken)
-    {
-        await _dispatcher.SendAsync(new SelectThumbnailCommand
-        {
-            ItemType = itemType.Map<Domain.CollectionItemType>(),
-            ItemKey = itemKey,
-            PictureKey = request.PictureKey
-        }, cancellationToken);
-        return NoContent();
-    }
-
-    /// <summary>The uploaded file; nothing when there is none, which the command's validator has a message for.</summary>
-    private static async Task<byte[]> ReadAsync(IFormFile? file, CancellationToken cancellationToken)
-    {
-        if (file is null)
-            return [];
-
-        var content = new byte[file.Length];
-        await using var stream = file.OpenReadStream();
-        await stream.ReadExactlyAsync(content, cancellationToken);
-        return content;
     }
 }

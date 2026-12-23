@@ -24,5 +24,6 @@ public sealed class UpdateAccessoryCommandInputValidator : CommandInputValidator
         RuleFor(c => c.PurchaseOrigin).IsInEnum();
         RuleFor(c => c.Notes).OptionalText(CollectionItemLimits.MaxNotesLength);
         RuleFor(c => c.ThumbnailUrl).OptionalHttpUrl();
+        RuleFor(c => c.Pictures).PictureChanges();
     }
 }

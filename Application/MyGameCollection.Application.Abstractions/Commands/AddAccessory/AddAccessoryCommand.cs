@@ -2,7 +2,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 
-public record AddAccessoryCommand : ICommandInterfaces<AddAccessoryCommandReply>
+public record AddAccessoryCommand : ICommand
 {
     public required string Name { get; init; }
     public AccessoryType Type { get; init; }
@@ -32,10 +32,7 @@ public record AddAccessoryCommand : ICommandInterfaces<AddAccessoryCommandReply>
 
     /// <summary>Absolute http(s) URL of a picture shown on the item's card.</summary>
     public string? ThumbnailUrl { get; init; }
-}
 
-/// <summary>The new accessory.</summary>
-public record AddAccessoryCommandReply
-{
-    public required Guid Key { get; init; }
+    /// <summary>What changes about the owner's own pictures of the item.</summary>
+    public PictureChanges Pictures { get; init; } = PictureChanges.None;
 }

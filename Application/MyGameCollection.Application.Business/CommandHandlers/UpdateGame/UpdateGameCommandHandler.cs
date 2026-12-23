@@ -1,18 +1,22 @@
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.UpdateGame;
 using MyGameCollection.Application.Abstractions.Persistence;
+using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
+using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.UpdateGame;
 
 public class UpdateGameCommandHandler : ICommandHandler<UpdateGameCommand>
 {
     private readonly IRepository<GameCollection, string> _repository;
+    private readonly ItemSavingService _items;
     private readonly IUserContext _userContext;
 
-    public UpdateGameCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext)
+    public UpdateGameCommandHandler(IRepository<GameCollection, string> repository, ItemSavingService items, IUserContext userContext)
     {
         _repository = repository;
+        _items = items;
         _userContext = userContext;
     }
 
@@ -49,6 +53,6 @@ public class UpdateGameCommandHandler : ICommandHandler<UpdateGameCommand>
             thumbnailUrl: command.ThumbnailUrl,
             catalogId: command.CatalogId);
 
-        await _repository.SaveAsync(collection, cancellationToken);
+        await _items.SaveAsync(collection, CollectionItemType.Game, command.Key, command.Pictures, cancellationToken);
     }
 }

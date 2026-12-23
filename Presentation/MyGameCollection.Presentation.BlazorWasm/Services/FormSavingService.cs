@@ -13,74 +13,58 @@ public sealed class FormSavingService
     private readonly ConsolesApiService _consolesApi;
     private readonly AccessoriesApiService _accessoriesApi;
     private readonly AddOnsApiService _addOnsApi;
-    private readonly PictureChangesService _pictureChanges;
     private readonly ISnackbar _snackbar;
 
     /// <summary>What went wrong the last time, as long as it is shown.</summary>
     private Snackbar? _problem;
 
     public FormSavingService(GamesApiService gamesApi, ConsolesApiService consolesApi, AccessoriesApiService accessoriesApi,
-        AddOnsApiService addOnsApi, PictureChangesService pictureChanges, ISnackbar snackbar)
+        AddOnsApiService addOnsApi, ISnackbar snackbar)
     {
         _gamesApi = gamesApi;
         _consolesApi = consolesApi;
         _accessoriesApi = accessoriesApi;
         _addOnsApi = addOnsApi;
-        _pictureChanges = pictureChanges;
         _snackbar = snackbar;
     }
 
     public Task<SaveResult> SaveAsync(GameFormModel game, ItemPicturesModel pictures) => SaveAsync(game.Title, pictures,
-        () => _gamesApi.AddGameAsync(game.ToAddRequest()),
-        key => _gamesApi.UpdateGameAsync(key, game.ToUpdateRequest()));
+        changes => _gamesApi.AddGameAsync(game.ToAddRequest() with { Pictures = changes }, pictures.Added),
+        (key, changes) => _gamesApi.UpdateGameAsync(key, game.ToUpdateRequest() with { Pictures = changes }, pictures.Added));
 
     public Task<SaveResult> SaveAsync(ConsoleFormModel console, ItemPicturesModel pictures) => SaveAsync(console.Name, pictures,
-        () => _consolesApi.AddConsoleAsync(console.ToAddRequest()),
-        key => _consolesApi.UpdateConsoleAsync(key, console.ToUpdateRequest()));
+        changes => _consolesApi.AddConsoleAsync(console.ToAddRequest() with { Pictures = changes }, pictures.Added),
+        (key, changes) => _consolesApi.UpdateConsoleAsync(key, console.ToUpdateRequest() with { Pictures = changes }, pictures.Added));
 
     public Task<SaveResult> SaveAsync(AccessoryFormModel accessory, ItemPicturesModel pictures) => SaveAsync(accessory.Name, pictures,
-        () => _accessoriesApi.AddAccessoryAsync(accessory.ToAddRequest()),
-        key => _accessoriesApi.UpdateAccessoryAsync(key, accessory.ToUpdateRequest()));
+        changes => _accessoriesApi.AddAccessoryAsync(accessory.ToAddRequest() with { Pictures = changes }, pictures.Added),
+        (key, changes) => _accessoriesApi.UpdateAccessoryAsync(key, accessory.ToUpdateRequest() with { Pictures = changes }, pictures.Added));
 
     /// <param name="addOnKey">Empty for a new add-on.</param>
-    public async Task<SaveResult> SaveAsync(AddOnFormModel addOn, Guid gameKey, Guid? addOnKey)
-    {
-        var result = await TryAsync(addOn.Title, () => addOnKey is { } key
-            ? _addOnsApi.UpdateAddOnAsync(key, addOn.ToUpdateRequest())
-            : _addOnsApi.AddAddOnAsync(addOn.ToAddRequest(gameKey)), gone: addOnKey is null ? "its game" : "it");
-        if (result == SaveResult.Saved)
-            _snackbar.Add($"'{addOn.Title}' {(addOnKey is null ? "added" : "updated")}.", Severity.Success);
-        return result;
-    }
+    public Task<SaveResult> SaveAsync(AddOnFormModel addOn, Guid gameKey, Guid? addOnKey) => addOnKey is { } key
+        ? SaveAsync(addOn.Title, "updated", () => _addOnsApi.UpdateAddOnAsync(key, addOn.ToUpdateRequest()))
+        : SaveAsync(addOn.Title, "added", () => _addOnsApi.AddAddOnAsync(addOn.ToAddRequest(gameKey)), gone: "its game");
 
-    private async Task<SaveResult> SaveAsync(string name, ItemPicturesModel pictures, Func<Task<Guid>> add, Func<Guid, Task> update)
+    /// <summary>Saves an item together with what was changed about its pictures: all of it, or nothing.</summary>
+    private async Task<SaveResult> SaveAsync(string name, ItemPicturesModel pictures, Func<PictureChangesRequest, Task> add,
+        Func<Guid, PictureChangesRequest, Task> update)
     {
         // Pictures chosen right before pressing Save.
         await pictures.Adding;
 
-        var isNew = pictures.IsNew;
-        var result = await TryAsync(name, async () =>
-        {
-            // After a try that only saved the item, it isn't new any more.
-            if (pictures.ItemKey is { } key)
-                await update(key);
-            else
-                pictures.ItemKey = await add();
-        });
-        if (result != SaveResult.Saved)
-            return result;
-
-        if (await _pictureChanges.SaveAsync(pictures) is { } problem)
-        {
-            Report($"'{name}' is saved, but not everything about its pictures: {problem}");
-            return SaveResult.PicturesLeft;
-        }
-
-        _snackbar.Add($"'{name}' {(isNew ? "added" : "updated")}.", Severity.Success);
-        return SaveResult.Saved;
+        return pictures.ItemKey is { } key
+            ? await SaveAsync(name, "updated", () => update(key, ToRequest(pictures)))
+            : await SaveAsync(name, "added", () => add(ToRequest(pictures)));
     }
 
-    private async Task<SaveResult> TryAsync(string name, Func<Task> save, string gone = "it")
+    private static PictureChangesRequest ToRequest(ItemPicturesModel pictures) =>
+        pictures.Added.Sum(p => (long)p.Content.Length) <= ItemUpload.MaxPicturesBytes
+            ? pictures.ToRequest()
+            : throw new ArgumentException("The new pictures are too large together. Delete some of them, and add those after saving.");
+
+    /// <param name="done">What happened to it once it is saved.</param>
+    /// <param name="gone">What was deleted in the meantime when the server can't find it.</param>
+    private async Task<SaveResult> SaveAsync(string name, string done, Func<Task> save, string gone = "it")
     {
         if (_problem is not null)
             _snackbar.Remove(_problem);
@@ -89,7 +73,6 @@ public sealed class FormSavingService
         try
         {
             await save();
-            return SaveResult.Saved;
         }
         catch (KeyNotFoundException)
         {
@@ -101,6 +84,9 @@ public sealed class FormSavingService
             Report($"'{name}' is not saved: {ex.Message}");
             return SaveResult.Failed;
         }
+
+        _snackbar.Add($"'{name}' {done}.", Severity.Success);
+        return SaveResult.Saved;
     }
 
     private void Report(string problem) => _problem = _snackbar.Add(problem, Severity.Warning);

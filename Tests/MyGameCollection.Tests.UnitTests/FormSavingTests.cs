@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
@@ -7,14 +8,16 @@ using MudBlazor.Services;
 using MyGameCollection.Presentation.BlazorWasm.Models;
 using MyGameCollection.Presentation.BlazorWasm.Services;
 using MyGameCollection.Presentation.Contracts;
+using MyGameCollection.Presentation.Contracts.Accessories;
+using MyGameCollection.Presentation.Contracts.Consoles;
 using MyGameCollection.Presentation.Contracts.Games;
 using MyGameCollection.Presentation.Contracts.Pictures;
 
 namespace MyGameCollection.Tests.UnitTests;
 
 /// <summary>
-/// Saving an item's form: its fields first, then what was changed about its pictures. What fails can be tried again, as
-/// the form stays open.
+/// Saving an item's form: its fields and what was changed about its pictures go to the server in one request. When that
+/// fails it can be tried again, as the form stays open.
 /// </summary>
 public sealed class FormSavingTests : IDisposable
 {
@@ -51,7 +54,7 @@ public sealed class FormSavingTests : IDisposable
     }
 
     [Fact]
-    public async Task A_new_items_pictures_are_added_in_order_and_the_chosen_one_is_its_thumbnail()
+    public async Task A_new_item_is_sent_with_its_pictures_in_order_and_the_chosen_thumbnail()
     {
         var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
         Choose(pictures, "front");
@@ -60,9 +63,10 @@ public sealed class FormSavingTests : IDisposable
 
         (await SaveAsync(pictures)).Should().Be(SaveResult.Saved);
 
-        _server.Requests.Should().Equal("POST /api/games", AddPicture, AddPicture, AddPicture, ChooseThumbnail);
-        _server.Pictures.Select(p => p.Name).Should().Equal("front", "back", "side");
-        _server.Thumbnail.Should().Be(_server.Pictures[1].Key);
+        _server.Requests.Should().Equal("POST /api/games");
+        _server.Title.Should().Be("Tetris");
+        _server.Added.Should().Equal("front", "back", "side");
+        _server.Changes.Should().BeEquivalentTo(new PictureChangesRequest { Thumbnail = new() { AddedIndex = 1 } });
         Messages.Should().Equal("'Tetris' added.");
     }
 
@@ -74,7 +78,8 @@ public sealed class FormSavingTests : IDisposable
 
         await SaveAsync(pictures);
 
-        _server.Requests.Should().Equal("POST /api/games", AddPicture);
+        _server.Added.Should().Equal("front");
+        _server.Changes.Should().BeEquivalentTo(new PictureChangesRequest());
     }
 
     [Fact]
@@ -89,45 +94,50 @@ public sealed class FormSavingTests : IDisposable
         shrinking.SetResult();
         await saving;
 
-        _server.Pictures.Select(p => p.Name).Should().Equal("front");
+        _server.Added.Should().Equal("front");
     }
 
     [Theory]
-    [InlineData(CollectionItemType.Console, "consoles")]
-    [InlineData(CollectionItemType.Accessory, "accessories")]
-    public async Task Consoles_and_accessories_are_saved_the_same_way(CollectionItemType itemType, string path)
+    [InlineData(CollectionItemType.Console, "consoles", true)]
+    [InlineData(CollectionItemType.Console, "consoles", false)]
+    [InlineData(CollectionItemType.Accessory, "accessories", true)]
+    [InlineData(CollectionItemType.Accessory, "accessories", false)]
+    public async Task Consoles_and_accessories_are_saved_the_same_way(CollectionItemType itemType, string path, bool isNew)
     {
-        var pictures = ItemPicturesModel.ForNew(itemType);
-        Choose(pictures, "front");
-        _server.Refuse("front", HttpStatusCode.ServiceUnavailable);
+        var pictures = isNew ? ItemPicturesModel.ForNew(itemType)
+            : itemType == CollectionItemType.Console
+                ? ItemPicturesModel.From(new GetMyConsolesResponse { Key = Item, Name = "Game Boy", Manufacturer = "Nintendo" })
+                : ItemPicturesModel.From(new GetMyAccessoriesResponse { Key = Item, Name = "Link cable" });
+        pictures.ThumbnailKey = Choose(pictures, "front");
         var forms = _services.GetRequiredService<FormSavingService>();
-        Task<SaveResult> SaveAsync() => itemType == CollectionItemType.Console
+
+        var result = await (itemType == CollectionItemType.Console
             ? forms.SaveAsync(new ConsoleFormModel { Name = "Game Boy", Manufacturer = "Nintendo" }, pictures)
-            : forms.SaveAsync(new AccessoryFormModel { Name = "Link cable" }, pictures);
+            : forms.SaveAsync(new AccessoryFormModel { Name = "Link cable" }, pictures));
 
-        (await SaveAsync()).Should().Be(SaveResult.PicturesLeft);
-        _server.Accept("front");
-        (await SaveAsync()).Should().Be(SaveResult.Saved);
-
-        _server.Requests.Should().Equal($"POST /api/{path}", $"POST /api/pictures/{itemType}/{Item}",
-            $"PUT /api/{path}/{Item}", $"POST /api/pictures/{itemType}/{Item}");
+        result.Should().Be(SaveResult.Saved);
+        _server.Requests.Should().Equal(isNew ? $"POST /api/{path}" : $"PUT /api/{path}/{Item}");
+        _server.Added.Should().Equal("front");
+        _server.Changes!.Thumbnail!.AddedIndex.Should().Be(0);
     }
 
     // ---- A saved item ----
 
     [Fact]
-    public async Task Changing_nothing_about_a_saved_items_pictures_only_saves_the_item()
+    public async Task Changing_nothing_about_a_saved_items_pictures_changes_nothing()
     {
         var key = Guid.NewGuid();
 
         (await SaveAsync(Saved([key], thumbnail: key))).Should().Be(SaveResult.Saved);
 
         _server.Requests.Should().Equal(UpdateItem);
+        _server.Added.Should().BeEmpty();
+        _server.Changes.Should().BeEquivalentTo(new PictureChangesRequest());
         Messages.Should().Equal("'Tetris' updated.");
     }
 
     [Fact]
-    public async Task Changes_to_a_saved_items_pictures_are_shown_in_the_form_and_only_made_once_it_is_saved()
+    public async Task Changes_to_a_saved_items_pictures_are_shown_in_the_form_and_only_sent_when_it_is_saved()
     {
         Guid front = Guid.NewGuid(), back = Guid.NewGuid();
         var pictures = Saved([front, back], thumbnail: front);
@@ -141,9 +151,9 @@ public sealed class FormSavingTests : IDisposable
 
         await SaveAsync(pictures);
 
-        // Deleted first: that makes room when the item has the most pictures it can have.
-        _server.Requests.Should().Equal(UpdateItem, DeletePicture(front), AddPicture, ChooseThumbnail);
-        _server.Thumbnail.Should().Be(_server.Pictures.Single().Key);
+        _server.Requests.Should().Equal(UpdateItem);
+        _server.Added.Should().Equal("side");
+        _server.Changes.Should().BeEquivalentTo(new PictureChangesRequest { Deleted = [front], Thumbnail = new() { AddedIndex = 0 } });
     }
 
     [Fact]
@@ -154,13 +164,12 @@ public sealed class FormSavingTests : IDisposable
         var pictures = Saved([front, back], thumbnail: front);
         pictures.ThumbnailKey = back;
         await SaveAsync(pictures);
-        _server.Thumbnail.Should().Be(back);
+        _server.Changes!.Thumbnail.Should().Be(new PictureChangesRequest.ThumbnailRequest { PictureKey = back });
 
         pictures = Saved([front, back], thumbnail: back);
         pictures.ThumbnailKey = null;
         await SaveAsync(pictures);
-        _server.Thumbnail.Should().BeNull();
-        _server.Requests.Should().Equal(UpdateItem, ChooseThumbnail, UpdateItem, ChooseThumbnail);
+        _server.Changes!.Thumbnail.Should().Be(new PictureChangesRequest.ThumbnailRequest());
     }
 
     [Fact]
@@ -173,46 +182,22 @@ public sealed class FormSavingTests : IDisposable
         pictures.ThumbnailKey = front;
         await SaveAsync(pictures);
 
-        _server.Requests.Should().Equal(UpdateItem);
+        _server.Changes!.Thumbnail.Should().BeNull();
     }
 
     [Fact]
-    public async Task Deleting_the_thumbnail_needs_no_other_choice()
-    {
-        var front = Guid.NewGuid();
-        var pictures = Saved([front], thumbnail: front);
-
-        pictures.Delete(front);
-        await SaveAsync(pictures);
-
-        pictures.ThumbnailUrl.Should().Be("https://images.igdb.com/cover.png");
-        _server.Requests.Should().Equal(UpdateItem, DeletePicture(front));
-    }
-
-    [Fact]
-    public async Task A_new_picture_that_was_deleted_again_is_not_added()
+    public async Task A_new_picture_that_was_deleted_again_is_not_sent()
     {
         var pictures = Saved([]);
 
-        pictures.ThumbnailKey = Choose(pictures, "front");
+        Choose(pictures, "front");
+        pictures.ThumbnailKey = Choose(pictures, "back");
         pictures.Delete(pictures.ThumbnailKey.Value);
+        pictures.ThumbnailUrl.Should().Be("https://images.igdb.com/cover.png");
         await SaveAsync(pictures);
 
-        _server.Requests.Should().Equal(UpdateItem);
-    }
-
-    [Fact]
-    public async Task A_picture_that_was_already_deleted_elsewhere_is_no_problem()
-    {
-        var gone = Guid.NewGuid();
-        _server.Refuse(gone.ToString(), HttpStatusCode.NotFound);
-        var pictures = Saved([gone]);
-
-        pictures.Delete(gone);
-        Choose(pictures, "front");
-        (await SaveAsync(pictures)).Should().Be(SaveResult.Saved);
-
-        _server.Pictures.Select(p => p.Name).Should().Equal("front");
+        _server.Added.Should().Equal("front");
+        _server.Changes.Should().BeEquivalentTo(new PictureChangesRequest());
     }
 
     // ---- When it fails ----
@@ -222,96 +207,51 @@ public sealed class FormSavingTests : IDisposable
     {
         _server.IsReachable = false;
         var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
-        Choose(pictures, "front");
+        pictures.ThumbnailKey = Choose(pictures, "front");
 
         (await SaveAsync(pictures)).Should().Be(SaveResult.Failed);
 
         Messages.Should().Equal("'Tetris' is not saved: The server can't be reached. Check your connection and try again.");
-        pictures.IsNew.Should().BeTrue();
-        pictures.All.Select(p => p.Url).Should().Equal("blob:front");
+        pictures.ThumbnailUrl.Should().Be("blob:front");
 
         _server.IsReachable = true;
         _server.Requests.Clear();
         (await SaveAsync(pictures)).Should().Be(SaveResult.Saved);
 
-        _server.Requests.Should().Equal("POST /api/games", AddPicture);
+        _server.Requests.Should().Equal("POST /api/games");
+        _server.Added.Should().Equal("front");
         // The message about the first try is gone.
         Messages.Should().Equal("'Tetris' added.");
     }
 
-    [Fact]
-    public async Task When_only_the_pictures_fail_trying_again_does_not_add_the_item_twice_and_only_does_what_is_left()
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task What_the_server_refuses_can_be_tried_again(HttpStatusCode status)
     {
-        _server.Refuse("back", HttpStatusCode.ServiceUnavailable);
+        _server.Refuse("games", status);
         var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
         Choose(pictures, "front");
-        pictures.ThumbnailKey = Choose(pictures, "back");
-        Choose(pictures, "side");
 
-        (await SaveAsync(pictures)).Should().Be(SaveResult.PicturesLeft);
+        (await SaveAsync(pictures)).Should().Be(SaveResult.Failed);
 
-        _server.Requests.Should().Equal("POST /api/games", AddPicture, AddPicture);
-        Messages.Should().ContainSingle().Which.Should().StartWith("'Tetris' is saved, but not everything about its pictures:");
-        // Still shown from the form, also the one that is saved by now.
-        pictures.All.Select(p => p.Url).Should().Equal("blob:front", "blob:back", "blob:side");
-        pictures.ThumbnailUrl.Should().Be("blob:back");
-
-        _server.Accept("back");
-        _server.Requests.Clear();
-        (await SaveAsync(pictures)).Should().Be(SaveResult.Saved);
-
-        _server.Requests.Should().Equal(UpdateItem, AddPicture, AddPicture, ChooseThumbnail);
-        _server.Pictures.Select(p => p.Name).Should().Equal("front", "back", "side");
-        _server.Thumbnail.Should().Be(_server.Pictures[1].Key);
+        pictures.IsNew.Should().BeTrue();
+        pictures.All.Select(p => p.Url).Should().Equal("blob:front");
+        Messages.Should().ContainSingle().Which.Should().StartWith("'Tetris' is not saved:");
     }
 
     [Fact]
-    public async Task A_picture_that_was_added_before_the_rest_failed_can_still_be_deleted()
+    public async Task Pictures_that_are_too_large_together_are_not_sent()
     {
-        _server.Refuse("back", HttpStatusCode.ServiceUnavailable);
-        var front = Guid.NewGuid();
-        var pictures = Saved([front], thumbnail: front);
-        pictures.Delete(front);
-        Choose(pictures, "side");
-        var back = Choose(pictures, "back");
-        await SaveAsync(pictures);
-
-        var side = pictures.Keys[0];
-        side.Should().Be(_server.Pictures.Single().Key);
-        pictures.Delete(side);
-        pictures.Delete(back);
-        _server.Requests.Clear();
-        (await SaveAsync(pictures)).Should().Be(SaveResult.Saved);
-
-        // Not the first one again: that is gone already.
-        _server.Requests.Should().Equal(UpdateItem, DeletePicture(side));
-    }
-
-    [Fact]
-    public async Task A_picture_that_is_refused_does_not_keep_the_others_from_being_added()
-    {
-        _server.Refuse("front", HttpStatusCode.BadRequest);
         var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
-        Choose(pictures, "front");
-        Choose(pictures, "back");
+        for (var i = 0; i < 9; i++)
+            pictures.Add(new NewPicture($"{i}", new byte[10 * 1024 * 1024], $"blob:{i}"));
 
-        (await SaveAsync(pictures)).Should().Be(SaveResult.PicturesLeft);
+        (await SaveAsync(pictures)).Should().Be(SaveResult.Failed);
 
-        _server.Pictures.Select(p => p.Name).Should().Equal("back");
-        pictures.Added.Values.Select(p => p.Name).Should().Equal("front");
-    }
-
-    [Fact]
-    public async Task When_the_new_thumbnail_is_refused_the_old_one_stays()
-    {
-        _server.Refuse("side", HttpStatusCode.BadRequest);
-        var front = Guid.NewGuid();
-        var pictures = Saved([front], thumbnail: front);
-
-        pictures.ThumbnailKey = Choose(pictures, "side");
-        (await SaveAsync(pictures)).Should().Be(SaveResult.PicturesLeft);
-
-        _server.Requests.Should().Equal(UpdateItem, AddPicture);
+        _server.Requests.Should().BeEmpty();
+        Messages.Should().ContainSingle().Which.Should().Contain("too large together");
     }
 
     [Fact]
@@ -348,10 +288,6 @@ public sealed class FormSavingTests : IDisposable
     // ---- Helpers ----
 
     private static readonly string UpdateItem = $"PUT /api/games/{Item}";
-    private static readonly string AddPicture = $"POST /api/pictures/Game/{Item}";
-    private static readonly string ChooseThumbnail = $"PUT /api/pictures/Game/{Item}/thumbnail";
-
-    private static string DeletePicture(Guid key) => $"DELETE /api/pictures/Game/{Item}/{key}";
 
     private static Guid Choose(ItemPicturesModel pictures, string name) =>
         pictures.Add(new NewPicture(name, PictureSamples.Jpeg, $"blob:{name}"));
@@ -376,15 +312,16 @@ public sealed class FormSavingTests : IDisposable
     {
         private readonly Dictionary<string, HttpStatusCode> _replies = [];
 
-        public List<(string Name, Guid Key)> Pictures { get; } = [];
         public List<string> Requests { get; } = [];
-        public Guid? Thumbnail { get; private set; }
         public bool IsReachable { get; set; } = true;
 
-        /// <summary>Sets the reply for a new picture, by its name, or for a URL, by its last part.</summary>
-        public void Refuse(string what, HttpStatusCode status) => _replies[what] = status;
+        /// <summary>What the last item was sent with: its title, the names of its new pictures and the other changes.</summary>
+        public string? Title { get; private set; }
+        public IReadOnlyList<string> Added { get; private set; } = [];
+        public PictureChangesRequest? Changes { get; private set; }
 
-        public void Accept(string what) => _replies.Remove(what);
+        /// <summary>Sets the reply for a URL, by its last part.</summary>
+        public void Refuse(string what, HttpStatusCode status) => _replies[what] = status;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -394,24 +331,17 @@ public sealed class FormSavingTests : IDisposable
 
             if (request.Content is MultipartFormDataContent form)
             {
-                var name = form.Single().Headers.ContentDisposition!.FileName!.Trim('"');
-                if (_replies.TryGetValue(name, out var refused))
-                    return new HttpResponseMessage(refused);
-
-                Pictures.Add((name, Guid.NewGuid()));
-                return Json(new AddPictureResponse { Key = Pictures[^1].Key });
+                var item = await form.Single(part => NameOf(part) == ItemUpload.ItemPart).ReadFromJsonAsync<JsonElement>(cancellationToken);
+                Title = item.TryGetProperty("title", out var title) ? title.GetString() : null;
+                Changes = item.GetProperty("pictures").Deserialize<PictureChangesRequest>(JsonSerializerOptions.Web);
+                Added = form.Where(part => NameOf(part) == ItemUpload.PicturesPart)
+                    .Select(part => part.Headers.ContentDisposition!.FileName!.Trim('"')).ToList();
             }
 
-            if (_replies.TryGetValue(request.RequestUri.Segments[^1], out var status))
-                return new HttpResponseMessage(status);
-            if (request.Method == HttpMethod.Post)
-                return Json(new AddItemResponse { Key = Item });
-            if (request.RequestUri.Segments[^1] == "thumbnail")
-                Thumbnail = (await request.Content!.ReadFromJsonAsync<SelectThumbnailRequest>(cancellationToken))!.PictureKey;
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
+            return new HttpResponseMessage(_replies.GetValueOrDefault(request.RequestUri.Segments[^1], HttpStatusCode.NoContent));
         }
 
-        private static HttpResponseMessage Json<T>(T reply) => new(HttpStatusCode.OK) { Content = JsonContent.Create(reply) };
+        private static string NameOf(HttpContent part) => part.Headers.ContentDisposition!.Name!.Trim('"');
     }
 
     private sealed class FakeNavigationManager : NavigationManager

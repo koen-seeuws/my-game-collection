@@ -84,6 +84,7 @@ builder.Services.AddOpenApi(options =>
         document.Info.Title = "My Game Collection API";
         return Task.CompletedTask;
     });
+    options.AddOperationTransformer<JsonPartOperationTransformer>();
     // Each endpoint's response nests its own parts (e.g. SearchCatalogGamesResponse.PlatformResponse); name them after
     // their parent too, or parts of different responses that share a name would become one schema.
     options.CreateSchemaReferenceId = typeInfo =>

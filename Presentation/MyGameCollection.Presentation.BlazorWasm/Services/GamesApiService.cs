@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using MyGameCollection.Presentation.BlazorWasm.Models;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
 
@@ -8,12 +9,12 @@ public sealed class GamesApiService(HttpClient http, NavigationManager navigatio
     public Task<IReadOnlyList<GetMyGamesResponse>> GetMyGamesAsync(CancellationToken cancellationToken = default) =>
         GetAsync<IReadOnlyList<GetMyGamesResponse>>("api/games", cancellationToken);
 
-    /// <returns>The new game's key.</returns>
-    public async Task<Guid> AddGameAsync(AddGameRequest request, CancellationToken cancellationToken = default) =>
-        (await PostAsync<AddGameRequest, AddItemResponse>("api/games", request, cancellationToken)).Key;
+    public Task AddGameAsync(AddGameRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
+        PostWithPicturesAsync("api/games", request, pictures, cancellationToken);
 
-    public Task UpdateGameAsync(Guid key, UpdateGameRequest request, CancellationToken cancellationToken = default) =>
-        PutAsync($"api/games/{key}", request, cancellationToken);
+    public Task UpdateGameAsync(Guid key, UpdateGameRequest request, IReadOnlyList<NewPicture> pictures,
+        CancellationToken cancellationToken = default) =>
+        PutWithPicturesAsync($"api/games/{key}", request, pictures, cancellationToken);
 
     public Task DeleteGameAsync(Guid key, CancellationToken cancellationToken = default) =>
         DeleteAsync($"api/games/{key}", cancellationToken);

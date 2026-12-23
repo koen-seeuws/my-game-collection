@@ -2,7 +2,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Commands.AddConsole;
 
-public record AddConsoleCommand : ICommandInterfaces<AddConsoleCommandReply>
+public record AddConsoleCommand : ICommand
 {
     public required string Name { get; init; }
     public required string Manufacturer { get; init; }
@@ -27,10 +27,7 @@ public record AddConsoleCommand : ICommandInterfaces<AddConsoleCommandReply>
 
     /// <summary>The item's id in the external catalog (IGDB). Empty when not picked from the catalog.</summary>
     public long? CatalogId { get; init; }
-}
 
-/// <summary>The new console.</summary>
-public record AddConsoleCommandReply
-{
-    public required Guid Key { get; init; }
+    /// <summary>What changes about the owner's own pictures of the item.</summary>
+    public PictureChanges Pictures { get; init; } = PictureChanges.None;
 }

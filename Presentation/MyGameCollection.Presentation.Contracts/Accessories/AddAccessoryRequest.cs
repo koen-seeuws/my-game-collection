@@ -1,3 +1,5 @@
+using MyGameCollection.Presentation.Contracts.Pictures;
+
 namespace MyGameCollection.Presentation.Contracts.Accessories;
 
 /// <summary>An accessory to add to the collection or the wishlist.</summary>
@@ -19,4 +21,7 @@ public record AddAccessoryRequest
     public PurchaseOrigin? PurchaseOrigin { get; init; }
     public string? Notes { get; init; }
     public string? ThumbnailUrl { get; init; }
+
+    /// <summary>What changes about the owner's own pictures of the item. Empty when nothing does.</summary>
+    public PictureChangesRequest? Pictures { get; init; }
 }

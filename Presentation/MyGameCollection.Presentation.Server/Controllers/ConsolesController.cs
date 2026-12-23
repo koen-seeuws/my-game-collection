@@ -5,7 +5,9 @@ using MyGameCollection.Application.Abstractions.Queries.FindConsoleByBarcode;
 using MyGameCollection.Application.Abstractions.Queries.GetMyConsoles;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Presentation.Contracts.Consoles;
+using MyGameCollection.Presentation.Contracts.Pictures;
 using MyGameCollection.Presentation.Contracts;
+using MyGameCollection.Presentation.Server.Api;
 using MyGameCollection.Presentation.Server.Api.Mapping;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
@@ -27,17 +29,27 @@ public sealed class ConsolesController : ControllerBase
     public async Task<IReadOnlyList<GetMyConsolesResponse>> GetMyConsoles(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetMyConsolesQuery(), cancellationToken)).Select(console => console.ToResponse()).ToList();
 
+    /// <summary>Adds a console, with its pictures.</summary>
     [HttpPost]
-    public async Task<AddItemResponse> AddConsole(AddConsoleRequest request, CancellationToken cancellationToken)
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
+    public async Task<IActionResult> AddConsole([FromJsonPart(ItemUpload.ItemPart)] AddConsoleRequest request,
+        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        var reply = await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
-        return new AddItemResponse { Key = reply.Key };
+        var changes = await request.Pictures.ToPictureChangesAsync(pictures, cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(changes), cancellationToken);
+        return NoContent();
     }
 
+    /// <summary>Changes a console and its pictures.</summary>
     [HttpPut("{key:guid}")]
-    public async Task<IActionResult> UpdateConsole(Guid key, UpdateConsoleRequest request, CancellationToken cancellationToken)
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
+    public async Task<IActionResult> UpdateConsole(Guid key, [FromJsonPart(ItemUpload.ItemPart)] UpdateConsoleRequest request,
+        [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(key), cancellationToken);
+        var changes = await request.Pictures.ToPictureChangesAsync(pictures, cancellationToken);
+        await _dispatcher.SendAsync(request.ToCommand(key, changes), cancellationToken);
         return NoContent();
     }
 

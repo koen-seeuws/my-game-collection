@@ -1,10 +1,9 @@
 using System.Text;
-using FluentValidation;
-using MyGameCollection.Application.Abstractions.Commands.AddPicture;
-using MyGameCollection.Application.Abstractions.Commands.SelectThumbnail;
+using FluentValidation.Results;
+using MyGameCollection.Application.Abstractions.Commands;
+using MyGameCollection.Application.Abstractions.Commands.UpdateConsole;
 using MyGameCollection.Application.Abstractions.Services.Pictures;
-using MyGameCollection.Application.Validation.Validators.AddPicture;
-using MyGameCollection.Application.Validation.Validators.SelectThumbnail;
+using MyGameCollection.Application.Validation.Validators.UpdateConsole;
 using MyGameCollection.Core.Domain;
 using MyGameCollection.Core.Domain.Abstractions;
 using MyGameCollection.Presentation.BlazorWasm.Models;
@@ -171,18 +170,28 @@ public class PictureTests
         PictureSamples.Jpeg.CopyTo(tooLarge, 0);
         ErrorsOf(tooLarge).Should().Equal("A picture cannot be larger than 10 MB.");
 
-        static IEnumerable<string> ErrorsOf(byte[] content) => new AddPictureCommandInputValidator()
-            .Validate(new AddPictureCommand { ItemType = CollectionItemType.Game, ItemKey = Guid.NewGuid(), Content = content })
-            .Errors.Select(e => e.ErrorMessage);
+        static IEnumerable<string> ErrorsOf(byte[] content) =>
+            Validate(new PictureChanges { Added = [PictureSamples.Jpeg, content] }).Select(e => e.ErrorMessage);
     }
 
     [Fact]
-    public void Choosing_a_thumbnail_needs_an_item()
+    public void A_new_picture_chosen_as_thumbnail_has_to_be_there()
     {
-        new SelectThumbnailCommandInputValidator()
-            .Validate(new SelectThumbnailCommand { ItemType = (CollectionItemType)42, ItemKey = Guid.Empty })
-            .Errors.Select(e => e.PropertyName).Should().Equal("ItemType", "ItemKey");
+        ErrorsWith(new ThumbnailChoice { AddedIndex = 0 }).Should().BeEmpty();
+        ErrorsWith(new ThumbnailChoice { PictureKey = Guid.NewGuid() }).Should().BeEmpty();
+        ErrorsWith(new ThumbnailChoice()).Should().BeEmpty();
+
+        ErrorsWith(new ThumbnailChoice { AddedIndex = 1 }).Should().ContainSingle();
+        ErrorsWith(new ThumbnailChoice { AddedIndex = -1 }).Should().ContainSingle();
+        ErrorsWith(new ThumbnailChoice { AddedIndex = 0, PictureKey = Guid.NewGuid() }).Should().ContainSingle();
+
+        static IEnumerable<ValidationFailure> ErrorsWith(ThumbnailChoice thumbnail) =>
+            Validate(new PictureChanges { Added = [PictureSamples.Jpeg], Thumbnail = thumbnail });
     }
+
+    private static List<ValidationFailure> Validate(PictureChanges pictures) => new UpdateConsoleCommandInputValidator()
+        .Validate(new UpdateConsoleCommand { Key = Guid.NewGuid(), Name = "Game Boy", Manufacturer = "Nintendo", Pictures = pictures })
+        .Errors;
 
     [Fact]
     public void The_chosen_picture_is_shown_and_otherwise_the_IGDB_one()

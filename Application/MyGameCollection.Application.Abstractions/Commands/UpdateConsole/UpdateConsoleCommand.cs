@@ -28,4 +28,7 @@ public record UpdateConsoleCommand : ICommand
 
     /// <summary>The item's id in the external catalog (IGDB). Empty when not picked from the catalog.</summary>
     public long? CatalogId { get; init; }
+
+    /// <summary>What changes about the owner's own pictures of the item.</summary>
+    public PictureChanges Pictures { get; init; } = PictureChanges.None;
 }

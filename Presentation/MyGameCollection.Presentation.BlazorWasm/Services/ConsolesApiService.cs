@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using MyGameCollection.Presentation.BlazorWasm.Models;
 
 namespace MyGameCollection.Presentation.BlazorWasm.Services;
 
@@ -8,12 +9,12 @@ public sealed class ConsolesApiService(HttpClient http, NavigationManager naviga
     public Task<IReadOnlyList<GetMyConsolesResponse>> GetMyConsolesAsync(CancellationToken cancellationToken = default) =>
         GetAsync<IReadOnlyList<GetMyConsolesResponse>>("api/consoles", cancellationToken);
 
-    /// <returns>The new console's key.</returns>
-    public async Task<Guid> AddConsoleAsync(AddConsoleRequest request, CancellationToken cancellationToken = default) =>
-        (await PostAsync<AddConsoleRequest, AddItemResponse>("api/consoles", request, cancellationToken)).Key;
+    public Task AddConsoleAsync(AddConsoleRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
+        PostWithPicturesAsync("api/consoles", request, pictures, cancellationToken);
 
-    public Task UpdateConsoleAsync(Guid key, UpdateConsoleRequest request, CancellationToken cancellationToken = default) =>
-        PutAsync($"api/consoles/{key}", request, cancellationToken);
+    public Task UpdateConsoleAsync(Guid key, UpdateConsoleRequest request, IReadOnlyList<NewPicture> pictures,
+        CancellationToken cancellationToken = default) =>
+        PutWithPicturesAsync($"api/consoles/{key}", request, pictures, cancellationToken);
 
     public Task DeleteConsoleAsync(Guid key, CancellationToken cancellationToken = default) =>
         DeleteAsync($"api/consoles/{key}", cancellationToken);

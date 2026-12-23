@@ -1,22 +1,26 @@
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.AddConsole;
 using MyGameCollection.Application.Abstractions.Persistence;
+using MyGameCollection.Application.Business.Pictures;
 using MyGameCollection.Core.Domain;
+using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.AddConsole;
 
-public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand, AddConsoleCommandReply>
+public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand>
 {
     private readonly IRepository<GameCollection, string> _repository;
+    private readonly ItemSavingService _items;
     private readonly IUserContext _userContext;
 
-    public AddConsoleCommandHandler(IRepository<GameCollection, string> repository, IUserContext userContext)
+    public AddConsoleCommandHandler(IRepository<GameCollection, string> repository, ItemSavingService items, IUserContext userContext)
     {
         _repository = repository;
+        _items = items;
         _userContext = userContext;
     }
 
-    public async Task<AddConsoleCommandReply> HandleAsync(AddConsoleCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(AddConsoleCommand command, CancellationToken cancellationToken)
     {
         var owner = _userContext.UserId;
         var collection = await _repository.GetAsync(owner, cancellationToken)
@@ -39,8 +43,6 @@ public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand, AddCo
             thumbnailUrl: command.ThumbnailUrl,
             catalogId: command.CatalogId);
 
-        await _repository.SaveAsync(collection, cancellationToken);
-
-        return new AddConsoleCommandReply { Key = key };
+        await _items.SaveAsync(collection, CollectionItemType.Console, key, command.Pictures, cancellationToken);
     }
 }

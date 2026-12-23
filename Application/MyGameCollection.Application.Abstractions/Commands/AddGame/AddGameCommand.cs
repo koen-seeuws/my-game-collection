@@ -2,7 +2,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Commands.AddGame;
 
-public record AddGameCommand : ICommandInterfaces<AddGameCommandReply>
+public record AddGameCommand : ICommand
 {
     public required string Title { get; init; }
     public required string Platform { get; init; }
@@ -58,10 +58,7 @@ public record AddGameCommand : ICommandInterfaces<AddGameCommandReply>
 
     /// <summary>The item's id in the external catalog (IGDB). Empty when not picked from the catalog.</summary>
     public long? CatalogId { get; init; }
-}
 
-/// <summary>The new game.</summary>
-public record AddGameCommandReply
-{
-    public required Guid Key { get; init; }
+    /// <summary>What changes about the owner's own pictures of the item.</summary>
+    public PictureChanges Pictures { get; init; } = PictureChanges.None;
 }
