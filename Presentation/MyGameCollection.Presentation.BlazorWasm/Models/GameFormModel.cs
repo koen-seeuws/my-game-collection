@@ -5,9 +5,6 @@ namespace MyGameCollection.Presentation.BlazorWasm.Models;
 /// <summary>Input for adding or editing a game (same rules as the domain).</summary>
 public sealed class GameFormModel : ReleaseDateFormModel
 {
-    /// <summary>The version of the saved item that was opened; not used for a new one.</summary>
-    public int Version { get; private init; }
-
     [Required, StringLength(200)]
     public string Title { get; set; } = string.Empty;
 
@@ -118,7 +115,6 @@ public sealed class GameFormModel : ReleaseDateFormModel
 
     public static GameFormModel From(GetMyGamesResponse game) => new()
     {
-        Version = game.Version,
         Title = game.Title,
         Platform = game.Platform,
         Edition = game.Edition,
@@ -175,7 +171,6 @@ public sealed class GameFormModel : ReleaseDateFormModel
 
     public UpdateGameRequest ToUpdateRequest() => new()
     {
-        Version = Version,
         Title = Title,
         Platform = Platform,
         Edition = Edition,

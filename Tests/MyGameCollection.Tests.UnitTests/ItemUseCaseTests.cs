@@ -71,17 +71,17 @@ public sealed class ItemUseCaseTests : IDisposable
 
     private static Dictionary<string, ICommand> Commands(Items items) => new ICommand[]
     {
-        new UpdateGameCommand { Key = items.Game, Version = 0, Title = "Changed", Platform = "Changed" },
+        new UpdateGameCommand { Key = items.Game, Title = "Changed", Platform = "Changed" },
         new AcquireGameCommand { Key = items.Game, PurchaseDate = Today },
         new DeleteGameCommand { Key = items.Game },
         new AddAddOnCommand { GameKey = items.Game, Title = "Added" },
-        new UpdateAddOnCommand { GameKey = items.Game, Key = items.AddOn, Version = 0, Title = "Changed" },
+        new UpdateAddOnCommand { GameKey = items.Game, Key = items.AddOn, Title = "Changed" },
         new AcquireAddOnCommand { GameKey = items.Game, Key = items.AddOn, PurchaseDate = Today },
         new DeleteAddOnCommand { GameKey = items.Game, Key = items.AddOn },
-        new UpdateConsoleCommand { Key = items.Console, Version = 0, Name = "Changed", Manufacturer = "Changed" },
+        new UpdateConsoleCommand { Key = items.Console, Name = "Changed", Manufacturer = "Changed" },
         new AcquireConsoleCommand { Key = items.Console, PurchaseDate = Today },
         new DeleteConsoleCommand { Key = items.Console },
-        new UpdateAccessoryCommand { Key = items.Accessory, Version = 0, Name = "Changed" },
+        new UpdateAccessoryCommand { Key = items.Accessory, Name = "Changed" },
         new AcquireAccessoryCommand { Key = items.Accessory, PurchaseDate = Today },
         new DeleteAccessoryCommand { Key = items.Accessory }
     }.ToDictionary(command => command.GetType().Name);
@@ -145,7 +145,7 @@ public sealed class ItemUseCaseTests : IDisposable
         var accessories = await Dispatcher.QueryAsync(new GetMyAccessoriesQuery());
         accessories.Select(a => a.Name).Should().Equal("Zapper", "Multitap", "Link cable");
 
-        await Dispatcher.SendAsync(new UpdateAccessoryCommand { Key = accessories[0].Key, Version = accessories[0].Version, Name = "Super Scope" });
+        await Dispatcher.SendAsync(new UpdateAccessoryCommand { Key = accessories[0].Key, Name = "Super Scope" });
         await Dispatcher.SendAsync(new DeleteAccessoryCommand { Key = accessories[1].Key });
         await Dispatcher.SendAsync(new AddAccessoryCommand { Name = "Rumble Pak" });
 

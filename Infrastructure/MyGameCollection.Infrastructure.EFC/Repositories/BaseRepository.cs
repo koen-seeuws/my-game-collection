@@ -62,7 +62,7 @@ public abstract class BaseRepository<TAggregate, TAggregateKey, TEntity> : IRepo
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            // Somebody else changed or deleted it between loading and saving it.
+            // Somebody else deleted it, or something in it, between loading and saving it.
             throw new InvalidOperationException("It was changed in the meantime. Try again.", ex);
         }
     }

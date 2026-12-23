@@ -27,7 +27,6 @@ public class GameRepository : CollectionItemRepository<Domain.Game, Game>
     {
         Key = row.Key,
         CollectionKey = row.GameCollection.Owner,
-        Version = row.Version,
         Title = row.Title,
         Platform = row.Platform,
         Edition = row.Edition,
@@ -58,7 +57,6 @@ public class GameRepository : CollectionItemRepository<Domain.Game, Game>
             .Select(a => new Domain.AddOn
             {
                 Key = a.Key,
-                Version = a.Version,
                 Title = a.Title,
                 Type = a.Type,
                 Format = a.Format,

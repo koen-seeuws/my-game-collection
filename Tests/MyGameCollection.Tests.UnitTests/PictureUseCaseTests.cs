@@ -383,31 +383,19 @@ public sealed class PictureUseCaseTests : IDisposable
     }
 
     /// <summary>Saves an item without changing anything but its pictures and thumbnail URL.</summary>
-    private async Task SaveAsync(CollectionItemType itemType, Guid key, PictureChanges pictures, string? thumbnailUrl = IgdbCover,
-        CancellationToken cancellationToken = default)
+    private Task SaveAsync(CollectionItemType itemType, Guid key, PictureChanges pictures, string? thumbnailUrl = IgdbCover,
+        CancellationToken cancellationToken = default) => Dispatcher.SendAsync(itemType switch
     {
-        var version = await VersionAsync(itemType, key);
-        await Dispatcher.SendAsync(itemType switch
+        CollectionItemType.Game => new UpdateGameCommand
         {
-            CollectionItemType.Game => new UpdateGameCommand
-            {
-                Key = key, Version = version, Title = "Super Mario World", Platform = "Super Nintendo", ThumbnailUrl = thumbnailUrl, Pictures = pictures
-            },
-            CollectionItemType.Console => new UpdateConsoleCommand
-            {
-                Key = key, Version = version, Name = "Super Nintendo", Manufacturer = "Nintendo", ThumbnailUrl = thumbnailUrl, Pictures = pictures
-            },
-            _ => (ICommand)new UpdateAccessoryCommand { Key = key, Version = version, Name = "Super Scope", ThumbnailUrl = thumbnailUrl, Pictures = pictures }
-        }, cancellationToken);
-    }
-
-    /// <summary>The version a form would have been opened with; any for an item that doesn't exist.</summary>
-    private async Task<int> VersionAsync(CollectionItemType itemType, Guid key) => itemType switch
-    {
-        CollectionItemType.Game => (await Dispatcher.QueryAsync(new GetMyGamesQuery())).SingleOrDefault(g => g.Key == key)?.Version ?? 0,
-        CollectionItemType.Console => (await Dispatcher.QueryAsync(new GetMyConsolesQuery())).SingleOrDefault(c => c.Key == key)?.Version ?? 0,
-        _ => (await Dispatcher.QueryAsync(new GetMyAccessoriesQuery())).SingleOrDefault(a => a.Key == key)?.Version ?? 0
-    };
+            Key = key, Title = "Super Mario World", Platform = "Super Nintendo", ThumbnailUrl = thumbnailUrl, Pictures = pictures
+        },
+        CollectionItemType.Console => new UpdateConsoleCommand
+        {
+            Key = key, Name = "Super Nintendo", Manufacturer = "Nintendo", ThumbnailUrl = thumbnailUrl, Pictures = pictures
+        },
+        _ => (ICommand)new UpdateAccessoryCommand { Key = key, Name = "Super Scope", ThumbnailUrl = thumbnailUrl, Pictures = pictures }
+    }, cancellationToken);
 
     private Task DeleteItemAsync(CollectionItemType itemType, Guid key, CancellationToken cancellationToken = default) => Dispatcher.SendAsync(itemType switch
     {

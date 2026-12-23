@@ -29,7 +29,6 @@ public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery
             .Select(accessory => new GetMyAccessoriesQueryReply
             {
                 Key = accessory.Key,
-                Version = accessory.Version,
                 Name = accessory.Name,
                 Type = accessory.Type,
                 Platform = accessory.Platform,

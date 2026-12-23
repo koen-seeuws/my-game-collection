@@ -4,10 +4,6 @@ namespace MyGameCollection.Presentation.Contracts.Accessories;
 public record GetMyAccessoriesResponse
 {
     public required Guid Key { get; init; }
-
-    /// <summary>Send it along when changing it, so changes somebody else made in the meantime are not overwritten.</summary>
-    public int Version { get; init; }
-
     public required string Name { get; init; }
     public AccessoryType Type { get; init; }
     public string? Platform { get; init; }

@@ -6,10 +6,6 @@ namespace MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
 public record GetMyAccessoriesQueryReply
 {
     public required Guid Key { get; init; }
-
-    /// <summary>To notice changes somebody else makes before a change to this version is saved.</summary>
-    public required int Version { get; init; }
-
     public required string Name { get; init; }
     public required AccessoryType Type { get; init; }
 

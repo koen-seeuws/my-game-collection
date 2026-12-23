@@ -24,7 +24,6 @@ public class UpdateAddOnCommandHandler : ICommandHandler<UpdateAddOnCommand>
     public async Task HandleAsync(UpdateAddOnCommand command, CancellationToken cancellationToken)
     {
         var game = await _editableGames.GetAsync(command.GameKey, cancellationToken);
-        game.EnsureAddOnUnchangedSince(command.Key, command.Version);
 
         game = game.UpdateAddOn(
             command.Key,

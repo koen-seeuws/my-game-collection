@@ -107,19 +107,19 @@ public sealed class SharedCollectionTests : IAsyncLifetime
     private static Dictionary<string, ICommand> Commands(Items items, string collectionKey) => new ICommand[]
     {
         new AddGameCommand { CollectionKey = collectionKey, Title = "Added", Platform = "Added" },
-        new UpdateGameCommand { Key = items.Game, Version = 0, Title = "Changed", Platform = "Changed" },
+        new UpdateGameCommand { Key = items.Game, Title = "Changed", Platform = "Changed" },
         new AcquireGameCommand { Key = items.Game, PurchaseDate = Today },
         new DeleteGameCommand { Key = items.Game },
         new AddAddOnCommand { GameKey = items.Game, Title = "Added" },
-        new UpdateAddOnCommand { GameKey = items.Game, Key = items.AddOn, Version = 0, Title = "Changed" },
+        new UpdateAddOnCommand { GameKey = items.Game, Key = items.AddOn, Title = "Changed" },
         new AcquireAddOnCommand { GameKey = items.Game, Key = items.AddOn, PurchaseDate = Today },
         new DeleteAddOnCommand { GameKey = items.Game, Key = items.AddOn },
         new AddConsoleCommand { CollectionKey = collectionKey, Name = "Added", Manufacturer = "Added" },
-        new UpdateConsoleCommand { Key = items.Console, Version = 0, Name = "Changed", Manufacturer = "Changed" },
+        new UpdateConsoleCommand { Key = items.Console, Name = "Changed", Manufacturer = "Changed" },
         new AcquireConsoleCommand { Key = items.Console, PurchaseDate = Today },
         new DeleteConsoleCommand { Key = items.Console },
         new AddAccessoryCommand { CollectionKey = collectionKey, Name = "Added" },
-        new UpdateAccessoryCommand { Key = items.Accessory, Version = 0, Name = "Changed" },
+        new UpdateAccessoryCommand { Key = items.Accessory, Name = "Changed" },
         new AcquireAccessoryCommand { Key = items.Accessory, PurchaseDate = Today },
         new DeleteAccessoryCommand { Key = items.Accessory }
     }.ToDictionary(command => command.GetType().Name);
@@ -387,24 +387,16 @@ public sealed class SharedCollectionTests : IAsyncLifetime
 
     // ---- Changing the same thing ----
 
-    [Theory]
-    [InlineData(nameof(UpdateGameCommand))]
-    [InlineData(nameof(UpdateAddOnCommand))]
-    [InlineData(nameof(UpdateConsoleCommand))]
-    [InlineData(nameof(UpdateAccessoryCommand))]
-    public async Task A_change_that_is_based_on_an_older_version_is_refused(string change)
+    [Fact]
+    public async Task Of_two_changes_to_the_same_item_the_last_one_is_kept()
     {
-        // Both opened the form before either of them saved it.
-        var command = Commands(_items, _alice)[change];
         _user.UserId = _editor;
-        await Dispatcher.SendAsync(command);
-        var changed = await CollectionAsync();
+        await Dispatcher.SendAsync(new UpdateGameCommand { Key = _items.Game, Title = "Changed", Platform = "Game Boy" });
 
         _user.UserId = _alice;
-        await this.Awaiting(t => t.Dispatcher.SendAsync(command)).Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("It was changed in the meantime.*");
+        await Dispatcher.SendAsync(new UpdateGameCommand { Key = _items.Game, Title = "Changed too", Platform = "Game Boy" });
 
-        (await CollectionAsync()).Should().BeEquivalentTo(changed);
+        (await Dispatcher.QueryAsync(new GetMyGamesQuery())).Single().Title.Should().Be("Changed too");
     }
 
     [Fact]
@@ -412,10 +404,10 @@ public sealed class SharedCollectionTests : IAsyncLifetime
     {
         _user.UserId = _editor;
         await Dispatcher.SendAsync(new AddAddOnCommand { GameKey = _items.Game, Title = "Added" });
-        await Dispatcher.SendAsync(new UpdateAddOnCommand { GameKey = _items.Game, Key = _items.AddOn, Version = 0, Title = "Changed" });
+        await Dispatcher.SendAsync(new UpdateAddOnCommand { GameKey = _items.Game, Key = _items.AddOn, Title = "Changed" });
 
         _user.UserId = _alice;
-        await Dispatcher.SendAsync(new UpdateGameCommand { Key = _items.Game, Version = 0, Title = "Changed too", Platform = "Game Boy" });
+        await Dispatcher.SendAsync(new UpdateGameCommand { Key = _items.Game, Title = "Changed too", Platform = "Game Boy" });
 
         var game = (await Dispatcher.QueryAsync(new GetMyGamesQuery())).Single();
         game.Title.Should().Be("Changed too");

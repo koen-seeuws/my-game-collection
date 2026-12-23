@@ -79,11 +79,6 @@ public sealed class FormSavingService
             Report($"'{name}' can't be saved: {gone} no longer exists.");
             return SaveResult.Gone;
         }
-        catch (InvalidOperationException ex)
-        {
-            Report($"'{name}' is not saved: {ex.Message}");
-            return SaveResult.Outdated;
-        }
         catch (Exception ex)
         {
             // Not for invalid input, which is up to the user.

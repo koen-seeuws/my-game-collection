@@ -37,7 +37,6 @@ internal static class AccessoryMappings
     public static UpdateAccessoryCommand ToCommand(this UpdateAccessoryRequest request, Guid key, IReadOnlyList<byte[]> addedPictures) => new()
     {
         Key = key,
-        Version = request.Version,
         Name = request.Name,
         Type = request.Type.Map<Domain.AccessoryType>(),
         Platform = request.Platform,
@@ -68,7 +67,6 @@ internal static class AccessoryMappings
     public static GetMyAccessoriesResponse ToResponse(this GetMyAccessoriesQueryReply accessory) => new()
     {
         Key = accessory.Key,
-        Version = accessory.Version,
         Name = accessory.Name,
         Type = accessory.Type.Map<AccessoryType>(),
         Platform = accessory.Platform,

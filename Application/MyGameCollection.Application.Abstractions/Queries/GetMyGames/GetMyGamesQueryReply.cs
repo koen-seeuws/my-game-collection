@@ -6,10 +6,6 @@ namespace MyGameCollection.Application.Abstractions.Queries.GetMyGames;
 public record GetMyGamesQueryReply
 {
     public required Guid Key { get; init; }
-
-    /// <summary>To notice changes somebody else makes before a change to this version is saved.</summary>
-    public required int Version { get; init; }
-
     public required string Title { get; init; }
     public required string Platform { get; init; }
 
@@ -97,10 +93,6 @@ public record GetMyGamesQueryReply
     public record AddOnReply
     {
         public required Guid Key { get; init; }
-
-        /// <summary>To notice changes somebody else makes before a change to this version is saved.</summary>
-        public required int Version { get; init; }
-
         public required string Title { get; init; }
         public required AddOnType Type { get; init; }
 

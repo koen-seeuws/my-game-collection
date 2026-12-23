@@ -28,7 +28,6 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyL
             .Select(game => new GetMyGamesQueryReply
             {
                 Key = game.Key,
-                Version = game.Version,
                 Title = game.Title,
                 Platform = game.Platform,
                 Edition = game.Edition,
@@ -72,7 +71,6 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyL
                     .Select(addOn => new GetMyGamesQueryReply.AddOnReply
                     {
                         Key = addOn.Key,
-                        Version = addOn.Version,
                         Title = addOn.Title,
                         Type = addOn.Type,
                         Format = addOn.Format,
