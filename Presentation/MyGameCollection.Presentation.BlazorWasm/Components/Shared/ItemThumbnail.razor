@@ -1,8 +1,9 @@
 @* Shows the item's thumbnail, or a placeholder icon when it has none or the image cannot be loaded. *@
-<div class="item-thumbnail @Class">
+<div class="item-thumbnail @(_loaded ? "loaded" : null) @Class">
     @if (!string.IsNullOrWhiteSpace(Url) && !_failed)
     {
-        <img src="@Url" alt="@Alt" loading="@(Eager ? "eager" : "lazy")" referrerpolicy="no-referrer" @onerror="() => _failed = true" />
+        <img src="@Url" alt="@Alt" loading="@(Eager ? "eager" : "lazy")" referrerpolicy="no-referrer"
+             @onload="() => _loaded = true" @onerror="() => _failed = true" />
     }
     else
     {
@@ -29,6 +30,7 @@
     public bool Eager { get; set; }
 
     private string? _shownUrl;
+    private bool _loaded;
     private bool _failed;
 
     protected override void OnParametersSet()
@@ -37,6 +39,7 @@
         if (Url != _shownUrl)
         {
             _shownUrl = Url;
+            _loaded = false;
             _failed = false;
         }
     }

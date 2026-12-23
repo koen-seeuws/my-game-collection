@@ -13,6 +13,7 @@
     --neon-line: rgba(56, 189, 248, 0.18);
     --neon-line-strong: rgba(56, 189, 248, 0.38);
     --neon-panel: linear-gradient(180deg, rgba(15, 32, 70, 0.88), rgba(9, 20, 46, 0.88));
+    --neon-lit-screen: radial-gradient(ellipse at 50% 30%, #E3EEFA, #BFD3EC 75%, #9FB9DD);
     --neon-heading-font: 'Orbitron', 'Exo 2', sans-serif;
     color-scheme: dark;
 }
@@ -548,8 +549,20 @@ body::after {
 .item-card-media.logo,
 .thumbnail-preview.logo,
 .item-picture .item-thumbnail.logo {
-    background: radial-gradient(ellipse at 50% 30%, #E3EEFA, #BFD3EC 75%, #9FB9DD);
+    background: var(--neon-lit-screen);
     box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.35);
+}
+
+/* So is every other picture, which only shows when it is (partly) transparent. Once it is loaded, as the tiles of dark
+   covers would light up first otherwise; and a pixel smaller, so no line of light shows around a picture that isn't. */
+.item-thumbnail.loaded img,
+.picture-dialog img {
+    background: var(--neon-lit-screen) center / calc(100% - 2px) calc(100% - 2px) no-repeat;
+}
+
+.item-card-media.logo img,
+.item-picture .item-thumbnail.logo img {
+    background: none;
 }
 
 .item-card-media.logo .item-thumbnail-placeholder {
@@ -1152,6 +1165,14 @@ body::after {
 
 .item-picture .item-thumbnail img {
     object-fit: contain;
+}
+
+/* As large as the picture itself, so a picture that isn't square gets no lit bars next to it. */
+.item-picture .item-thumbnail:not(.logo) img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
 }
 
 .item-picture-bar {
