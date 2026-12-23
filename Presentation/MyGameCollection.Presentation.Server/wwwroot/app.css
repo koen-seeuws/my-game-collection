@@ -541,7 +541,8 @@ body::after {
 
 /* Platform logos are mostly drawn for light backgrounds (often black on transparent): show them on a lit screen. */
 .item-card-media.logo,
-.thumbnail-preview.logo {
+.thumbnail-preview.logo,
+.item-picture .item-thumbnail.logo {
     background: radial-gradient(ellipse at 50% 30%, #E3EEFA, #BFD3EC 75%, #9FB9DD);
     box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.35);
 }

@@ -43,5 +43,9 @@ public sealed class PicturesApiService(HttpClient http, NavigationManager naviga
     public Task SelectThumbnailAsync(CollectionItemType itemType, Guid itemKey, Guid? pictureKey, CancellationToken cancellationToken = default) =>
         PutAsync($"{UrlOf(itemType, itemKey)}/thumbnail", new SelectThumbnailRequest { PictureKey = pictureKey }, cancellationToken);
 
+    /// <summary>Removes the picture at the item's thumbnail URL, by removing that URL.</summary>
+    public Task ClearThumbnailUrlAsync(CollectionItemType itemType, Guid itemKey, CancellationToken cancellationToken = default) =>
+        DeleteAsync($"{UrlOf(itemType, itemKey)}/thumbnail-url", cancellationToken);
+
     private static string UrlOf(CollectionItemType itemType, Guid itemKey) => $"api/pictures/{itemType}/{itemKey}";
 }

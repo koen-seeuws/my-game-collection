@@ -210,7 +210,7 @@ public class PictureTests
     }
 
     [Fact]
-    public void All_ShowsTheWebPictureBeforeTheOwnOnes()
+    public void The_web_picture_comes_before_the_own_ones()
     {
         Guid first = Guid.NewGuid(), second = Guid.NewGuid();
 
@@ -223,7 +223,7 @@ public class PictureTests
     }
 
     [Fact]
-    public void All_WithoutAThumbnailUrl_HasTheOwnPicturesOnly()
+    public void Without_a_thumbnail_url_there_are_only_own_pictures()
     {
         var key = Guid.NewGuid();
 

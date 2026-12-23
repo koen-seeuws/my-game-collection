@@ -9,6 +9,7 @@ using MyGameCollection.Application.Abstractions.Commands.AddPicture;
 using MyGameCollection.Application.Abstractions.Commands.DeleteAccessory;
 using MyGameCollection.Application.Abstractions.Commands.DeleteConsole;
 using MyGameCollection.Application.Abstractions.Commands.DeleteGame;
+using MyGameCollection.Application.Abstractions.Commands.ClearThumbnailUrl;
 using MyGameCollection.Application.Abstractions.Commands.DeletePicture;
 using MyGameCollection.Application.Abstractions.Commands.SelectThumbnail;
 using MyGameCollection.Application.Abstractions.Queries.GetMyAccessories;
@@ -152,6 +153,33 @@ public sealed class PictureUseCaseTests : IDisposable
         await this.Awaiting(t => t.DeleteItemAsync(CollectionItemType.Game, game)).Should().ThrowAsync<PictureStorageUnavailableException>();
 
         (await PicturesAsync(CollectionItemType.Game)).Should().BeEquivalentTo(new Pictures(IgdbCover, [picture], picture));
+    }
+
+    [Theory]
+    [InlineData(CollectionItemType.Game)]
+    [InlineData(CollectionItemType.Console)]
+    [InlineData(CollectionItemType.Accessory)]
+    public async Task Clearing_the_thumbnail_url_keeps_the_own_pictures(CollectionItemType itemType)
+    {
+        var item = await AddItemAsync(itemType);
+        var picture = await AddPictureAsync(itemType, item, PictureSamples.Jpeg);
+        await SelectAsync(itemType, item, picture);
+
+        await Dispatcher.SendAsync(new ClearThumbnailUrlCommand { ItemType = itemType, ItemKey = item });
+
+        (await PicturesAsync(itemType)).Should().BeEquivalentTo(new Pictures(null, [picture], picture));
+        (await ShowAsync(itemType, item, picture)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Clearing_the_thumbnail_url_of_an_unknown_item_fails()
+    {
+        await AddItemAsync(CollectionItemType.Game);
+
+        await Dispatcher.Awaiting(d => d.SendAsync(new ClearThumbnailUrlCommand { ItemType = CollectionItemType.Game, ItemKey = Guid.NewGuid() }))
+            .Should().ThrowAsync<KeyNotFoundException>();
+
+        (await PicturesAsync(CollectionItemType.Game))!.ThumbnailUrl.Should().Be(IgdbCover);
     }
 
     // ---- Every kind of item, seen the same way ----

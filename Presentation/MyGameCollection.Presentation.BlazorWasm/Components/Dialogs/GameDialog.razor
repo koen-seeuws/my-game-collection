@@ -304,22 +304,22 @@
                         </MudItem>
                     }
                     <FormSection Title="Pictures & notes" Icon="@Icons.Material.Outlined.Image" />
-                    <MudItem xs="12">
-                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-                            <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.VideogameAsset" Class="thumbnail-preview" />
-                            <MudTextField @bind-Value="Model.ThumbnailUrl" For="() => Model.ThumbnailUrl" Label="Thumbnail URL"
-                                          Variant="Variant.Outlined" MaxLength="500" Immediate="true" Clearable="true"
-                                          Placeholder="https://..." HelperText="Filled in from IGDB when available"
-                                          Class="flex-grow-1" />
-                        </MudStack>
-                    </MudItem>
                     @if (Pictures is null)
                     {
+                        <MudItem xs="12">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                <ItemThumbnail Url="@Model.ThumbnailUrl" Icon="@Icons.Material.Outlined.VideogameAsset" Class="thumbnail-preview" />
+                                <MudTextField @bind-Value="Model.ThumbnailUrl" For="() => Model.ThumbnailUrl" Label="Thumbnail URL"
+                                              Variant="Variant.Outlined" MaxLength="500" Immediate="true" Clearable="true"
+                                              Placeholder="https://..." HelperText="Filled in from IGDB when available"
+                                              Class="flex-grow-1" />
+                            </MudStack>
+                        </MudItem>
                         <OwnPicturesHint />
                     }
                     else
                     {
-                        <ItemPictures Pictures="Pictures" ItemName="@Model.Title" WebUrl="@Model.ThumbnailUrl" Editable="true"
+                        <ItemPictures Pictures="Pictures" ItemName="@Model.Title" @bind-WebUrl="Model.ThumbnailUrl" Editable="true"
                                       OnChanged="OnPicturesChanged" />
                     }
                     <MudItem xs="12">

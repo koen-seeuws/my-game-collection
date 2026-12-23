@@ -5,7 +5,7 @@
 @implements IAsyncDisposable
 
 @* The pictures of a game, console or accessory: the one from IGDB and the owner's own. Its details only show them; its
-   form (Editable) also adds and deletes own pictures, and chooses which one is the thumbnail. *@
+   form (Editable) also adds and deletes pictures, and chooses which one is the thumbnail. *@
 @if (Editable || Pictures.Keys.Count > 0)
 {
     @if (!Editable)
@@ -79,6 +79,9 @@
     /// <summary>The item's thumbnail URL as it is now: in a form that can be another one than is saved.</summary>
     [Parameter, EditorRequired] public string? WebUrl { get; set; }
 
+    /// <summary>Raised when the picture at the thumbnail URL was deleted, and the URL with it.</summary>
+    [Parameter] public EventCallback<string?> WebUrlChanged { get; set; }
+
     /// <summary>Whether pictures can be added, deleted and chosen as thumbnail, rather than only looked at.</summary>
     [Parameter] public bool Editable { get; set; }
 
@@ -105,16 +108,18 @@
         StateHasChanged();
     }
 
-    /// <summary>One picture. The one at the item's thumbnail URL has no key, and is not ours to delete.</summary>
+    /// <summary>One picture. The one at the item's thumbnail URL has no key.</summary>
     private RenderFragment Tile(IReadOnlyList<ShownPicture> pictures, int index)
     {
         var (key, url, source, name) = pictures[index];
         var isThumbnail = Pictures.ShownKey == key;
+        var isLogo = key is null && Pictures.ItemType != CollectionItemType.Game;
 
         return @<div @key="url" class="item-picture @(Editable && isThumbnail ? "selected" : null)">
             <button type="button" class="item-picture-open" title="Enlarge" aria-label="@($"Enlarge {name}")"
                     @onclick="() => PictureDialog.ShowAsync(DialogService, ItemName, pictures, index)">
-                <ItemThumbnail Url="@url" Icon="@Icons.Material.Outlined.BrokenImage" Alt="@($"{ItemName}, {name}")" />
+                <ItemThumbnail Url="@url" Icon="@Icons.Material.Outlined.BrokenImage" Alt="@($"{ItemName}, {name}")"
+                               Class="@(isLogo ? "logo" : null)" />
             </button>
             <div class="item-picture-bar">
                 @if (Editable)
@@ -126,10 +131,10 @@
                                    OnClick="() => SelectThumbnailAsync(key)" />
                 }
                 <span class="item-picture-source">@source</span>
-                @if (Editable && key is { } pictureKey)
+                @if (Editable)
                 {
                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Delete"
-                                   Disabled="_progress is not null" aria-label="@($"Delete {name}")" OnClick="() => DeleteAsync(pictureKey)" />
+                                   Disabled="_progress is not null" aria-label="@($"Delete {name}")" OnClick="() => DeleteAsync(pictures[index])" />
                 }
             </div>
         </div>;
@@ -221,18 +226,23 @@
         await ChangedAsync("Thumbnail changed.");
     }
 
-    private async Task DeleteAsync(Guid key)
+    private async Task DeleteAsync(ShownPicture picture)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync("Delete", "Are you sure you want to delete this picture?",
-            yesText: "Delete", cancelText: "Cancel") == true;
+        var question = $"Are you sure you want to delete {picture.Name}?";
+        if (picture.Source == ItemPicturesModel.Igdb)
+            question += " To get it back, look the item up on IGDB again.";
+        var confirmed = await DialogService.ShowMessageBoxAsync("Delete", question, yesText: "Delete", cancelText: "Cancel") == true;
         if (!confirmed)
             return;
 
         try
         {
-            await PicturesApi.DeletePictureAsync(Pictures.ItemType, Pictures.ItemKey, key);
+            if (picture.Key is { } ownKey)
+                await PicturesApi.DeletePictureAsync(Pictures.ItemType, Pictures.ItemKey, ownKey);
+            else
+                await PicturesApi.ClearThumbnailUrlAsync(Pictures.ItemType, Pictures.ItemKey);
         }
-        catch (KeyNotFoundException)
+        catch (KeyNotFoundException) when (picture.Key is not null)
         {
             // Already deleted, e.g. in another tab: then it can go here too.
         }
@@ -242,9 +252,18 @@
             return;
         }
 
-        Pictures.Keys = Pictures.Keys.Where(k => k != key).ToList();
-        if (Pictures.ThumbnailKey == key)
-            Pictures.ThumbnailKey = null;
+        if (picture.Key is { } key)
+        {
+            Pictures.Keys = Pictures.Keys.Where(k => k != key).ToList();
+            if (Pictures.ThumbnailKey == key)
+                Pictures.ThumbnailKey = null;
+        }
+        else
+        {
+            Pictures.WebUrl = null;
+            await WebUrlChanged.InvokeAsync(null);
+        }
+
         await ChangedAsync("Picture deleted.");
     }
 

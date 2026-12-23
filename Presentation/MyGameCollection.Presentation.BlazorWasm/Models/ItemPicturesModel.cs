@@ -8,6 +8,9 @@ namespace MyGameCollection.Presentation.BlazorWasm.Models;
 /// </summary>
 public sealed class ItemPicturesModel
 {
+    /// <summary>The <see cref="WebSource"/> of pictures from IGDB.</summary>
+    public const string Igdb = "IGDB";
+
     public required CollectionItemType ItemType { get; init; }
     public required Guid ItemKey { get; init; }
 
@@ -35,7 +38,7 @@ public sealed class ItemPicturesModel
     public string WebSource =>
         Uri.TryCreate(WebUrl, UriKind.Absolute, out var url)
         && (url.Host == "igdb.com" || url.Host.EndsWith(".igdb.com", StringComparison.OrdinalIgnoreCase))
-            ? "IGDB"
+            ? Igdb
             : "Web";
 
     /// <summary>All pictures in the order they are shown: the one at <see cref="WebUrl"/>, then the owner's own.</summary>
