@@ -208,7 +208,7 @@ public class PictureTests
     }
 
     private static List<ValidationFailure> Validate(PictureChanges pictures) => new UpdateConsoleCommandInputValidator()
-        .Validate(new UpdateConsoleCommand { Key = Guid.NewGuid(), Version = 0, Name = "Game Boy", Manufacturer = "Nintendo", Pictures = pictures })
+        .Validate(new UpdateConsoleCommand { Key = Guid.NewGuid(), Name = "Game Boy", Manufacturer = "Nintendo", Pictures = pictures })
         .Errors;
 
     [Fact]

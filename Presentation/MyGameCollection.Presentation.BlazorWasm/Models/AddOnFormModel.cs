@@ -5,9 +5,6 @@ namespace MyGameCollection.Presentation.BlazorWasm.Models;
 /// <summary>Input for adding or editing an add-on of a game (same rules as the domain).</summary>
 public sealed class AddOnFormModel : ReleaseDateFormModel
 {
-    /// <summary>The version of the saved item that was opened; not used for a new one.</summary>
-    public int Version { get; private init; }
-
     [Required, StringLength(200)]
     public string Title { get; set; } = string.Empty;
 
@@ -40,7 +37,6 @@ public sealed class AddOnFormModel : ReleaseDateFormModel
 
     public static AddOnFormModel From(GetMyGamesResponse.AddOnResponse addOn) => new()
     {
-        Version = addOn.Version,
         Title = addOn.Title,
         Type = addOn.Type,
         CatalogId = addOn.CatalogId,
@@ -75,7 +71,6 @@ public sealed class AddOnFormModel : ReleaseDateFormModel
 
     public UpdateAddOnRequest ToUpdateRequest() => new()
     {
-        Version = Version,
         Title = Title,
         Type = Type,
         CatalogId = CatalogId,

@@ -5,9 +5,6 @@ namespace MyGameCollection.Presentation.Contracts.Accessories;
 /// <summary>The new details of an accessory.</summary>
 public record UpdateAccessoryRequest
 {
-    /// <summary>The version that was changed. When it has another one by now, nothing is saved (409 Conflict).</summary>
-    public required int Version { get; init; }
-
     public required string Name { get; init; }
     public AccessoryType Type { get; init; }
     public string? Platform { get; init; }

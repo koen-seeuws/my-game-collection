@@ -227,6 +227,7 @@ public sealed class FormSavingTests : IDisposable
 
     [Theory]
     [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Conflict)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     public async Task What_the_server_refuses_can_be_tried_again(HttpStatusCode status)
     {
@@ -238,16 +239,6 @@ public sealed class FormSavingTests : IDisposable
 
         pictures.IsNew.Should().BeTrue();
         pictures.All.Select(p => p.Url).Should().Equal("blob:front");
-        Messages.Should().ContainSingle().Which.Should().StartWith("'Tetris' is not saved:");
-    }
-
-    [Fact]
-    public async Task An_item_that_was_changed_meanwhile_has_to_be_opened_again()
-    {
-        _server.Refuse(Item.ToString(), HttpStatusCode.Conflict);
-
-        (await SaveAsync(Saved([]))).Should().Be(SaveResult.Outdated);
-
         Messages.Should().ContainSingle().Which.Should().StartWith("'Tetris' is not saved:");
     }
 

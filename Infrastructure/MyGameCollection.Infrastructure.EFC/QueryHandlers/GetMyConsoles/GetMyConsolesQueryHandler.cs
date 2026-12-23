@@ -28,7 +28,6 @@ public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IRea
             .Select(console => new GetMyConsolesQueryReply
             {
                 Key = console.Key,
-                Version = console.Version,
                 Name = console.Name,
                 Manufacturer = console.Manufacturer,
                 Model = console.Model,

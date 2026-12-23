@@ -48,7 +48,7 @@ public sealed class OverlappingSaveTests : IDisposable
     }
 
     [Fact]
-    public async Task Of_two_changes_to_the_same_details_only_the_first_is_saved()
+    public async Task A_game_that_was_deleted_after_it_was_loaded_is_not_brought_back()
     {
         var game = SomeGame("The Witcher 3");
         await SaveAsync(game);
@@ -56,55 +56,13 @@ public sealed class OverlappingSaveTests : IDisposable
         await using var firstTab = new GameCollectionDbContext(_options);
         await using var secondTab = new GameCollectionDbContext(_options);
         var first = await new GameRepository(firstTab).GetAsync(game.Key);
-        var second = await new GameRepository(secondTab).GetAsync(game.Key);
+        await new GameRepository(secondTab).DeleteAsync(game);
 
-        await new GameRepository(firstTab).SaveAsync(first! with { Notes = "Lent to Ann." });
-        await new GameRepository(secondTab).Awaiting(r => r.SaveAsync(second! with { Notes = "Lent to Bob." }))
-            .Should().ThrowAsync<InvalidOperationException>();
-
-        var saved = await LoadAsync(game.Key);
-        saved.Notes.Should().Be("Lent to Ann.");
-        saved.Version.Should().Be(first!.Version + 1);
-    }
-
-    [Fact]
-    public async Task A_game_that_changed_after_it_was_loaded_is_not_deleted_or_brought_back()
-    {
-        var game = SomeGame("The Witcher 3");
-        await SaveAsync(game);
-
-        await using var firstTab = new GameCollectionDbContext(_options);
-        await using var secondTab = new GameCollectionDbContext(_options);
-        await using var thirdTab = new GameCollectionDbContext(_options);
-        var first = await new GameRepository(firstTab).GetAsync(game.Key);
-        var second = await new GameRepository(secondTab).GetAsync(game.Key);
-        await new GameRepository(firstTab).SaveAsync(first! with { Notes = "Lent to Ann." });
-
-        await new GameRepository(secondTab).Awaiting(r => r.DeleteAsync(second!)).Should().ThrowAsync<InvalidOperationException>();
-
-        var third = await new GameRepository(thirdTab).GetAsync(game.Key);
-        await using (var other = new GameCollectionDbContext(_options))
-            await new GameRepository(other).DeleteAsync(game);
-        await new GameRepository(thirdTab).Awaiting(r => r.SaveAsync(third! with { Notes = "Lent to Bob." }))
+        await new GameRepository(firstTab).Awaiting(r => r.SaveAsync(first! with { Notes = "Lent to Ann." }))
             .Should().ThrowAsync<InvalidOperationException>();
 
         await using var dbContext = new GameCollectionDbContext(_options);
         (await new GameRepository(dbContext).GetAsync(game.Key)).Should().BeNull();
-    }
-
-    [Fact]
-    public async Task Saving_without_a_change_keeps_the_version()
-    {
-        var game = SomeGame("The Witcher 3");
-        await SaveAsync(game);
-
-        await using (var dbContext = new GameCollectionDbContext(_options))
-        {
-            var repository = new GameRepository(dbContext);
-            await repository.SaveAsync((await repository.GetAsync(game.Key))!);
-        }
-
-        (await LoadAsync(game.Key)).Version.Should().Be(game.Version);
     }
 
     [Fact]

@@ -10,9 +10,6 @@ public record AddOn
 {
     public required Guid Key { get; init; }
 
-    /// <summary>Goes up each time its details are changed and saved, to notice changes somebody else made in the meantime.</summary>
-    public int Version { get; init; }
-
     /// <summary>The add-on's id in the external catalog (IGDB), to look it up again. Empty when not picked from the catalog.</summary>
     public long? CatalogId { get; init; }
 

@@ -128,7 +128,7 @@ public class AddOnTests
     {
         var key = Guid.NewGuid();
 
-        new UpdateAddOnCommandInputValidator().Validate(new UpdateAddOnCommand { GameKey = Guid.Empty, Key = key, Version = 0, Title = "X" })
+        new UpdateAddOnCommandInputValidator().Validate(new UpdateAddOnCommand { GameKey = Guid.Empty, Key = key, Title = "X" })
             .Errors.Should().ContainSingle(e => e.PropertyName == "GameKey");
         new AcquireAddOnCommandInputValidator().Validate(new AcquireAddOnCommand { GameKey = Guid.Empty, Key = key, PurchaseDate = Today })
             .Errors.Should().ContainSingle(e => e.PropertyName == "GameKey");

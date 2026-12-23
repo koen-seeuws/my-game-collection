@@ -10,9 +10,6 @@ public abstract class ItemRow
     /// <summary>The domain key of the item (unique).</summary>
     public required Guid Key { get; set; }
 
-    /// <summary>Goes up with every change to the row; a change that is based on an older version is refused.</summary>
-    public int Version { get; set; }
-
     /// <summary>The item's id in the external catalog (IGDB); empty when not picked from it.</summary>
     public long? CatalogId { get; set; }
 

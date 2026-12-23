@@ -47,7 +47,6 @@ internal static class GameMappings
     public static UpdateGameCommand ToCommand(this UpdateGameRequest request, Guid key, IReadOnlyList<byte[]> addedPictures) => new()
     {
         Key = key,
-        Version = request.Version,
         Title = request.Title,
         Platform = request.Platform,
         Edition = request.Edition,
@@ -93,7 +92,6 @@ internal static class GameMappings
     public static GetMyGamesResponse ToResponse(this GetMyGamesQueryReply game) => new()
     {
         Key = game.Key,
-        Version = game.Version,
         Title = game.Title,
         Platform = game.Platform,
         Edition = game.Edition,
@@ -126,7 +124,6 @@ internal static class GameMappings
     public static GetMyGamesResponse.AddOnResponse ToResponse(this GetMyGamesQueryReply.AddOnReply addOn) => new()
     {
         Key = addOn.Key,
-        Version = addOn.Version,
         Title = addOn.Title,
         Type = addOn.Type.Map<AddOnType>(),
         Format = addOn.Format.Map<GameFormat>(),

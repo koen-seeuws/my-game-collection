@@ -23,7 +23,6 @@ internal static class CollectionItemConfiguration
     {
         builder.HasKey(i => i.Id);
         builder.HasIndex(i => i.Key).IsUnique();
-        builder.Property(i => i.Version).IsConcurrencyToken();
 
         // Enums are stored by name so the database stays readable.
         builder.Property(i => i.Condition).HasConversion<string>().HasMaxLength(20);

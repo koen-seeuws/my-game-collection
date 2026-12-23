@@ -23,12 +23,4 @@ public class GameCollectionDbContext : DbContext
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GameCollectionDbContext).Assembly);
     }
-
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
-    {
-        foreach (var row in ChangeTracker.Entries<ItemRow>().Where(row => row.State == EntityState.Modified))
-            row.Entity.Version++;
-
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
 }
