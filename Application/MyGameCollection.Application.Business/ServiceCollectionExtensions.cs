@@ -3,6 +3,7 @@ using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Business.Access;
 using MyGameCollection.Application.Business.Decorators;
 using MyGameCollection.Application.Business.Dispatching;
+using MyGameCollection.Application.Business.Emails;
 using MyGameCollection.Application.Validation;
 
 namespace MyGameCollection.Application.Business;
@@ -16,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.AddQueryHandlers();
         services.AddScoped<EditableCollections>();
         services.AddScoped(typeof(EditableItems<>));
+        services.AddScoped<OldAddressNotifier>();
 
         // Runs each use case in its own DI scope.
         services.AddScoped<IUseCaseDispatcher, UseCaseDispatcher>();
