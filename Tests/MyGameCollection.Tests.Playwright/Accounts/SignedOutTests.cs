@@ -14,6 +14,7 @@ public sealed class SignedOutTests(TestEnvironment environment) : PlaywrightTest
     [InlineData("/accessories")]
     [InlineData("/wishlist")]
     [InlineData("/sharing")]
+    [InlineData("/profile")]
     [InlineData("/admin")]
     public async Task Page_WithoutSigningIn_AsksToSignIn(string path)
     {

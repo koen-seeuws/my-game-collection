@@ -46,7 +46,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(expected);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L);
     }
 
     private string ConnectionString(string fileName) => $"Data Source={Path.Combine(_directory, fileName)}";
@@ -87,7 +87,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            DROP TABLE "Registrations";
+            DROP TABLE "Registrations"; DROP TABLE "EmailChanges";
             DROP TABLE "GamePictures"; DROP TABLE "ConsolePictures"; DROP TABLE "AccessoryPictures"; DROP TABLE "CollectionMembers";
             ALTER TABLE "Games" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;
             ALTER TABLE "Consoles" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;

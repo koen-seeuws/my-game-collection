@@ -3,10 +3,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MyGameCollection.Application.Abstractions.Queries.GetCurrentUser;
+using MyGameCollection.Application.Abstractions.Queries.GetMyProfile;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Infrastructure.Identity;
 using MyGameCollection.Presentation.Contracts.Account;
 using MyGameCollection.Presentation.Server.Api.Mapping;
+using MyGameCollection.Presentation.Server.Security;
 
 namespace MyGameCollection.Presentation.Server.Controllers;
 
@@ -29,6 +31,36 @@ public sealed class AccountController : ControllerBase
     [HttpGet("me")]
     public async Task<GetCurrentUserResponse> GetCurrentUser(CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new GetCurrentUserQuery(), cancellationToken)).ToResponse();
+
+    /// <summary>What the user can change about their account.</summary>
+    [HttpGet("profile")]
+    public async Task<GetMyProfileResponse> GetMyProfile(CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new GetMyProfileQuery(), cancellationToken)).ToResponse();
+
+    [HttpPut("name")]
+    public async Task<IActionResult> ChangeName(ChangeNameRequest request, CancellationToken cancellationToken)
+    {
+        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Emails a link to confirm the new email address; the old one stays until then.</summary>
+    [HttpPut("email")]
+    public async Task<IActionResult> ChangeEmail(ChangeEmailRequest request, CancellationToken cancellationToken)
+    {
+        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Changes the password. The user stays signed in here, but not elsewhere.</summary>
+    [HttpPut("password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, [FromServices] LoginCookie loginCookie,
+        CancellationToken cancellationToken)
+    {
+        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        await loginCookie.RenewAsync(User);
+        return NoContent();
+    }
 
     /// <summary>Removes the login cookie.</summary>
     /// <remarks>Not a use case: the cookie belongs to the web host, so this calls Identity's sign-in manager directly.</remarks>

@@ -1,6 +1,10 @@
+using MyGameCollection.Application.Abstractions.Commands.ChangeEmail;
+using MyGameCollection.Application.Abstractions.Commands.ChangeName;
+using MyGameCollection.Application.Abstractions.Commands.ChangePassword;
 using MyGameCollection.Application.Abstractions.Commands.CreateInvite;
 using MyGameCollection.Application.Abstractions.Queries.GetCurrentUser;
 using MyGameCollection.Application.Abstractions.Queries.GetInvites;
+using MyGameCollection.Application.Abstractions.Queries.GetMyProfile;
 using MyGameCollection.Application.Abstractions.Queries.GetUsers;
 using MyGameCollection.Presentation.Contracts.Account;
 using MyGameCollection.Presentation.Contracts.Invites;
@@ -54,5 +58,32 @@ internal static class AccountMappings
         LastName = user.LastName,
         Email = user.Email,
         IsAdmin = user.IsAdmin
+    };
+
+    public static GetMyProfileResponse ToResponse(this GetMyProfileQueryReply profile) => new()
+    {
+        FirstName = profile.FirstName,
+        LastName = profile.LastName,
+        Email = profile.Email,
+        UnconfirmedEmail = profile.UnconfirmedEmail,
+        CanChangeEmail = profile.CanChangeEmail
+    };
+
+    public static ChangeNameCommand ToCommand(this ChangeNameRequest request) => new()
+    {
+        FirstName = request.FirstName,
+        LastName = request.LastName
+    };
+
+    public static ChangeEmailCommand ToCommand(this ChangeEmailRequest request) => new()
+    {
+        Email = request.Email,
+        Password = request.Password
+    };
+
+    public static ChangePasswordCommand ToCommand(this ChangePasswordRequest request) => new()
+    {
+        CurrentPassword = request.CurrentPassword,
+        NewPassword = request.NewPassword
     };
 }

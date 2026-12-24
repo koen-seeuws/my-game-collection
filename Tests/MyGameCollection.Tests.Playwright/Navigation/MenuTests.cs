@@ -14,6 +14,7 @@ public sealed class MenuTests(TestEnvironment environment) : PlaywrightTest(envi
     [InlineData("Accessories", "/accessories", "Accessories · My Game Collection")]
     [InlineData("Wishlist", "/wishlist", "Wishlist · My Game Collection")]
     [InlineData("Sharing", "/sharing", "Sharing · My Game Collection")]
+    [InlineData("Profile", "/profile", "Profile · My Game Collection")]
     [InlineData("Admin", "/admin", "Admin · My Game Collection")]
     public async Task Menu_OpensThePageAndMarksIt(string name, string path, string title)
     {

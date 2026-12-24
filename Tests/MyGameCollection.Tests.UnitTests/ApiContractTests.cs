@@ -56,4 +56,15 @@ public class ApiContractTests
         Contracts.Invites.CreateInviteRequest.MaxValidity.Should()
             .Be(Application.Abstractions.Commands.CreateInvite.CreateInviteCommand.MaxValidity);
     }
+
+    [Fact]
+    public void ContractAccountLimits_AreTheSameAsTheCommands()
+    {
+        Contracts.Account.ChangeNameRequest.MaxNameLength.Should()
+            .Be(Application.Abstractions.Commands.ChangeName.ChangeNameCommand.MaxNameLength);
+        Contracts.Account.ChangeEmailRequest.MaxEmailLength.Should()
+            .Be(Application.Abstractions.Commands.ChangeEmail.ChangeEmailCommand.MaxEmailLength);
+        Contracts.Account.ChangeEmailRequest.ConfirmWithin.Should()
+            .Be(Application.Abstractions.Commands.ChangeEmail.ChangeEmailCommand.ConfirmWithin);
+    }
 }

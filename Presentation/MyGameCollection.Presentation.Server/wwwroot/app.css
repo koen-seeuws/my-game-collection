@@ -192,6 +192,11 @@ body::after {
     flex: 0 0 180px;
 }
 
+/* Email addresses can be longer than the panel they are in. */
+.profile-email {
+    overflow-wrap: anywhere;
+}
+
 .neon-drawer .mud-nav-link {
     margin: 2px 10px;
     border-radius: 6px;
@@ -1046,6 +1051,7 @@ body::after {
     color: var(--account-muted);
     font-size: 0.875rem;
     margin: 16px 0 0;
+    overflow-wrap: anywhere;
 }
 
 .account-hint a {
