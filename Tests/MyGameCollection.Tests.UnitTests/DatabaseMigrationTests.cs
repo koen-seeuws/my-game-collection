@@ -46,7 +46,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(expected);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L);
     }
 
     private string ConnectionString(string fileName) => $"Data Source={Path.Combine(_directory, fileName)}";
@@ -91,6 +91,8 @@ public sealed class DatabaseMigrationTests : IDisposable
             ALTER TABLE "Games" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;
             ALTER TABLE "Consoles" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;
             ALTER TABLE "Accessories" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE "Invites" DROP COLUMN "Email";
+            ALTER TABLE "AspNetUsers" DROP COLUMN "PasswordResetSentAt";
             """;
         command.ExecuteNonQuery();
     }

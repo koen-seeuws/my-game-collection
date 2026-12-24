@@ -1034,10 +1034,22 @@ body::after {
     font-size: 0.875rem;
 }
 
+.account-notice {
+    border: 1px solid var(--account-border);
+    background: rgba(34, 211, 238, 0.08);
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 0.875rem;
+}
+
 .account-hint {
     color: var(--account-muted);
     font-size: 0.875rem;
     margin: 16px 0 0;
+}
+
+.account-hint a {
+    color: var(--account-primary);
 }
 
 .invite-link {

@@ -15,18 +15,20 @@ namespace MyGameCollection.Tests.Playwright.Infrastructure;
 
 /// <summary>
 /// The real server and browser app on a free local port, with an empty database and picture folder of its own. Only what
-/// is on the internet is replaced: IGDB and ScanDex by <see cref="FakeCatalogServer"/>, and other websites by
-/// <see cref="FakePictureDownloadService"/>.
+/// is on the internet is replaced: IGDB and ScanDex by <see cref="FakeCatalogServer"/>, Resend by
+/// <see cref="FakeResendServer"/>, and other websites by <see cref="FakePictureDownloadService"/>.
 /// </summary>
 /// <remarks>Any class of the server tells the base class which app to start: "Program" is also the browser app's.</remarks>
 public sealed class AppServer : WebApplicationFactory<GamesController>
 {
     private readonly string _dataFolder = Directory.CreateTempSubdirectory("my-game-collection-tests-").FullName;
     private readonly FakeCatalogServer _catalog;
+    private readonly FakeResendServer _resend;
 
-    public AppServer(FakeCatalogServer catalog)
+    public AppServer(FakeCatalogServer catalog, FakeResendServer resend)
     {
         _catalog = catalog;
+        _resend = resend;
         UseKestrel(0);
     }
 
@@ -60,6 +62,9 @@ public sealed class AppServer : WebApplicationFactory<GamesController>
         builder.UseSetting("Igdb:TokenUrl", _catalog.TokenUrl);
         builder.UseSetting("ScanDex:AccessToken", "test");
         builder.UseSetting("ScanDex:ApiBaseUrl", _catalog.ScanDexUrl);
+        builder.UseSetting("Resend:ApiKey", "test");
+        builder.UseSetting("Resend:From", "My Game Collection <games@example.com>");
+        builder.UseSetting("Resend:ApiBaseUrl", _resend.BaseUrl);
 
         builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(Logs));
         builder.ConfigureTestServices(services =>

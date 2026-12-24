@@ -9,6 +9,12 @@ public sealed class SignInPage(IPage page)
 
     public FormElement Form => new(page.Locator(".account-form"));
 
+    public ILocator ForgotPasswordLink =>
+        page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Forgot your password?", Exact = true });
+
+    /// <summary>That the password was changed, for somebody who just did that.</summary>
+    public ILocator Notice => page.GetByRole(AriaRole.Status);
+
     /// <summary>Why signing in failed.</summary>
     public ILocator Error => page.GetByRole(AriaRole.Alert);
 
