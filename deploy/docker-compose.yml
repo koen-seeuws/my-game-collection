@@ -9,7 +9,8 @@
 #   TUNNEL_ALIAS          my-game-collection                my-game-collection-test
 #
 #   POSTGRES_PASSWORD     required; letters and digits only (it goes into a connection string)
-#   PUBLIC_BASE_URL       the address people open, e.g. https://games.example.com (used in the first-admin link)
+#   PUBLIC_BASE_URL       the address people open, e.g. https://games.example.com (used in the first-admin link
+#                         and in emails)
 #   STACK_NAME            the stack's name, which keeps the environments' containers and networks apart; use the
 #                         same name as the Portainer stack
 #   TUNNEL_NETWORK        the Docker network of your cloudflared tunnel (default cloudflared); it must already exist
@@ -20,6 +21,8 @@
 #   PICTURE_STORAGE_PROVIDER   where the pictures people add are kept: Disk (default) or AzureBlobStorage
 #   AZURE_STORAGE_CONNECTION_STRING   the Azure storage account's connection string; only for AzureBlobStorage
 #   IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, SCANDEX_ACCESS_TOKEN   optional catalog lookups
+#   RESEND_API_KEY, RESEND_FROM   optional: an API key of your Resend account (https://resend.com) and the sender, e.g.
+#                         My Game Collection <games@example.com>, to email invites and links to choose a new password
 
 name: ${STACK_NAME:-my-game-collection}
 
@@ -49,6 +52,8 @@ services:
       Igdb__ClientId: "${IGDB_CLIENT_ID:-}"
       Igdb__ClientSecret: "${IGDB_CLIENT_SECRET:-}"
       ScanDex__AccessToken: "${SCANDEX_ACCESS_TOKEN:-}"
+      Resend__ApiKey: "${RESEND_API_KEY:-}"
+      Resend__From: "${RESEND_FROM:-}"
     volumes:
       - ${DATA_DIR:-/opt/stacks/my-game-collection}/pictures:/data/pictures
 

@@ -24,6 +24,7 @@ public sealed class TestEnvironment : IAsyncLifetime
     private IPlaywright _playwright = default!;
 
     public FakeCatalogServer Catalog { get; } = new();
+    public FakeResendServer Resend { get; } = new();
     public AppServer App { get; private set; } = default!;
     public IBrowser Browser { get; private set; } = default!;
 
@@ -32,7 +33,8 @@ public sealed class TestEnvironment : IAsyncLifetime
         SetDefaultExpectTimeout(Timeout);
 
         await Catalog.StartAsync();
-        App = new AppServer(Catalog);
+        await Resend.StartAsync();
+        App = new AppServer(Catalog, Resend);
         App.StartServer();
         await App.CreateAdminRoleAsync();
 
@@ -50,5 +52,6 @@ public sealed class TestEnvironment : IAsyncLifetime
         _playwright.Dispose();
         await App.DisposeAsync();
         await Catalog.DisposeAsync();
+        await Resend.DisposeAsync();
     }
 }

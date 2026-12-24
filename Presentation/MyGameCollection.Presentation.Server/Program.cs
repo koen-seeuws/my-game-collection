@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.CreateFirstAdminInvite;
+using MyGameCollection.Application.Abstractions.Services.Accounts;
 using MyGameCollection.Application.Business;
 using MyGameCollection.Infrastructure.AzureBlobStorage;
 using MyGameCollection.Infrastructure.DiskStorage;
@@ -15,6 +16,7 @@ using MyGameCollection.Infrastructure.Identity;
 using MyGameCollection.Infrastructure.IGDB;
 using MyGameCollection.Infrastructure.Migrations;
 using MyGameCollection.Infrastructure.PictureDownload;
+using MyGameCollection.Infrastructure.Resend;
 using MyGameCollection.Infrastructure.ScanDex;
 using MyGameCollection.Presentation.Server;
 using MyGameCollection.Presentation.Server.Api;
@@ -57,6 +59,12 @@ builder.Services.AddPictureDownload();
 // Prefilling the add game / console forms from an IGDB search.
 builder.Services.AddIgdbServices(builder.Configuration);
 builder.Services.AddScanDexServices(builder.Configuration);
+
+// Emailing invites, and links to choose a new password.
+builder.Services.AddResendServices(builder.Configuration);
+builder.Services.AddSingleton<IAccountLinks, AccountLinks>();
+builder.Services.AddSingleton<PasswordResetQueue>();
+builder.Services.AddHostedService(services => services.GetRequiredService<PasswordResetQueue>());
 
 // Who is signed in: taken from the login cookie of each request.
 builder.Services.AddHttpContextAccessor();
@@ -190,6 +198,10 @@ static void LogSetup(WebApplication app, DatabaseProvider databaseProvider, Pict
         app.Logger.LogWarning("Searching games and consoles on IGDB won't work: Igdb:ClientId and Igdb:ClientSecret are not configured.");
     if (!app.Services.GetRequiredService<IOptions<ScanDexOptions>>().Value.IsConfigured)
         app.Logger.LogWarning("Looking up barcodes on ScanDex won't work: ScanDex:AccessToken is not configured.");
+    if (!app.Services.GetRequiredService<IOptions<ResendOptions>>().Value.IsConfigured)
+        app.Logger.LogWarning("Emailing invites and new passwords won't work: Resend:ApiKey and Resend:From are not configured.");
+    else if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configuration["PublicBaseUrl"]))
+        app.Logger.LogWarning("The links in emails won't work: PublicBaseUrl is not configured.");
 }
 
 // Until somebody is an administrator, log a one-time link to create the administrator account.
@@ -201,14 +213,8 @@ static async Task LogFirstAdminInviteAsync(WebApplication app)
     if (invite is null)
         return;
 
-    app.Lifetime.ApplicationStarted.Register(() =>
-    {
-        // Behind a reverse proxy (Docker) the app's own URL (http://+:8080) is no use: prefer the public one.
-        var publicBaseUrl = app.Configuration["PublicBaseUrl"];
-        var baseUrl = (string.IsNullOrWhiteSpace(publicBaseUrl) ? app.Urls.FirstOrDefault() : publicBaseUrl)
-            ?.TrimEnd('/') ?? string.Empty;
-        app.Logger.LogWarning(
-            "There is no administrator yet. Create the administrator account within 24 hours at: {InviteUrl}",
-            $"{baseUrl}/account/register/{invite.Token}");
-    });
+    // The server only knows its own address once it has started.
+    app.Lifetime.ApplicationStarted.Register(() => app.Logger.LogWarning(
+        "There is no administrator yet. Create the administrator account within 24 hours at: {InviteUrl}",
+        app.Services.GetRequiredService<IAccountLinks>().ToRegister(invite.Token)));
 }

@@ -16,6 +16,7 @@
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.IGDB/MyGameCollection.Infrastructure.IGDB.csproj" />
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.Migrations/MyGameCollection.Infrastructure.Migrations.csproj" />
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.PictureDownload/MyGameCollection.Infrastructure.PictureDownload.csproj" />
+    <Project Path="Infrastructure/MyGameCollection.Infrastructure.Resend/MyGameCollection.Infrastructure.Resend.csproj" />
     <Project Path="Infrastructure/MyGameCollection.Infrastructure.ScanDex/MyGameCollection.Infrastructure.ScanDex.csproj" />
   </Folder>
   <Folder Name="/4. Presentation/">
