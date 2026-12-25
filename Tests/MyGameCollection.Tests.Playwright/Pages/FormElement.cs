@@ -17,12 +17,14 @@ public class FormElement(ILocator root)
     {
         await Field(label).FillAsync(value);
 
-        // Fields with suggestions close their list with Tab. Otherwise it stays open, and now and then also after a click
-        // somewhere else.
+        // A list with suggestions stays open otherwise, and a click somewhere else doesn't always close it in time.
         if (await Field(label).GetAttributeAsync("role") == "combobox")
-            await Field(label).PressAsync("Tab");
-        else
-            await Field(label).BlurAsync();
+        {
+            await Field(label).PressAsync("Escape");
+            await Expect(ListOptions).ToHaveCountAsync(0);
+        }
+
+        await Field(label).BlurAsync();
     }
 
     /// <summary>Picks something from a dropdown list.</summary>
