@@ -46,7 +46,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(expected);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L);
     }
 
     [Fact]
@@ -59,7 +59,29 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L);
+    }
+
+    [Fact]
+    public void Somebody_can_save_while_somebody_else_is_reading()
+    {
+        var database = ConnectionString("overlap.db");
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+
+        using var reading = new SqliteConnection(database);
+        reading.Open();
+        using var read = reading.CreateCommand();
+        read.CommandText = "SELECT \"Version\" FROM \"VersionInfo\"";
+        using var reader = read.ExecuteReader();
+        reader.Read();
+
+        using var saving = new SqliteConnection(database);
+        saving.Open();
+        using var save = saving.CreateCommand();
+        save.CommandTimeout = 1;
+        save.CommandText = "DELETE FROM \"VersionInfo\"";
+
+        save.Invoking(c => c.ExecuteNonQuery()).Should().NotThrow("the write-ahead log is on");
     }
 
     private string ConnectionString(string fileName) => $"Data Source={Path.Combine(_directory, fileName)}";
@@ -87,7 +109,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            DROP TABLE "Registrations";
+            DROP TABLE "Registrations"; DROP TABLE "EmailChanges"; DROP TABLE "PreviousEmails";
             DROP TABLE "GamePictures"; DROP TABLE "ConsolePictures"; DROP TABLE "AccessoryPictures"; DROP TABLE "CollectionMembers";
             ALTER TABLE "Games" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;
             ALTER TABLE "Consoles" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;

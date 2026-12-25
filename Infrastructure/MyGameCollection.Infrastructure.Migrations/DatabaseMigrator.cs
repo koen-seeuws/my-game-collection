@@ -1,4 +1,5 @@
 using FluentMigrator.Runner;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -29,6 +30,9 @@ public static class DatabaseMigrator
             services.AddSingleton(loggerFactory);
         services.AddLogging();
 
+        if (provider == DatabaseProvider.Sqlite)
+            LetReadersAndWritersOverlap(connectionString);
+
         using var serviceProvider = services.BuildServiceProvider();
         serviceProvider.GetRequiredService<IMigrationRunner>().MigrateUp();
 
@@ -36,5 +40,18 @@ public static class DatabaseMigrator
         versions.LoadVersionInfo();
         serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseMigrator))
             .LogInformation("The database schema is up to date, at version {SchemaVersion}.", versions.VersionInfo.Latest());
+    }
+
+    /// <summary>
+    /// Turns on SQLite's write-ahead log, which stays on for the file. Without it, somebody who reads the collection while
+    /// it is saved makes the save fail: "database is locked".
+    /// </summary>
+    private static void LetReadersAndWritersOverlap(string connectionString)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode = 'wal'";
+        command.ExecuteNonQuery();
     }
 }

@@ -22,7 +22,7 @@
         <MudSpacer />
         @if (CurrentUser.IsSignedIn)
         {
-            <MudChip T="string" Icon="@Icons.Material.Filled.Person" Color="Color.Primary" Variant="Variant.Outlined" Class="ml-2 neon-user d-none d-sm-flex">
+            <MudChip T="string" Href="profile" Icon="@Icons.Material.Filled.Person" Color="Color.Primary" Variant="Variant.Outlined" Class="ml-2 neon-user d-none d-sm-flex">
                 @CurrentUser.DisplayName
             </MudChip>
             <MudTooltip Text="Sign out">
@@ -53,6 +53,7 @@
             <MudNavLink Href="@Collection.Link("accessories")" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Gamepad">Accessories</MudNavLink>
             <MudNavLink Href="@Collection.Link("wishlist")" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Favorite">Wishlist</MudNavLink>
             <MudNavLink Href="sharing" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Group">Sharing</MudNavLink>
+            <MudNavLink Href="profile" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ManageAccounts">Profile</MudNavLink>
             @if (CurrentUser.IsAdmin)
             {
                 <MudNavLink Href="admin" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.AdminPanelSettings">Admin</MudNavLink>
