@@ -42,11 +42,13 @@ public sealed class DatabaseMigrationTests : IDisposable
         CreateWithEntityFramework(database);
         var expected = DescribeSchema(database);
         UndoTheChangesSinceTheMigrations(database);
+        var migrated = ConnectionString("migrated.db");
+        DatabaseMigrator.MigrateUp(migrated, DatabaseProvider.Sqlite);
 
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(expected);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L);
+        AppliedVersions(database).Should().Equal(AppliedVersions(migrated));
     }
 
     [Fact]
@@ -55,11 +57,12 @@ public sealed class DatabaseMigrationTests : IDisposable
         var database = ConnectionString("twice.db");
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
         var once = DescribeSchema(database);
+        var versions = AppliedVersions(database);
 
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L);
+        AppliedVersions(database).Should().NotBeEmpty().And.Equal(versions);
     }
 
     [Fact]
@@ -117,6 +120,7 @@ public sealed class DatabaseMigrationTests : IDisposable
             ALTER TABLE "Invites" DROP COLUMN "Email";
             ALTER TABLE "Invites" DROP COLUMN "EmailedAt";
             ALTER TABLE "AspNetUsers" DROP COLUMN "PasswordResetSentAt";
+            ALTER TABLE "AspNetUsers" DROP COLUMN "CapitaliseNames";
             """;
         command.ExecuteNonQuery();
     }

@@ -3,6 +3,7 @@
 @inject CatalogApiService CatalogApi
 @inject ConsolesApiService ConsolesApi
 @inject OpenCollection Collection
+@inject CurrentUser CurrentUser
 
 <MudDialog>
     <DialogContent>
@@ -76,10 +77,8 @@
                     <MudGrid Spacing="2">
                         <FormSection Title="Console" Icon="@Icons.Material.Outlined.SportsEsports" />
                         <MudItem xs="12" sm="6">
-                            <MudAutocomplete T="string" Value="Model.Name" ValueChanged="OnNameChanged" For="() => Model.Name"
-                                             Label="System" Variant="Variant.Outlined" SearchFunc="SearchNamesAsync" MaxItems="null"
-                                             CoerceText="false" CoerceValue="true" ResetValueOnEmptyText="true"
-                                             HelperText="Games use this name as their platform" />
+                            <NameField Value="@Model.Name" ValueChanged="OnNameChanged" For="() => Model.Name" Label="System"
+                                       SearchFunc="SearchNamesAsync" HelperText="Games use this name as their platform" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
                             <MudAutocomplete T="string" @bind-Value="Model.Manufacturer" For="() => Model.Manufacturer"
@@ -197,7 +196,8 @@
         _catalogVersion = null;
 
         Model.CatalogId = console.Id;
-        Model.Name = KnownPlatforms.Match(Platforms, console.Name, console.Abbreviation, console.AlternativeName);
+        Model.Name = CurrentUser.WriteItemName(
+            KnownPlatforms.Match(Platforms, console.Name, console.Abbreviation, console.AlternativeName));
         Model.Manufacturer = KnownPlatforms.ManufacturerOf(Model.Name) ?? console.Manufacturer ?? Model.Manufacturer;
         Model.ReleaseDate = console.ReleaseDate ?? Model.ReleaseDate;
         Model.ThumbnailUrl = console.ThumbnailUrl ?? Model.ThumbnailUrl;
@@ -257,7 +257,11 @@
 
     private Task SubmitAsync()
     {
-        Model.Name = KnownPlatforms.Normalize(Platforms, Model.Name);
+        // A spelling without the capitals the user wants doesn't replace a name with them. A name without them wasn't changed.
+        var name = KnownPlatforms.Normalize(Platforms, Model.Name);
+        if (name == CurrentUser.WriteItemName(name) || Model.Name != CurrentUser.WriteItemName(Model.Name))
+            Model.Name = name;
+
         return SaveAsync(() => FormSaving.SaveAsync(Model, Pictures));
     }
 }

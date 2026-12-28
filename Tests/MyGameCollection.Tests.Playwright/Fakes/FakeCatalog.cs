@@ -10,6 +10,7 @@ public static class FakeCatalog
     public const long GoatSimulator3 = 2;
     public const long Witcher3 = 3;
     public const long ResidentEvil4 = 4;
+    public const long GhostOfTsushima = 5;
 
     /// <summary>No game or console has this id (any more).</summary>
     public const long UnknownId = 999;
@@ -110,6 +111,12 @@ public static class FakeCatalog
                 Release(new(2005, 11, 4), 8, "europe")
             },
             game_modes = new[] { SinglePlayer }
+        }),
+
+        // With a word without a capital letter in its name.
+        new(GhostOfTsushima, "Ghost of Tsushima", new
+        {
+            id = GhostOfTsushima, name = "Ghost of Tsushima", game_type = MainGame, platforms = new[] { PlayStation4 }
         })
     ];
 

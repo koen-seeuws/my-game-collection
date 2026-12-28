@@ -2,6 +2,7 @@
 @using System.Globalization
 @inject CatalogApiService CatalogApi
 @inject ILogger<AddOnDialog> Logger
+@inject CurrentUser CurrentUser
 @implements IDisposable
 
 @* Adds or edits an add-on (DLC, expansion...) of a game, prefilled from IGDB's add-ons of that game when it knows them. *@
@@ -73,8 +74,7 @@
                 <MudGrid Spacing="2">
                     <FormSection Title="Add-on" Icon="@Icons.Material.Outlined.Extension" />
                     <MudItem xs="12" sm="8">
-                        <MudTextField @bind-Value="Model.Title" For="() => Model.Title" Label="Title"
-                                      Variant="Variant.Outlined" MaxLength="200" Immediate="true" />
+                        <NameField @bind-Value="Model.Title" For="() => Model.Title" Label="Title" Immediate="true" />
                     </MudItem>
                     <MudItem xs="12" sm="4">
                         <EnumSelect TEnum="AddOnType" @bind-Value="Model.Type" Label="Type" />
@@ -220,7 +220,7 @@
             return;
 
         Model.CatalogId = addOn.Id;
-        Model.Title = addOn.Name;
+        Model.Title = CurrentUser.WriteItemName(addOn.Name);
         Model.Type = addOn.Type;
         Model.ReleaseDate = addOn.ReleaseDate ?? Model.ReleaseDate;
         Model.ThumbnailUrl = addOn.ThumbnailUrl ?? Model.ThumbnailUrl;

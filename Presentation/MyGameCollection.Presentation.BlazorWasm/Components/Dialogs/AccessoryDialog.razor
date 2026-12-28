@@ -19,8 +19,8 @@
                     <MudGrid Spacing="2">
                         <FormSection Title="Accessory" Icon="@Icons.Material.Outlined.Gamepad" />
                         <MudItem xs="12" sm="8">
-                            <MudTextField @bind-Value="Model.Name" For="() => Model.Name" Label="Name" Variant="Variant.Outlined"
-                                          MaxLength="200" Placeholder="e.g. DualShock 2, Memory Card (8 MB), Zapper" />
+                            <NameField @bind-Value="Model.Name" For="() => Model.Name" Label="Name"
+                                       Placeholder="e.g. DualShock 2, Memory Card (8 MB), Zapper" />
                         </MudItem>
                         <MudItem xs="12" sm="4">
                             <EnumSelect TEnum="AccessoryType" @bind-Value="Model.Type" Label="Type" />

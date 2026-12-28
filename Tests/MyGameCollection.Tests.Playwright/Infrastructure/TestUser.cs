@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using MyGameCollection.Infrastructure.Identity;
 using MyGameCollection.Presentation.Contracts;
 using MyGameCollection.Presentation.Contracts.Accessories;
+using MyGameCollection.Presentation.Contracts.Account;
 using MyGameCollection.Presentation.Contracts.AddOns;
 using MyGameCollection.Presentation.Contracts.Collection;
 using MyGameCollection.Presentation.Contracts.Consoles;
@@ -94,6 +95,10 @@ public sealed class TestUser : IDisposable
 
     public async Task DeleteGameAsync(string title) =>
         await SendAsync(HttpMethod.Delete, $"api/games/{(await GetGameAsync(title)).Key}");
+
+    /// <summary>Turns capital letters in the names of items on.</summary>
+    public Task CapitaliseNamesAsync() => SendAsync(HttpMethod.Put, "api/account/preferences",
+        JsonContent.Create(new ChangePreferencesRequest { CapitaliseNames = true }, options: JsonOptions));
 
     // ---- Checking what is stored ----
 
