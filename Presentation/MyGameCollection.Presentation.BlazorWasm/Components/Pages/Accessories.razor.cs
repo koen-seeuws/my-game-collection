@@ -183,6 +183,9 @@ public partial class Accessories : IDisposable
         string.Join(" · ", new[] { accessory.Platform ?? "Any system", accessory.Manufacturer }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 
+    /// <summary>What is chosen in each of the filters, or null in those that are off.</summary>
+    private object?[] FilterValues => [_statusFilter, _typeFilter, _platformFilter];
+
     private bool MatchesSearch(GetMyAccessoriesResponse accessory) =>
         string.IsNullOrWhiteSpace(_search)
         || new[] { accessory.Name, accessory.Platform, accessory.Manufacturer, accessory.Model, accessory.Colour, accessory.Notes }

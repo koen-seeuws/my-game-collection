@@ -169,6 +169,9 @@ public partial class Consoles : IDisposable
         _games.Count(g => g.Status == CollectionStatus.Owned
                          && string.Equals(g.Platform, console.Name, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>What is chosen in each of the filters, or null in those that are off.</summary>
+    private object?[] FilterValues => [_statusFilter];
+
     private bool MatchesSearch(GetMyConsolesResponse console) =>
         string.IsNullOrWhiteSpace(_search)
         || console.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)

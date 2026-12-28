@@ -13,6 +13,9 @@ public sealed class AppPage(IPage page)
 
     public ILocator SearchField => Toolbar.Root.GetByPlaceholder("Search");
 
+    /// <summary>Keeps the toolbar on the screen while the page scrolls, or lets it scroll along again.</summary>
+    public ILocator PinButton => Toolbar.Button("Keep the filters on the screen");
+
     /// <summary>The titles of all items on the page, in order.</summary>
     public ILocator ItemTitles => page.Locator(".item-card-title");
 
