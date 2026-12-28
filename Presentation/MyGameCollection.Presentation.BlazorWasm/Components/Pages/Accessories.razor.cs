@@ -108,6 +108,8 @@ public partial class Accessories : IDisposable
         var parameters = new DialogParameters<AccessoryDialog>
         {
             { d => d.Model, model },
+            { d => d.OnDuplicate, EventCallback.Factory.Create<ItemPicturesModel>(this, copies =>
+                ShowAccessoryDialogAsync("Duplicate accessory", model, copies)) },
             { d => d.ReadOnly, !pictures.IsNew },
             { d => d.Pictures, pictures },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
