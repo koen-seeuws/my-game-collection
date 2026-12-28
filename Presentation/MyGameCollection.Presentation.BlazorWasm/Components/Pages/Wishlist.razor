@@ -56,8 +56,7 @@ else
                           ThumbnailUrl="@pictures.ThumbnailUrl" OwnPicture="pictures.ShownKey is not null"
                           Icon="@Icons.Material.Outlined.VideogameAsset" Status="game.Status"
                           ShowStatus="false" Notes="@game.Notes"
-                          OnOpen="() => OpenGameAsync(game)" OnDelete="() => DeleteGameAsync(game)"
-                          OnAcquire="() => AcquireGameAsync(game)">
+                          OnOpen="() => OpenGameAsync(game)" OnAcquire="() => AcquireGameAsync(game)">
                     <GameCardTags Game="game" />
                 </ItemCard>
             }
@@ -73,8 +72,7 @@ else
                 <ItemCard @key="addOn.Key" Title="@addOn.Title" Subtitle="@($"For {game.Title} · {game.Platform}")"
                           ThumbnailUrl="@addOn.ThumbnailUrl" Icon="@Icons.Material.Outlined.Extension" Status="addOn.Status"
                           ShowStatus="false" Notes="@addOn.Notes"
-                          OnOpen="() => OpenAddOnAsync(game, addOn)" OnDelete="() => DeleteAddOnAsync(game, addOn)"
-                          OnAcquire="() => AcquireAddOnAsync(game, addOn)">
+                          OnOpen="() => OpenAddOnAsync(game, addOn)" OnAcquire="() => AcquireAddOnAsync(game, addOn)">
                     <div class="item-tags">
                         <span class="item-tag">@addOn.Type.ToDisplayName()</span>
                         @if (addOn.Format != GameFormat.Physical)
@@ -112,8 +110,7 @@ else
                           ThumbnailUrl="@pictures.ThumbnailUrl" OwnPicture="pictures.ShownKey is not null"
                           Icon="@Icons.Material.Outlined.SportsEsports" Logo="true"
                           Status="console.Status" ShowStatus="false" Notes="@console.Notes"
-                          OnOpen="() => OpenConsoleAsync(console)" OnDelete="() => DeleteConsoleAsync(console)"
-                          OnAcquire="() => AcquireConsoleAsync(console)" />
+                          OnOpen="() => OpenConsoleAsync(console)" OnAcquire="() => AcquireConsoleAsync(console)" />
             }
         </div>
     }
@@ -143,8 +140,7 @@ else
                           ThumbnailUrl="@pictures.ThumbnailUrl" OwnPicture="pictures.ShownKey is not null"
                           Icon="@accessory.Type.ToIcon()" Logo="true"
                           Status="accessory.Status" ShowStatus="false" Notes="@accessory.Notes"
-                          OnOpen="() => OpenAccessoryAsync(accessory)" OnDelete="() => DeleteAccessoryAsync(accessory)"
-                          OnAcquire="() => AcquireAccessoryAsync(accessory)">
+                          OnOpen="() => OpenAccessoryAsync(accessory)" OnAcquire="() => AcquireAccessoryAsync(accessory)">
                     <AccessoryTypeTag Type="accessory.Type" />
                 </ItemCard>
             }

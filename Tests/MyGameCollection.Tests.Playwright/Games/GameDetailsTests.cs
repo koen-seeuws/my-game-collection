@@ -1,6 +1,7 @@
 using MyGameCollection.Presentation.Contracts;
 using MyGameCollection.Tests.Playwright.Fakes;
 using MyGameCollection.Tests.Playwright.Infrastructure;
+using MyGameCollection.Tests.Playwright.Pages;
 
 namespace MyGameCollection.Tests.Playwright.Games;
 
@@ -53,12 +54,139 @@ public sealed class GameDetailsTests(TestEnvironment environment) : PlaywrightTe
         await user.AddAsync(Items.Game("Celeste"));
         await App.OpenAsync("/games");
 
-        await App.Item("Celeste").DeleteButton.ClickAsync();
+        var question = await App.AskToDeleteAsync("Celeste");
+        await question.ConfirmAsync("Delete");
+
+        await App.ExpectMessageAsync("'Celeste' deleted.");
+        await Expect(App.Dialog("Celeste").Root).ToBeHiddenAsync();
+        await Expect(App.ItemTitles).ToHaveCountAsync(0);
+        (await user.GetGamesAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Delete_Cancelled_GoesBackToTheDetails()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await App.OpenAsync("/games");
+
+        var question = await App.AskToDeleteAsync("Celeste");
+        await Expect(question.Root.GetByText("Are you sure you want to delete 'Celeste'?")).ToBeVisibleAsync();
+        await question.ConfirmAsync("Cancel");
+
+        var details = App.Dialog("Celeste");
+        await Expect(details.Detail("Platform")).ToHaveTextAsync("Nintendo Switch");
+        await Expect(details.Button("Delete")).ToBeFocusedAsync();
+        await Expect(details.Button("Edit")).ToBeVisibleAsync();
+        (await user.GetGamesAsync()).Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(1400)]
+    [InlineData(390)]
+    [InlineData(320)]
+    public async Task Delete_IsNextToEdit_OnEveryScreen(int width)
+    {
+        await Page.SetViewportSizeAsync(width, 844);
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await App.OpenAsync("/games");
+
+        var details = await App.OpenDetailsAsync("Celeste");
+
+        // Where they are in the dialog, whether it is still opening or not.
+        const string position = "button => [button.offsetTop, button.offsetLeft, button.offsetLeft + button.offsetWidth]";
+        var delete = await details.Button("Delete").EvaluateAsync<int[]>(position);
+        var edit = await details.Button("Edit").EvaluateAsync<int[]>(position);
+        edit[0].Should().Be(delete[0], "they are on the same row");
+        edit[1].Should().BeInRange(delete[2], delete[2] + 16, "nothing is in between");
+    }
+
+    [Fact]
+    public async Task Delete_WhenTheServerCantBeReached_KeepsTheDetailsToTryAgain()
+    {
+        const string deleting = "**/api/games/*";
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await App.OpenAsync("/games");
+
+        await Page.RouteAsync(deleting, route => route.AbortAsync());
+        var question = await App.AskToDeleteAsync("Celeste");
+        await question.ConfirmAsync("Delete");
+        await App.ExpectMessageAsync("Something went wrong: The server can't be reached.");
+        await Expect(App.Dialog("Celeste").Button("Edit")).ToBeVisibleAsync();
+
+        await Page.UnrouteAsync(deleting);
+        await App.Dialog("Celeste").Button("Delete").ClickAsync();
+        await question.ConfirmAsync("Delete");
+        await App.ExpectMessageAsync("'Celeste' deleted.");
+        (await user.GetGamesAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Delete_DoubleClicked_KeepsTheQuestionOpen()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await App.OpenAsync("/games");
+
+        var details = await App.OpenDetailsAsync("Celeste");
+        await details.Button("Delete").DblClickAsync();
         await App.Dialog("Delete").ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("'Celeste' deleted.");
+        await Expect(Page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Delete_WhileItIsBeingDeleted_CanNotBePressedAgainNorEdited()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await App.OpenAsync("/games");
+        var goOn = await Page.HoldDeletingAsync();
+
+        var question = await App.AskToDeleteAsync("Celeste");
+        var details = App.Dialog("Celeste");
+        await question.ConfirmAsync("Delete");
+        await Expect(details.Button("Delete")).ToBeDisabledAsync();
+        await Expect(details.Button("Edit")).ToBeDisabledAsync();
+        await Expect(details.Button("Delete")).ToBeFocusedAsync();
+        await Page.Keyboard.PressAsync("Enter");
+        goOn.SetResult();
+
+        await App.ExpectMessageAsync("'Celeste' deleted.");
+        await Expect(Page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Delete_ClosingTheDetailsMeanwhile_StillRemovesTheGame()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await App.OpenAsync("/games");
+        var goOn = await Page.HoldDeletingAsync();
+
+        var question = await App.AskToDeleteAsync("Celeste");
+        await question.ConfirmAsync("Delete");
+        await App.Dialog("Celeste").ConfirmAsync("Close");
+        goOn.SetResult();
+
+        await App.ExpectMessageAsync("'Celeste' deleted.");
         await Expect(App.ItemTitles).ToHaveCountAsync(0);
-        (await user.GetGamesAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Form_DoesNotOfferToDelete()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await App.OpenAsync("/games");
+
+        var form = await App.OpenEditFormAsync("Celeste");
+
+        await Expect(form.Button("Save")).ToBeVisibleAsync();
+        await Expect(form.Button("Delete")).ToHaveCountAsync(0);
     }
 
     [Fact]

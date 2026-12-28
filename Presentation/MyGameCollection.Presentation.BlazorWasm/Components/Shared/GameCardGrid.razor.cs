@@ -7,7 +7,6 @@ public partial class GameCardGrid
     [Parameter, EditorRequired] public IEnumerable<GetMyGamesResponse> Games { get; set; } = [];
 
     [Parameter] public EventCallback<GetMyGamesResponse> OnOpen { get; set; }
-    [Parameter] public EventCallback<GetMyGamesResponse> OnDelete { get; set; }
     [Parameter] public EventCallback<GetMyGamesResponse> OnAcquire { get; set; }
 
     /// <summary>"Platform · Edition · Year", leaving out what is unknown.</summary>

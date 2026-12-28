@@ -155,12 +155,13 @@ public sealed class EditGameTests(TestEnvironment environment) : PlaywrightTest(
         await user.AddAsync(Items.Game("Celeste"));
         await user.AddAsync(Items.Game("Hades"));
         await App.OpenAsync("/games");
-        await App.Item("Celeste").DeleteButton.ClickAsync();
+        var question = await App.AskToDeleteAsync("Celeste");
         await user.DeleteGameAsync("Celeste");
 
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("That game no longer exists.");
+        await Expect(App.Dialog("Celeste").Root).ToBeHiddenAsync();
         await App.ExpectGamesAsync("Hades");
     }
 }

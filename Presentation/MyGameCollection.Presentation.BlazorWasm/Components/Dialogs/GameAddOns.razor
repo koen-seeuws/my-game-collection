@@ -49,7 +49,7 @@
                             </MudTooltip>
                         }
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                                       aria-label="@($"Delete {addOn.Title}")" OnClick="() => DeleteAsync(addOn)" />
+                                       aria-label="@($"Delete {addOn.Title}")" OnClick="() => DeleteFromListAsync(addOn)" />
                     }
                     else
                     {
@@ -102,16 +102,17 @@
 
     private Task AddAsync() => ShowDialogAsync($"Add-on for {GameTitle}", new AddOnFormModel());
 
-    private Task EditAsync(GetMyGamesResponse.AddOnResponse addOn) => ShowDialogAsync(addOn.Title, AddOnFormModel.From(addOn), addOn.Key);
+    private Task EditAsync(GetMyGamesResponse.AddOnResponse addOn) => ShowDialogAsync(addOn.Title, AddOnFormModel.From(addOn),
+        addOn.Key, () => DeleteAsync(addOn));
 
-    private async Task DeleteAsync(GetMyGamesResponse.AddOnResponse addOn)
+    private async Task DeleteFromListAsync(GetMyGamesResponse.AddOnResponse addOn)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
-            $"Are you sure you want to delete '{addOn.Title}'?", yesText: "Delete", cancelText: "Cancel") == true;
-
-        if (confirmed)
-            await ExecuteAsync(() => AddOnsApi.DeleteAddOnAsync(GameKey, addOn.Key), $"'{addOn.Title}' deleted.");
+        if (await FormDialogBase.ConfirmDeleteAsync(DialogService, addOn.Title) && await DeleteAsync(addOn))
+            await ReloadAsync();
     }
+
+    private Task<bool> DeleteAsync(GetMyGamesResponse.AddOnResponse addOn) =>
+        ExecuteAsync(() => AddOnsApi.DeleteAddOnAsync(GameKey, addOn.Key), $"'{addOn.Title}' deleted.");
 
     private async Task AcquireAsync(GetMyGamesResponse.AddOnResponse addOn)
     {
@@ -132,14 +133,16 @@
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
         }), $"'{addOn.Title}' is now part of the collection!");
+        await ReloadAsync();
     }
 
-    private Task ShowDialogAsync(string title, AddOnFormModel model, Guid? addOnKey = null)
+    private Task ShowDialogAsync(string title, AddOnFormModel model, Guid? addOnKey = null, Func<Task<bool>>? onDelete = null)
     {
         var parameters = new DialogParameters<AddOnDialog>
         {
             { d => d.Model, model },
             { d => d.AddOnKey, addOnKey },
+            { d => d.OnDelete, onDelete },
             { d => d.GameKey, GameKey },
             { d => d.GameTitle, GameTitle },
             { d => d.GameCatalogId, GameCatalogId },
@@ -149,16 +152,19 @@
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
     }
 
-    private async Task ExecuteAsync(Func<Task> call, string successMessage)
+    /// <returns>Whether it worked, or the add-on no longer exists. Otherwise it can be tried again.</returns>
+    private async Task<bool> ExecuteAsync(Func<Task> call, string successMessage)
     {
         try
         {
             await call();
             Snackbar.Add(successMessage, Severity.Success);
+            return true;
         }
         catch (KeyNotFoundException)
         {
             Snackbar.Add("That game or add-on no longer exists.", Severity.Warning);
+            return true;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -170,7 +176,7 @@
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 
-        await ReloadAsync();
+        return false;
     }
 
     private async Task ReloadAsync()

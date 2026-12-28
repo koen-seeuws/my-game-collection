@@ -77,8 +77,7 @@ else
                           OwnPicture="pictures.ShownKey is not null"
                           Icon="@Icons.Material.Outlined.SportsEsports" Logo="true" Status="console.Status" Notes="@console.Notes"
                           PurchasePrice="console.PurchasePrice" PurchaseDate="console.PurchaseDate"
-                          OnOpen="() => OpenConsoleAsync(console)" OnDelete="() => DeleteConsoleAsync(console)"
-                          OnAcquire="() => AcquireConsoleAsync(console)">
+                          OnOpen="() => OpenConsoleAsync(console)" OnAcquire="() => AcquireConsoleAsync(console)">
                     <Badge>
                         @if (gameCount > 0)
                         {

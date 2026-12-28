@@ -141,8 +141,12 @@
             <MudButton OnClick="() => MudDialog.Cancel()">Close</MudButton>
             @if (Collection.CanEdit)
             {
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
-                           OnClick="() => _editing = true">Edit</MudButton>
+                @* Next to each other, also where not all buttons fit on one row. *@
+                <div class="d-flex gap-2">
+                    <DeleteButton Variant="Variant.Outlined" IsDeleting="IsDeleting" OnClick="DeleteAsync" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
+                               Disabled="IsDeleting" OnClick="() => _editing = true">Edit</MudButton>
+                </div>
             }
         }
         else

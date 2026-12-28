@@ -89,13 +89,16 @@ public sealed class GotItTests(TestEnvironment environment) : PlaywrightTest(env
         });
     }
 
-    [Fact]
-    public async Task GotIt_OnTheGamesPage_ShowsThePriceInsteadOfTheWishlistBadge()
+    [Theory]
+    [InlineData("/games", CollectionItemType.Game)]
+    [InlineData("/consoles", CollectionItemType.Console)]
+    [InlineData("/accessories", CollectionItemType.Accessory)]
+    public async Task GotIt_InTheCollection_ShowsThePriceInsteadOfTheWishlistBadge(string path, CollectionItemType kind)
     {
         var user = await SignInAsync();
-        await user.WishForAsync(CollectionItemType.Game, "Celeste");
+        await user.WishForAsync(kind, "Celeste");
 
-        var dialog = await OpenGotItAsync("/games", "Celeste");
+        var dialog = await OpenGotItAsync(path, "Celeste");
         await Expect(App.Item("Celeste").WishlistBadge).ToBeVisibleAsync();
         await dialog.FillAsync("Price paid", "19.99");
         await dialog.AddToCollectionAsync();

@@ -65,14 +65,8 @@ public partial class Games : IDisposable
     private Task OpenGameAsync(GetMyGamesResponse game) => ShowGameDialogAsync(game.Title, GameFormModel.From(game),
         ItemPicturesModel.From(game), game);
 
-    private async Task DeleteGameAsync(GetMyGamesResponse game)
-    {
-        var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
-            $"Are you sure you want to delete '{game.Title}'?", yesText: "Delete", cancelText: "Cancel") == true;
-
-        if (confirmed)
-            await ExecuteAsync(() => GamesApi.DeleteGameAsync(game.Key), $"'{game.Title}' deleted.");
-    }
+    private Task<bool> DeleteGameAsync(GetMyGamesResponse game) =>
+        ExecuteAsync(() => GamesApi.DeleteGameAsync(game.Key), $"'{game.Title}' deleted.");
 
     private async Task AcquireGameAsync(GetMyGamesResponse game)
     {
@@ -93,6 +87,7 @@ public partial class Games : IDisposable
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
         }), $"'{game.Title}' is now part of the collection!");
+        await LoadAsync();
     }
 
     /// <summary>Shows the game form; an <paramref name="existing"/> game opens read-only, with its add-ons and pictures.</summary>
@@ -103,6 +98,7 @@ public partial class Games : IDisposable
         {
             { "Model", model },
             { "ReadOnly", existing is not null },
+            { "OnDelete", existing is null ? null : () => DeleteGameAsync(existing) },
             { "GameKey", existing?.Key },
             { "AddOns", existing?.AddOns ?? [] },
             { "OnAddOnsChanged", EventCallback.Factory.Create(this, ReloadAsync) },
@@ -122,16 +118,19 @@ public partial class Games : IDisposable
         StateHasChanged();
     }
 
-    private async Task ExecuteAsync(Func<Task> call, string successMessage)
+    /// <returns>Whether it worked, or the game no longer exists. Otherwise it can be tried again.</returns>
+    private async Task<bool> ExecuteAsync(Func<Task> call, string successMessage)
     {
         try
         {
             await call();
             Snackbar.Add(successMessage, Severity.Success);
+            return true;
         }
         catch (KeyNotFoundException)
         {
             Snackbar.Add("That game no longer exists.", Severity.Warning);
+            return true;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -143,7 +142,7 @@ public partial class Games : IDisposable
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 
-        await LoadAsync();
+        return false;
     }
 
     // ---- Filtering and sorting ----

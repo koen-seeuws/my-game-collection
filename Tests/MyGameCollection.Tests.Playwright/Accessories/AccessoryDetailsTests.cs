@@ -97,10 +97,11 @@ public sealed class AccessoryDetailsTests(TestEnvironment environment) : Playwri
         await user.AddAsync(Items.Accessory("Zapper"));
         await App.OpenAsync("/accessories");
 
-        await App.Item("DualShock").DeleteButton.ClickAsync();
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        var question = await App.AskToDeleteAsync("DualShock");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("'DualShock' deleted.");
+        await Expect(App.Dialog("DualShock").Root).ToBeHiddenAsync();
         await Expect(App.ItemTitles).ToHaveTextAsync(["Zapper"]);
         await App.OpenAsync("/accessories");
         await Expect(App.ItemTitles).ToHaveTextAsync(["Zapper"]);
@@ -113,11 +114,11 @@ public sealed class AccessoryDetailsTests(TestEnvironment environment) : Playwri
         await user.AddAsync(Items.Accessory("DualShock"));
         await App.OpenAsync("/accessories");
 
-        await App.Item("DualShock").DeleteButton.ClickAsync();
-        var question = App.Dialog("Delete");
+        var question = await App.AskToDeleteAsync("DualShock");
         await Expect(question.Root.GetByText("Are you sure you want to delete 'DualShock'?")).ToBeVisibleAsync();
         await question.ConfirmAsync("Cancel");
 
+        await Expect(App.Dialog("DualShock").Button("Edit")).ToBeVisibleAsync();
         await App.OpenAsync("/accessories");
         await Expect(App.ItemTitles).ToHaveTextAsync(["DualShock"]);
     }

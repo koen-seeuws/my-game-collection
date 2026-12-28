@@ -67,16 +67,10 @@ public partial class Consoles : IDisposable
         ItemPicturesModel.ForNew(CollectionItemType.Console));
 
     private Task OpenConsoleAsync(GetMyConsolesResponse console) => ShowConsoleDialogAsync(console.Name, ConsoleFormModel.From(console),
-        ItemPicturesModel.From(console));
+        ItemPicturesModel.From(console), () => DeleteConsoleAsync(console));
 
-    private async Task DeleteConsoleAsync(GetMyConsolesResponse console)
-    {
-        var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
-            $"Are you sure you want to delete '{console.Name}'?", yesText: "Delete", cancelText: "Cancel") == true;
-
-        if (confirmed)
-            await ExecuteAsync(() => ConsolesApi.DeleteConsoleAsync(console.Key), $"'{console.Name}' deleted.");
-    }
+    private Task<bool> DeleteConsoleAsync(GetMyConsolesResponse console) =>
+        ExecuteAsync(() => ConsolesApi.DeleteConsoleAsync(console.Key), $"'{console.Name}' deleted.");
 
     private async Task AcquireConsoleAsync(GetMyConsolesResponse console)
     {
@@ -93,15 +87,18 @@ public partial class Consoles : IDisposable
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
         }), $"'{console.Name}' is now part of the collection!");
+        await LoadAsync();
     }
 
     /// <summary>Shows the console form; an existing console opens read-only, with its pictures.</summary>
-    private Task ShowConsoleDialogAsync(string title, ConsoleFormModel model, ItemPicturesModel pictures)
+    private Task ShowConsoleDialogAsync(string title, ConsoleFormModel model, ItemPicturesModel pictures,
+        Func<Task<bool>>? onDelete = null)
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
             { "ReadOnly", !pictures.IsNew },
+            { "OnDelete", onDelete },
             { "Pictures", pictures },
             { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
             { "Platforms", PlatformsInUse() }
@@ -110,16 +107,19 @@ public partial class Consoles : IDisposable
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
     }
 
-    private async Task ExecuteAsync(Func<Task> call, string successMessage)
+    /// <returns>Whether it worked, or the console no longer exists. Otherwise it can be tried again.</returns>
+    private async Task<bool> ExecuteAsync(Func<Task> call, string successMessage)
     {
         try
         {
             await call();
             Snackbar.Add(successMessage, Severity.Success);
+            return true;
         }
         catch (KeyNotFoundException)
         {
             Snackbar.Add("That console no longer exists.", Severity.Warning);
+            return true;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -131,7 +131,7 @@ public partial class Consoles : IDisposable
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 
-        await LoadAsync();
+        return false;
     }
 
     // ---- Filtering and sorting ----
