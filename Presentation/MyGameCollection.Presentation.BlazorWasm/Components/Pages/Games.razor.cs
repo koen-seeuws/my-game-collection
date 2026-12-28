@@ -27,7 +27,7 @@ public partial class Games : IDisposable
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    protected override async Task LoadAsync()
     {
         if (!CurrentUser.IsSignedIn)
         {
@@ -107,7 +107,7 @@ public partial class Games : IDisposable
             { "AddOns", existing?.AddOns ?? [] },
             { "OnAddOnsChanged", EventCallback.Factory.Create(this, ReloadAsync) },
             { "Pictures", pictures },
-            { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
+            { "OnSaved", EventCallback.Factory.Create(this, () => ReloadAfterSavingAsync(pictures.ItemKey)) },
             { "Platforms", _platformsInUse },
             { "Companies", _games.SelectMany(g => g.Developers.Concat(g.Publishers)).ToList() }
         };

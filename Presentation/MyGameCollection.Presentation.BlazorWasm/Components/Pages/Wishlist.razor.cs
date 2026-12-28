@@ -30,7 +30,7 @@ public partial class Wishlist : IDisposable
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    protected override async Task LoadAsync()
     {
         if (!CurrentUser.IsSignedIn)
         {
@@ -108,7 +108,7 @@ public partial class Wishlist : IDisposable
             { d => d.GameKey, game.Key },
             { d => d.GameTitle, game.Title },
             { d => d.GameCatalogId, game.CatalogId },
-            { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) }
+            { d => d.OnSaved, EventCallback.Factory.Create(this, () => ReloadAfterSavingAsync(addOn.Key)) }
         };
         return DialogService.ShowAsync<AddOnDialog>(addOn.Title, parameters,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
@@ -198,7 +198,7 @@ public partial class Wishlist : IDisposable
             { "Model", model },
             { "ReadOnly", !pictures.IsNew },
             { "Pictures", pictures },
-            { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
+            { "OnSaved", EventCallback.Factory.Create(this, () => ReloadAfterSavingAsync(pictures.ItemKey)) },
             { "Platforms", PlatformsInUse() }
         };
         if (typeof(TDialog) == typeof(GameDialog))

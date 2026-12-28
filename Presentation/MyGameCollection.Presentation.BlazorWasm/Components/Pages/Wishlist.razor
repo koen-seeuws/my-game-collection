@@ -1,4 +1,5 @@
 @page "/wishlist"
+@inherits ItemsPageBase
 
 <PageTitle>Wishlist · My Game Collection</PageTitle>
 
@@ -52,7 +53,7 @@ else
             @foreach (var game in games)
             {
                 var pictures = ItemPicturesModel.From(game);
-                <ItemCard @key="game.Key" Title="@game.Title" Subtitle="@GameCardGrid.Subtitle(game)"
+                <ItemCard @key="game.Key" ItemKey="game.Key" Title="@game.Title" Subtitle="@GameCardGrid.Subtitle(game)"
                           ThumbnailUrl="@pictures.ThumbnailUrl" OwnPicture="pictures.ShownKey is not null"
                           Icon="@Icons.Material.Outlined.VideogameAsset" Status="game.Status"
                           ShowStatus="false" Notes="@game.Notes"
@@ -70,7 +71,7 @@ else
         <div class="item-grid mb-6">
             @foreach (var (game, addOn) in addOns)
             {
-                <ItemCard @key="addOn.Key" Title="@addOn.Title" Subtitle="@($"For {game.Title} · {game.Platform}")"
+                <ItemCard @key="addOn.Key" ItemKey="addOn.Key" Title="@addOn.Title" Subtitle="@($"For {game.Title} · {game.Platform}")"
                           ThumbnailUrl="@addOn.ThumbnailUrl" Icon="@Icons.Material.Outlined.Extension" Status="addOn.Status"
                           ShowStatus="false" Notes="@addOn.Notes"
                           OnOpen="() => OpenAddOnAsync(game, addOn)" OnDelete="() => DeleteAddOnAsync(game, addOn)"
@@ -108,7 +109,7 @@ else
             @foreach (var console in consoles)
             {
                 var pictures = ItemPicturesModel.From(console);
-                <ItemCard @key="console.Key" Title="@console.Name" Subtitle="@console.Manufacturer"
+                <ItemCard @key="console.Key" ItemKey="console.Key" Title="@console.Name" Subtitle="@console.Manufacturer"
                           ThumbnailUrl="@pictures.ThumbnailUrl" OwnPicture="pictures.ShownKey is not null"
                           Icon="@Icons.Material.Outlined.SportsEsports" Logo="true"
                           Status="console.Status" ShowStatus="false" Notes="@console.Notes"
@@ -139,7 +140,7 @@ else
             @foreach (var accessory in accessories)
             {
                 var pictures = ItemPicturesModel.From(accessory);
-                <ItemCard @key="accessory.Key" Title="@accessory.Name" Subtitle="@(accessory.Platform ?? "Any system")"
+                <ItemCard @key="accessory.Key" ItemKey="accessory.Key" Title="@accessory.Name" Subtitle="@(accessory.Platform ?? "Any system")"
                           ThumbnailUrl="@pictures.ThumbnailUrl" OwnPicture="pictures.ShownKey is not null"
                           Icon="@accessory.Type.ToIcon()" Logo="true"
                           Status="accessory.Status" ShowStatus="false" Notes="@accessory.Notes"
