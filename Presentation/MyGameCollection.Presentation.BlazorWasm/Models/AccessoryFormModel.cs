@@ -41,6 +41,9 @@ public sealed class AccessoryFormModel
     /// <summary>Bought new or secondhand; empty when unknown.</summary>
     public PurchaseOrigin? PurchaseOrigin { get; set; }
 
+    /// <summary>When it was added, in UTC, to show it: the server decides that. Empty when it is not known.</summary>
+    public DateTime? AddedAt { get; init; }
+
     [StringLength(2000)]
     public string? Notes { get; set; }
 
@@ -63,6 +66,7 @@ public sealed class AccessoryFormModel
         PurchaseDate = accessory.PurchaseDate?.ToDateTime(TimeOnly.MinValue),
         PurchasePrice = accessory.PurchasePrice,
         PurchaseOrigin = accessory.PurchaseOrigin,
+        AddedAt = accessory.AddedAt,
         Notes = accessory.Notes,
         ThumbnailUrl = accessory.ThumbnailUrl
     };

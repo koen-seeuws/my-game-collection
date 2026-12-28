@@ -102,6 +102,9 @@ public sealed class GameFormModel : ReleaseDateFormModel
     /// <summary>Bought new or secondhand; empty when unknown.</summary>
     public PurchaseOrigin? PurchaseOrigin { get; set; }
 
+    /// <summary>When it was added, in UTC, to show it: the server decides that. Empty when it is not known.</summary>
+    public DateTime? AddedAt { get; init; }
+
     /// <summary>How far the owner got with playing the game; empty when not tracked.</summary>
     public PlayStatus? PlayStatus { get; set; }
 
@@ -136,6 +139,7 @@ public sealed class GameFormModel : ReleaseDateFormModel
         PurchaseDate = game.PurchaseDate?.ToDateTime(TimeOnly.MinValue),
         PurchasePrice = game.PurchasePrice,
         PurchaseOrigin = game.PurchaseOrigin,
+        AddedAt = game.AddedAt,
         PlayStatus = game.PlayStatus,
         CompletedOn = game.CompletedOn?.ToDateTime(TimeOnly.MinValue),
         Notes = game.Notes,

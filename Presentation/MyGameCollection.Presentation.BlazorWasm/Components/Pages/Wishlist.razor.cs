@@ -43,8 +43,10 @@ public partial class Wishlist : IDisposable
         _loading = true;
         try
         {
-            _games = (await GamesApi.GetMyGamesAsync()).ToList();
-            _consoles = (await ConsolesApi.GetMyConsolesAsync()).ToList();
+            // Not in the order they were added, which is how they come: this decides between two with the same name, and
+            // in which order the platforms are suggested.
+            _games = (await GamesApi.GetMyGamesAsync()).OrderBy(g => g.Platform).ThenBy(g => g.Title).ToList();
+            _consoles = (await ConsolesApi.GetMyConsolesAsync()).OrderBy(c => c.Manufacturer).ThenBy(c => c.Name).ToList();
             _accessories = (await AccessoriesApi.GetMyAccessoriesAsync()).ToList();
         }
         catch (Exception ex)

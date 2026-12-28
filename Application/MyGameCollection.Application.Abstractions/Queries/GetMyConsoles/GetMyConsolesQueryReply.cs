@@ -24,6 +24,9 @@ public record GetMyConsolesQueryReply
     /// <summary>Bought new or secondhand; empty when unknown.</summary>
     public PurchaseOrigin? PurchaseOrigin { get; init; }
 
+    /// <summary>When it was added, in UTC. Empty when that is not known.</summary>
+    public DateTime? AddedAt { get; init; }
+
     /// <summary>Empty when there are none, or when the user may not see them.</summary>
     public string? Notes { get; init; }
 

@@ -111,6 +111,7 @@ internal static class GameMappings
         PurchaseDate = game.PurchaseDate,
         PurchasePrice = game.PurchasePrice,
         PurchaseOrigin = game.PurchaseOrigin?.Map<PurchaseOrigin>(),
+        AddedAt = game.AddedAt,
         PlayStatus = game.PlayStatus?.Map<PlayStatus>(),
         CompletedOn = game.CompletedOn,
         Notes = game.Notes,

@@ -26,7 +26,14 @@
             @if (Owned)
             {
                 <DetailField Label="Condition">@Model.Condition.ToDisplayName()</DetailField>
+            }
+            @if (Model.AddedAt is { } added)
+            {
+                <DetailField Label="Added on">@DisplayNames.Date(DateOnly.FromDateTime(added.ToLocalTime()))</DetailField>
+            }
 
+            @if (Owned)
+            {
                 <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
                 <DetailField Label="Purchased">
                     @(Model.PurchaseDate is { } purchased ? DisplayNames.Date(DateOnly.FromDateTime(purchased)) : "Unknown")

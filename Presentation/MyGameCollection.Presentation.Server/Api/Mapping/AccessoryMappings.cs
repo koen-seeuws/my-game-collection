@@ -81,6 +81,7 @@ internal static class AccessoryMappings
         PurchaseDate = accessory.PurchaseDate,
         PurchasePrice = accessory.PurchasePrice,
         PurchaseOrigin = accessory.PurchaseOrigin?.Map<PurchaseOrigin>(),
+        AddedAt = accessory.AddedAt,
         Notes = accessory.Notes,
         ThumbnailUrl = accessory.ThumbnailUrl,
         PictureKeys = accessory.PictureKeys,

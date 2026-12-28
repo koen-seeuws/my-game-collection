@@ -27,6 +27,7 @@ public class GameRepository : CollectionItemRepository<Domain.Game, Game>
     {
         Key = row.Key,
         CollectionKey = row.GameCollection.Owner,
+        AddedAt = row.AddedAt,
         Title = row.Title,
         Platform = row.Platform,
         Edition = row.Edition,

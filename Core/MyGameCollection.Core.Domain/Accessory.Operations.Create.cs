@@ -22,7 +22,8 @@ public partial record Accessory
         decimal? purchasePrice = null,
         PurchaseOrigin? purchaseOrigin = null,
         string? notes = null,
-        string? thumbnailUrl = null)
+        string? thumbnailUrl = null,
+        DateTime? addedAt = null)
     {
         return ItemValidation.Validated(new Accessory
         {
@@ -43,7 +44,8 @@ public partial record Accessory
             PurchasePrice = purchasePrice,
             PurchaseOrigin = purchaseOrigin,
             Notes = notes,
-            ThumbnailUrl = thumbnailUrl
+            ThumbnailUrl = thumbnailUrl,
+            AddedAt = addedAt
         });
     }
 }

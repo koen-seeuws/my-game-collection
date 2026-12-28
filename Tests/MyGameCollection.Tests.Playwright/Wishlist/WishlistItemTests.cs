@@ -13,12 +13,14 @@ public sealed class WishlistItemTests(TestEnvironment environment) : PlaywrightT
     {
         var user = await SignInAsync();
         await user.WishForAsync(kind, "Holy grail");
+        await user.SetAddedAtAsync("Holy grail", new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc));
         await App.OpenAsync("/wishlist");
 
         var details = await App.OpenDetailsAsync("Holy grail");
 
         await Expect(details.Status).ToHaveTextAsync("Wishlist");
         await Expect(details.Detail("Completeness")).ToHaveTextAsync("Complete in box");
+        await Expect(details.Detail("Added on")).ToHaveTextAsync("23/12/2026");
         await Expect(details.Detail("Condition")).ToBeHiddenAsync();
         await Expect(details.Detail("Purchased")).ToBeHiddenAsync();
         await Expect(details.Detail("Price paid")).ToBeHiddenAsync();

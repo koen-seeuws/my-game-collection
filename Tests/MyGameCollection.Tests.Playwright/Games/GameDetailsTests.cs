@@ -28,6 +28,37 @@ public sealed class GameDetailsTests(TestEnvironment environment) : PlaywrightTe
         await Expect(details.Root.GetByText("From the flea market.")).ToBeVisibleAsync();
     }
 
+    [Theory]
+    [InlineData("Europe/Brussels", "24/12/2026")]
+    [InlineData("America/New_York", "23/12/2026")]
+    public async Task Details_ShowOnWhichDayItWasAdded_WhereTheUserIs(string timeZone, string day)
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await user.SetAddedAtAsync("Celeste", new DateTime(2026, 12, 23, 23, 30, 0, DateTimeKind.Utc));
+        var browser = await Context.NewCDPSessionAsync(Page);
+        await browser.SendAsync("Emulation.setTimezoneOverride", new Dictionary<string, object> { ["timezoneId"] = timeZone });
+        await App.OpenAsync("/games");
+
+        var details = await App.OpenDetailsAsync("Celeste");
+
+        await Expect(details.Detail("Added on")).ToHaveTextAsync(day);
+    }
+
+    [Fact]
+    public async Task Details_OfAGameFromBeforeTheDateWasKept_SayNothingAboutIt()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste"));
+        await user.SetAddedAtAsync("Celeste", null);
+        await App.OpenAsync("/games");
+
+        var details = await App.OpenDetailsAsync("Celeste");
+
+        await Expect(details.Detail("Purchased")).ToBeVisibleAsync();
+        await Expect(details.Detail("Added on")).ToBeHiddenAsync();
+    }
+
     [Fact]
     public async Task Edit_ChangesTheGame()
     {

@@ -5,8 +5,10 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using MyGameCollection.Infrastructure.EFC;
 using MyGameCollection.Infrastructure.Identity;
 using MyGameCollection.Presentation.Contracts;
 using MyGameCollection.Presentation.Contracts.Accessories;
@@ -32,11 +34,13 @@ public sealed class TestUser : IDisposable
         Converters = { new JsonStringEnumConverter() }
     };
 
+    private readonly IServiceProvider _services;
     private readonly string _id;
     private readonly HttpClient _http;
 
-    private TestUser(AppUser account, Cookie loginCookie)
+    private TestUser(IServiceProvider services, AppUser account, Cookie loginCookie)
     {
+        _services = services;
         _id = account.Id;
         Name = $"{account.FirstName} {account.LastName}";
         Email = account.Email!;
@@ -64,7 +68,7 @@ public sealed class TestUser : IDisposable
         if (isAdmin)
             EnsureSucceeded(await users.AddToRoleAsync(account, AccountRoles.Admin));
 
-        return new TestUser(account, await CreateLoginCookieAsync(scope.ServiceProvider, account, app.BaseUrl));
+        return new TestUser(app.Services, account, await CreateLoginCookieAsync(scope.ServiceProvider, account, app.BaseUrl));
     }
 
     // ---- Setting up a collection ----
@@ -80,6 +84,25 @@ public sealed class TestUser : IDisposable
     {
         var game = await GetGameAsync(gameTitle);
         await SendAsync(HttpMethod.Post, $"api/games/{game.Key}/add-ons", JsonContent.Create(addOn, options: JsonOptions));
+    }
+
+    /// <summary>
+    /// Pretends that an item was added at another moment (in UTC), or before the app kept track of that. In the database,
+    /// because nobody can change it in the app.
+    /// </summary>
+    public async Task SetAddedAtAsync(string name, DateTime? addedAt)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<GameCollectionDbContext>();
+        var owner = _id.ToUpperInvariant();
+
+        var changed = await database.Games.Where(g => g.GameCollection.Owner == owner && g.Title == name)
+            .ExecuteUpdateAsync(set => set.SetProperty(g => g.AddedAt, addedAt));
+        changed += await database.Consoles.Where(c => c.GameCollection.Owner == owner && c.Name == name)
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.AddedAt, addedAt));
+        changed += await database.Accessories.Where(a => a.GameCollection.Owner == owner && a.Name == name)
+            .ExecuteUpdateAsync(set => set.SetProperty(a => a.AddedAt, addedAt));
+        changed.Should().Be(1);
     }
 
     public Task ShareWithAsync(TestUser other, CollectionRole role) =>

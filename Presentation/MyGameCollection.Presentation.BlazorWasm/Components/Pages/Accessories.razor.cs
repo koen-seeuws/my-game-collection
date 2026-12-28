@@ -17,6 +17,7 @@ public partial class Accessories : IDisposable
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Accessories> Logger { get; set; } = default!;
 
+    /// <summary>In the order they were added.</summary>
     private IReadOnlyList<GetMyAccessoriesResponse> _accessories = [];
 
     /// <summary>The user's consoles, whose names are suggested first as the system an accessory works with.</summary>
@@ -65,7 +66,7 @@ public partial class Accessories : IDisposable
 
     /// <summary>Platform names already in use, suggested first when entering an accessory.</summary>
     private List<string> PlatformsInUse() =>
-        _consoles.Select(c => c.Name)
+        _consoles.OrderBy(c => c.Manufacturer).ThenBy(c => c.Name).Select(c => c.Name)
             .Concat(Platforms)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -144,7 +145,7 @@ public partial class Accessories : IDisposable
 
     // ---- Filtering and sorting ----
 
-    private enum AccessorySort { Platform, Type, Name, RecentlyBought }
+    private enum AccessorySort { Platform, Type, Name, RecentlyBought, RecentlyAdded }
 
     /// <summary>The platform filter value for accessories that work with any system.</summary>
     private const string AnySystem = "\0any";
@@ -174,6 +175,8 @@ public partial class Accessories : IDisposable
                 AccessorySort.Type => accessories.OrderBy(a => a.Type).ThenBy(a => a.Platform is null).ThenBy(a => a.Platform).ThenBy(a => a.Name),
                 AccessorySort.Name => accessories.OrderBy(a => a.Name),
                 AccessorySort.RecentlyBought => accessories.OrderBy(a => a.PurchaseDate is null).ThenByDescending(a => a.PurchaseDate).ThenBy(a => a.Name),
+                // The ones without a date come last; the list tells in which order those were added.
+                AccessorySort.RecentlyAdded => accessories.Reverse().OrderByDescending(a => a.AddedAt),
                 _ => accessories.OrderBy(a => a.Platform is null).ThenBy(a => a.Platform).ThenBy(a => a.Type).ThenBy(a => a.Name)
             };
         }

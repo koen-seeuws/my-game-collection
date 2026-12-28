@@ -36,6 +36,9 @@ public sealed class ConsoleFormModel : ReleaseDateFormModel
     /// <summary>Bought new or secondhand; empty when unknown.</summary>
     public PurchaseOrigin? PurchaseOrigin { get; set; }
 
+    /// <summary>When it was added, in UTC, to show it: the server decides that. Empty when it is not known.</summary>
+    public DateTime? AddedAt { get; init; }
+
     [StringLength(2000)]
     public string? Notes { get; set; }
 
@@ -56,6 +59,7 @@ public sealed class ConsoleFormModel : ReleaseDateFormModel
         PurchaseDate = console.PurchaseDate?.ToDateTime(TimeOnly.MinValue),
         PurchasePrice = console.PurchasePrice,
         PurchaseOrigin = console.PurchaseOrigin,
+        AddedAt = console.AddedAt,
         Notes = console.Notes,
         ThumbnailUrl = console.ThumbnailUrl,
         CatalogId = console.CatalogId

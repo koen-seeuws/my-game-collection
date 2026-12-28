@@ -15,14 +15,16 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
     private readonly IRepository<Accessory, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly EditableCollections _editableCollections;
+    private readonly TimeProvider _time;
     private readonly ILogger<AddAccessoryCommandHandler> _logger;
 
     public AddAccessoryCommandHandler(IRepository<Accessory, Guid> repository, IPictureStorageService pictureStorage,
-        EditableCollections editableCollections, ILogger<AddAccessoryCommandHandler> logger)
+        EditableCollections editableCollections, TimeProvider time, ILogger<AddAccessoryCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
         _editableCollections = editableCollections;
+        _time = time;
         _logger = logger;
     }
 
@@ -47,7 +49,8 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
             purchasePrice: command.PurchasePrice,
             purchaseOrigin: command.PurchaseOrigin,
             notes: command.Notes,
-            thumbnailUrl: command.ThumbnailUrl);
+            thumbnailUrl: command.ThumbnailUrl,
+            addedAt: _time.GetUtcNow().UtcDateTime);
 
         List<Guid> added = [];
         try
