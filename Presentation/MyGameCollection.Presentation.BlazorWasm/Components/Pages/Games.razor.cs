@@ -249,6 +249,9 @@ public partial class Games : IDisposable
         }
     }
 
+    /// <summary>What is chosen in each of the filters, or null in those that are off.</summary>
+    private object?[] FilterValues => [_statusFilter, _formatFilter, _genreFilter, _playerFilter, _playFilter];
+
     private bool MatchesSearch(GetMyGamesResponse game) =>
         string.IsNullOrWhiteSpace(_search)
         || game.Title.Contains(_search, StringComparison.OrdinalIgnoreCase)

@@ -10,11 +10,9 @@
 }
 else
 {
-    <MudPaper Elevation="1" Class="pa-3 mb-4 item-toolbar">
+    <ItemToolbar @bind-Search="_search" SearchPlaceholder="Search system, manufacturer or model"
+                 FilterValues="FilterValues" Sorting="_sort">
         <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
-            <MudTextField @bind-Value="_search" Placeholder="Search system, manufacturer or model" Adornment="Adornment.Start"
-                          AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" Clearable="true"
-                          Style="min-width: 240px; max-width: 360px" />
             <MudToggleGroup T="CollectionStatus?" @bind-Value="_statusFilter" Size="Size.Small" Color="Color.Primary"
                             CheckMark="true">
                 <MudToggleItem T="CollectionStatus?" Value="null" Text="All" />
@@ -37,7 +35,7 @@ else
                 </MudButton>
             }
         </MudStack>
-    </MudPaper>
+    </ItemToolbar>
 
     @if (_loading)
     {
