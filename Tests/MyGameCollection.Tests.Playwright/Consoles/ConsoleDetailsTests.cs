@@ -81,10 +81,11 @@ public sealed class ConsoleDetailsTests(TestEnvironment environment) : Playwrigh
         await user.AddAsync(Items.Console("Wii U"));
         await App.OpenAsync("/consoles");
 
-        await App.Item("Wii").DeleteButton.ClickAsync();
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        var question = await App.AskToDeleteAsync("Wii");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("'Wii' deleted.");
+        await Expect(App.Dialog("Wii").Root).ToBeHiddenAsync();
         await Expect(App.ItemTitles).ToHaveTextAsync(["Wii U"]);
         await App.OpenAsync("/consoles");
         await Expect(App.ItemTitles).ToHaveTextAsync(["Wii U"]);
@@ -97,11 +98,11 @@ public sealed class ConsoleDetailsTests(TestEnvironment environment) : Playwrigh
         await user.AddAsync(Items.Console("Wii"));
         await App.OpenAsync("/consoles");
 
-        await App.Item("Wii").DeleteButton.ClickAsync();
-        var question = App.Dialog("Delete");
+        var question = await App.AskToDeleteAsync("Wii");
         await Expect(question.Root.GetByText("Are you sure you want to delete 'Wii'?")).ToBeVisibleAsync();
         await question.ConfirmAsync("Cancel");
 
+        await Expect(App.Dialog("Wii").Button("Edit")).ToBeVisibleAsync();
         await App.OpenAsync("/consoles");
         await Expect(App.ItemTitles).ToHaveTextAsync(["Wii"]);
     }

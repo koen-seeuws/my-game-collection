@@ -1,6 +1,6 @@
 @* The buttons below a form in a dialog. *@
 <MudButton Disabled="IsSaving" OnClick="OnCancel">Cancel</MudButton>
-<MudButton ButtonType="ButtonType.Submit" form="@FormId" Variant="Variant.Filled" Color="Color.Primary" Disabled="IsSaving">
+<MudButton ButtonType="ButtonType.Submit" form="@FormId" Variant="Variant.Filled" Color="Color.Primary" Disabled="IsSaving || IsDeleting">
     @if (IsSaving)
     {
         <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
@@ -17,6 +17,9 @@
     [Parameter, EditorRequired] public string FormId { get; set; } = string.Empty;
 
     [Parameter, EditorRequired] public bool IsSaving { get; set; }
+
+    /// <summary>Whether what the form is about is being deleted right now, so there is nothing to save.</summary>
+    [Parameter] public bool IsDeleting { get; set; }
 
     [Parameter, EditorRequired] public EventCallback OnCancel { get; set; }
 }

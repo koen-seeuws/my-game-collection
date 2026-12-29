@@ -74,16 +74,10 @@ public partial class Accessories : IDisposable
         ItemPicturesModel.ForNew(CollectionItemType.Accessory));
 
     private Task OpenAccessoryAsync(GetMyAccessoriesResponse accessory) => ShowAccessoryDialogAsync(accessory.Name, AccessoryFormModel.From(accessory),
-        ItemPicturesModel.From(accessory));
+        ItemPicturesModel.From(accessory), () => DeleteAccessoryAsync(accessory));
 
-    private async Task DeleteAccessoryAsync(GetMyAccessoriesResponse accessory)
-    {
-        var confirmed = await DialogService.ShowMessageBoxAsync("Delete",
-            $"Are you sure you want to delete '{accessory.Name}'?", yesText: "Delete", cancelText: "Cancel") == true;
-
-        if (confirmed)
-            await ExecuteAsync(() => AccessoriesApi.DeleteAccessoryAsync(accessory.Key), $"'{accessory.Name}' deleted.");
-    }
+    private Task<bool> DeleteAccessoryAsync(GetMyAccessoriesResponse accessory) =>
+        ExecuteAsync(() => AccessoriesApi.DeleteAccessoryAsync(accessory.Key), $"'{accessory.Name}' deleted.");
 
     private async Task AcquireAccessoryAsync(GetMyAccessoriesResponse accessory)
     {
@@ -100,15 +94,18 @@ public partial class Accessories : IDisposable
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
         }), $"'{accessory.Name}' is now part of the collection!");
+        await LoadAsync();
     }
 
     /// <summary>Shows the accessory form; an existing accessory opens read-only, with its pictures.</summary>
-    private Task ShowAccessoryDialogAsync(string title, AccessoryFormModel model, ItemPicturesModel pictures)
+    private Task ShowAccessoryDialogAsync(string title, AccessoryFormModel model, ItemPicturesModel pictures,
+        Func<Task<bool>>? onDelete = null)
     {
         var parameters = new DialogParameters<AccessoryDialog>
         {
             { d => d.Model, model },
             { d => d.ReadOnly, !pictures.IsNew },
+            { d => d.OnDelete, onDelete },
             { d => d.Pictures, pictures },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
             { d => d.Platforms, PlatformsInUse() },
@@ -118,16 +115,19 @@ public partial class Accessories : IDisposable
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
     }
 
-    private async Task ExecuteAsync(Func<Task> call, string successMessage)
+    /// <returns>Whether it worked, or the accessory no longer exists. Otherwise it can be tried again.</returns>
+    private async Task<bool> ExecuteAsync(Func<Task> call, string successMessage)
     {
         try
         {
             await call();
             Snackbar.Add(successMessage, Severity.Success);
+            return true;
         }
         catch (KeyNotFoundException)
         {
             Snackbar.Add("That accessory no longer exists.", Severity.Warning);
+            return true;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -139,7 +139,7 @@ public partial class Accessories : IDisposable
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 
-        await LoadAsync();
+        return false;
     }
 
     // ---- Filtering and sorting ----

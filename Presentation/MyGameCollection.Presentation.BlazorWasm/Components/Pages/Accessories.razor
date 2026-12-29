@@ -98,8 +98,7 @@ else
                           OwnPicture="pictures.ShownKey is not null"
                           Icon="@accessory.Type.ToIcon()" Logo="true" Status="accessory.Status" Notes="@accessory.Notes"
                           PurchasePrice="accessory.PurchasePrice" PurchaseDate="accessory.PurchaseDate"
-                          OnOpen="() => OpenAccessoryAsync(accessory)" OnDelete="() => DeleteAccessoryAsync(accessory)"
-                          OnAcquire="() => AcquireAccessoryAsync(accessory)">
+                          OnOpen="() => OpenAccessoryAsync(accessory)" OnAcquire="() => AcquireAccessoryAsync(accessory)">
                     <Badge>
                         @if (accessory.Quantity > 1)
                         {

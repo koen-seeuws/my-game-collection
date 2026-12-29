@@ -272,6 +272,12 @@ body::after {
     border-bottom: 1px solid var(--neon-line);
 }
 
+/* The buttons below a dialog go on a second row when they don't fit, e.g. on a phone. */
+.mud-dialog .mud-dialog-actions {
+    flex-wrap: wrap;
+    row-gap: 8px;
+}
+
 .mud-popover {
     background: #0B1733 !important;
     border: 1px solid var(--neon-line-strong);

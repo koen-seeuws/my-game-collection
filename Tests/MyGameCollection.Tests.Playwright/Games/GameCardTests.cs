@@ -48,6 +48,17 @@ public sealed class GameCardTests(TestEnvironment environment) : PlaywrightTest(
     }
 
     [Fact]
+    public async Task Card_OnlyOffersToOpenTheGame()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste") with { PurchasePrice = 39.95m, Notes = "From the flea market." });
+        await App.OpenAsync("/games");
+
+        await Expect(App.Item("Celeste").OpenButton).ToBeVisibleAsync();
+        await Expect(App.Item("Celeste").Buttons).ToHaveCountAsync(1);
+    }
+
+    [Fact]
     public async Task Card_ShowsThePricePaid()
     {
         var user = await SignInAsync();

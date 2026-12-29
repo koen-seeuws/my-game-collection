@@ -7,7 +7,7 @@
 @* Adds or edits an add-on (DLC, expansion...) of a game, prefilled from IGDB's add-ons of that game when it knows them. *@
 <MudDialog>
     <DialogContent>
-        <div inert="@IsSaving">
+        <div inert="@(IsSaving || IsDeleting)">
             @if (_catalogLoading)
             {
                 <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
@@ -145,7 +145,11 @@
         </div>
     </DialogContent>
     <DialogActions>
-        <FormButtons FormId="@_formId" IsSaving="IsSaving" OnCancel="() => MudDialog.Cancel()" />
+        @if (OnDelete is not null)
+        {
+            <DeleteButton Class="me-auto" Disabled="IsSaving" IsDeleting="IsDeleting" OnClick="DeleteAsync" />
+        }
+        <FormButtons FormId="@_formId" IsSaving="IsSaving" IsDeleting="IsDeleting" OnCancel="() => MudDialog.Cancel()" />
     </DialogActions>
 </MudDialog>
 

@@ -104,13 +104,13 @@ public sealed class OpenCollectionTests(TestEnvironment environment) : SharingTe
         var (owner, member) = await SignInAsMemberAsync(CollectionRole.Editor);
         await owner.AddAsync(Items.Game("Celeste"));
         await OpenCollectionOfAsync(owner, "/games");
-        await Expect(App.Item("Celeste").DeleteButton).ToBeVisibleAsync();
+        var question = await App.AskToDeleteAsync("Celeste");
 
         await owner.ChangeRoleOfAsync(member, CollectionRole.Viewer);
-        await App.Item("Celeste").DeleteButton.ClickAsync();
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("You can look at this collection, but not change it.");
+        await Expect(App.Dialog("Celeste").Root).ToBeVisibleAsync();
         (await owner.GetGamesAsync()).Should().ContainSingle(game => game.Title == "Celeste");
     }
 }

@@ -48,11 +48,6 @@
             </MudTooltip>
         }
         <MudIconButton Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" aria-label="Open" OnClick="OnOpen" />
-        @if (Collection.CanEdit)
-        {
-            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" aria-label="Delete"
-                           OnClick="OnDelete" />
-        }
     </MudCardActions>
 </MudCard>
 
@@ -85,10 +80,9 @@
     /// <summary>Details below the title, e.g. region and completeness chips.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Shows the item read-only; it can be edited from there.</summary>
+    /// <summary>Shows the item read-only; it can be edited and deleted from there.</summary>
     [Parameter] public EventCallback OnOpen { get; set; }
 
-    /// <summary>Only offered to somebody who may change the open collection, like <see cref="OnAcquire"/>.</summary>
-    [Parameter] public EventCallback OnDelete { get; set; }
+    /// <summary>Only offered to somebody who may change the open collection.</summary>
     [Parameter] public EventCallback OnAcquire { get; set; }
 }

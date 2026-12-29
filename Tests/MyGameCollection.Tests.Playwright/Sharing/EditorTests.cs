@@ -86,8 +86,8 @@ public sealed class EditorTests(TestEnvironment environment) : SharingTest(envir
         await owner.AddAsync(Items.Game("Celeste"));
         await OpenCollectionOfAsync(owner, "/games");
 
-        await App.Item("Celeste").DeleteButton.ClickAsync();
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        var question = await App.AskToDeleteAsync("Celeste");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("'Celeste' deleted.");
         await Expect(App.ItemTitles).ToHaveCountAsync(0);
