@@ -43,6 +43,7 @@ public record GetMyAccessoriesQueryHandler : IQueryHandler<GetMyAccessoriesQuery
                 PurchaseDate = accessory.PurchaseDate,
                 PurchasePrice = seesPricesAndNotes ? accessory.PurchasePrice : null,
                 PurchaseOrigin = accessory.PurchaseOrigin,
+                AddedAt = accessory.AddedAt,
                 Notes = seesPricesAndNotes ? accessory.Notes : null,
                 ThumbnailUrl = accessory.ThumbnailUrl,
                 PictureKeys = accessory.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),

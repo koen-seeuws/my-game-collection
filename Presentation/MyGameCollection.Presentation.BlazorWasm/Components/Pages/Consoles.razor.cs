@@ -17,6 +17,7 @@ public partial class Consoles : IDisposable
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Consoles> Logger { get; set; } = default!;
 
+    /// <summary>In the order they were added.</summary>
     private IReadOnlyList<GetMyConsolesResponse> _consoles = [];
 
     /// <summary>The user's games, needed to count the owned games per console.</summary>
@@ -58,8 +59,8 @@ public partial class Consoles : IDisposable
 
     /// <summary>Platform names already in use, suggested first when entering a console.</summary>
     private List<string> PlatformsInUse() =>
-        _consoles.Select(c => c.Name)
-            .Concat(_games.Select(g => g.Platform))
+        _consoles.OrderBy(c => c.Manufacturer).ThenBy(c => c.Name).Select(c => c.Name)
+            .Concat(_games.Select(g => g.Platform).Order())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -137,7 +138,7 @@ public partial class Consoles : IDisposable
 
     // ---- Filtering and sorting ----
 
-    private enum ConsoleSort { Manufacturer, Name, ReleaseDate, GameCount }
+    private enum ConsoleSort { Manufacturer, Name, ReleaseDate, GameCount, RecentlyAdded }
 
     private string? _search;
     private CollectionStatus? _statusFilter;
@@ -153,9 +154,11 @@ public partial class Consoles : IDisposable
 
             return _sort switch
             {
-                ConsoleSort.Name => consoles.OrderBy(c => c.Name),
-                ConsoleSort.ReleaseDate => consoles.OrderBy(c => c.ReleaseDate is null).ThenBy(c => c.ReleaseDate).ThenBy(c => c.Name),
-                ConsoleSort.GameCount => consoles.OrderByDescending(GameCount).ThenBy(c => c.Name),
+                ConsoleSort.Name => consoles.OrderBy(c => c.Name).ThenBy(c => c.Manufacturer),
+                ConsoleSort.ReleaseDate => consoles.OrderBy(c => c.ReleaseDate is null).ThenBy(c => c.ReleaseDate).ThenBy(c => c.Name).ThenBy(c => c.Manufacturer),
+                ConsoleSort.GameCount => consoles.OrderByDescending(GameCount).ThenBy(c => c.Name).ThenBy(c => c.Manufacturer),
+                // The ones without a date come last; the list tells in which order those were added.
+                ConsoleSort.RecentlyAdded => consoles.Reverse().OrderByDescending(c => c.AddedAt),
                 _ => consoles.OrderBy(c => c.Manufacturer).ThenBy(c => c.ReleaseDate is null).ThenBy(c => c.ReleaseDate).ThenBy(c => c.Name)
             };
         }

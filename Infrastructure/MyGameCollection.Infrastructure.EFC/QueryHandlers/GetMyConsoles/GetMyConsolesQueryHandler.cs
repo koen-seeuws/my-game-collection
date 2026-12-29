@@ -24,7 +24,8 @@ public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IRea
 
         return await _dbContext.Consoles
             .Where(console => console.GameCollection.Owner.ToUpper() == owner.ToUpper())
-            .OrderBy(console => console.Manufacturer).ThenBy(console => console.Name)
+            // In the order they were added.
+            .OrderBy(console => console.Id)
             .Select(console => new GetMyConsolesQueryReply
             {
                 Key = console.Key,
@@ -40,6 +41,7 @@ public record GetMyConsolesQueryHandler : IQueryHandler<GetMyConsolesQuery, IRea
                 PurchaseDate = console.PurchaseDate,
                 PurchasePrice = seesPricesAndNotes ? console.PurchasePrice : null,
                 PurchaseOrigin = console.PurchaseOrigin,
+                AddedAt = console.AddedAt,
                 Notes = seesPricesAndNotes ? console.Notes : null,
                 ThumbnailUrl = console.ThumbnailUrl,
                 PictureKeys = console.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),

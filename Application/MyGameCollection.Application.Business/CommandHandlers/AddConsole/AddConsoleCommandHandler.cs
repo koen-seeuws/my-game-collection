@@ -15,14 +15,16 @@ public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand>
     private readonly IRepository<GameConsole, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly EditableCollections _editableCollections;
+    private readonly TimeProvider _time;
     private readonly ILogger<AddConsoleCommandHandler> _logger;
 
     public AddConsoleCommandHandler(IRepository<GameConsole, Guid> repository, IPictureStorageService pictureStorage,
-        EditableCollections editableCollections, ILogger<AddConsoleCommandHandler> logger)
+        EditableCollections editableCollections, TimeProvider time, ILogger<AddConsoleCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
         _editableCollections = editableCollections;
+        _time = time;
         _logger = logger;
     }
 
@@ -46,7 +48,8 @@ public class AddConsoleCommandHandler : ICommandHandler<AddConsoleCommand>
             purchaseOrigin: command.PurchaseOrigin,
             notes: command.Notes,
             thumbnailUrl: command.ThumbnailUrl,
-            catalogId: command.CatalogId);
+            catalogId: command.CatalogId,
+            addedAt: _time.GetUtcNow().UtcDateTime);
 
         List<Guid> added = [];
         try

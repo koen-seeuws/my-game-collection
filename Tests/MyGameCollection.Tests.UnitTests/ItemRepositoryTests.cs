@@ -13,6 +13,8 @@ namespace MyGameCollection.Tests.UnitTests;
 /// <summary>Storing games, consoles and accessories one by one, on a migrated SQLite database.</summary>
 public sealed class ItemRepositoryTests : IDisposable
 {
+    private static readonly DateTime AddedAt = new(2026, 12, 23, 22, 30, 15, DateTimeKind.Utc);
+
     private readonly string _folder = Directory.CreateTempSubdirectory("mgc-item-repositories-").FullName;
     private readonly DbContextOptions<GameCollectionDbContext> _options;
 
@@ -38,7 +40,7 @@ public sealed class ItemRepositoryTests : IDisposable
                 region: Region.NtscJ, condition: ItemCondition.Mint, completeness: Completeness.CompleteInBox, status: CollectionStatus.Owned,
                 releaseDate: new ReleaseDate(2017, 10, 27), purchaseDate: new DateOnly(2018, 1, 2), purchasePrice: 49.99m,
                 purchaseOrigin: PurchaseOrigin.Secondhand, playStatus: PlayStatus.Completed, completedOn: new DateOnly(2018, 3, 4),
-                notes: "Traded.", thumbnailUrl: "https://images.igdb.com/cover.jpg", catalogId: 26758)
+                notes: "Traded.", thumbnailUrl: "https://images.igdb.com/cover.jpg", catalogId: 26758, addedAt: AddedAt)
             .AddPicture("image/jpeg").AddPicture("image/png")
             .AddAddOn("Balloon World", AddOnType.Expansion, GameFormat.Digital, ItemCondition.Mint, Completeness.Sealed, CollectionStatus.Wishlist,
                 new ReleaseDate(2018, 2), new DateOnly(2018, 5, 6), 1.5m, notes: "Free.", thumbnailUrl: "https://images.igdb.com/dlc.jpg", catalogId: 7)
@@ -53,7 +55,8 @@ public sealed class ItemRepositoryTests : IDisposable
         var console = GameConsole.Create(Owner, "PlayStation", "Sony", model: "SCPH-5502", colour: "Grey", region: Region.NtscJ,
                 condition: ItemCondition.Mint, completeness: Completeness.CompleteInBox, status: CollectionStatus.Owned,
                 releaseDate: new ReleaseDate(1995), purchaseDate: new DateOnly(2018, 1, 2), purchasePrice: 80m,
-                purchaseOrigin: PurchaseOrigin.Secondhand, notes: "Modded.", thumbnailUrl: "https://images.igdb.com/ps.jpg", catalogId: 7)
+                purchaseOrigin: PurchaseOrigin.Secondhand, notes: "Modded.", thumbnailUrl: "https://images.igdb.com/ps.jpg", catalogId: 7,
+                addedAt: AddedAt)
             .AddPicture("image/jpeg").AddPicture("image/png");
 
         await StoresAsync(c => new GameConsoleRepository(c), console.SelectThumbnail(console.Pictures.All[0].Key));
@@ -65,10 +68,28 @@ public sealed class ItemRepositoryTests : IDisposable
         var accessory = Accessory.Create(Owner, "DualShock 2", AccessoryType.Storage, platform: "PlayStation 2", manufacturer: "Sony",
                 model: "SCPH-10010", colour: "Ocean Blue", quantity: 3, region: Region.NtscJ, condition: ItemCondition.Mint,
                 completeness: Completeness.CompleteInBox, status: CollectionStatus.Owned, purchaseDate: new DateOnly(2018, 1, 2),
-                purchasePrice: 25m, purchaseOrigin: PurchaseOrigin.New, notes: "One drifts.", thumbnailUrl: "https://example.com/ds2.jpg")
+                purchasePrice: 25m, purchaseOrigin: PurchaseOrigin.New, notes: "One drifts.", thumbnailUrl: "https://example.com/ds2.jpg",
+                addedAt: AddedAt)
             .AddPicture("image/jpeg").AddPicture("image/png");
 
         await StoresAsync(c => new AccessoryRepository(c), accessory.SelectThumbnail(accessory.Pictures.All[1].Key));
+    }
+
+    [Fact]
+    public async Task When_an_item_was_added_stays_the_same_when_it_is_saved_again()
+    {
+        var known = SomeGame("Known") with { AddedAt = AddedAt };
+        var unknown = SomeGame("Unknown");
+        foreach (var game in new[] { known, unknown })
+        {
+            await SaveAsync(c => new GameRepository(c), game);
+            await SaveAsync(c => new GameRepository(c), game with { Title = "Changed", AddedAt = AddedAt.AddDays(1) });
+        }
+
+        var stored = (await LoadAsync(c => new GameRepository(c), known.Key))!;
+        stored.Title.Should().Be("Changed");
+        stored.AddedAt.Should().Be(AddedAt).And.BeIn(DateTimeKind.Utc);
+        (await LoadAsync(c => new GameRepository(c), unknown.Key))!.AddedAt.Should().BeNull();
     }
 
     [Fact]

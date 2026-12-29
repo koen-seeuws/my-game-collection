@@ -40,6 +40,7 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
         var details = await App.OpenDetailsAsync(item);
 
         await Expect(details.Detail("Condition")).ToHaveTextAsync("Good");
+        await Expect(details.Detail("Added on")).ToBeVisibleAsync();
         await Expect(details.Button("Close")).ToBeVisibleAsync();
         await Expect(details.Detail("Price paid")).ToHaveCountAsync(0);
         await Expect(details.Root).Not.ToContainTextAsync("From the flea market.");

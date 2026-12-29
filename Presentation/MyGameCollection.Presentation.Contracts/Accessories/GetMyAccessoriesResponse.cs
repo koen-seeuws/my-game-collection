@@ -18,6 +18,10 @@ public record GetMyAccessoriesResponse
     public DateOnly? PurchaseDate { get; init; }
     public decimal? PurchasePrice { get; init; }
     public PurchaseOrigin? PurchaseOrigin { get; init; }
+
+    /// <summary>When it was added, in UTC. Empty when that is not known.</summary>
+    public DateTime? AddedAt { get; init; }
+
     public string? Notes { get; init; }
     public string? ThumbnailUrl { get; init; }
 

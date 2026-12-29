@@ -108,6 +108,8 @@ public sealed class ConsolesPageTests(TestEnvironment environment) : PlaywrightT
     [InlineData("System", "Dreamcast", "GameCube", "NES", "PlayStation")]
     [InlineData("Release date", "NES", "Dreamcast", "GameCube", "PlayStation")]
     [InlineData("Most games", "PlayStation", "GameCube", "Dreamcast", "NES")]
+    // Unknown comes last.
+    [InlineData("Recently added", "NES", "Dreamcast", "GameCube", "PlayStation")]
     public async Task SortBy_OrdersTheConsoles(string sort, params string[] expected)
     {
         var user = await SignInAsync();
@@ -118,10 +120,28 @@ public sealed class ConsolesPageTests(TestEnvironment environment) : PlaywrightT
         await user.AddAsync(Items.Game("Rayman", "PlayStation"));
         await user.AddAsync(Items.Game("Spyro the Dragon", "PlayStation"));
         await user.AddAsync(Items.Game("Pikmin", "GameCube"));
+        await user.SetAddedAtAsync("PlayStation", null);
+        await user.SetAddedAtAsync("GameCube", null);
         await App.OpenAsync("/consoles");
 
         await App.SortByAsync(sort);
 
         await Expect(App.ItemTitles).ToHaveTextAsync(expected);
+    }
+
+    [Theory]
+    [InlineData("System")]
+    [InlineData("Release date")]
+    [InlineData("Most games")]
+    public async Task SortBy_SameSystemOfSeveralManufacturers_PutsTheManufacturersInOrder(string sort)
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Console("3DO", "Panasonic"));
+        await user.AddAsync(Items.Console("3DO", "GoldStar"));
+        await App.OpenAsync("/consoles");
+
+        await App.SortByAsync(sort);
+
+        await Expect(App.Item("3DO").Subtitle).ToHaveTextAsync(["GoldStar", "Panasonic"]);
     }
 }

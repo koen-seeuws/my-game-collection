@@ -30,7 +30,8 @@ public partial record Game
         DateOnly? completedOn = null,
         string? notes = null,
         string? thumbnailUrl = null,
-        long? catalogId = null)
+        long? catalogId = null,
+        DateTime? addedAt = null)
     {
         return ItemValidation.Validated(new Game
         {
@@ -59,7 +60,8 @@ public partial record Game
             CompletedOn = completedOn,
             Notes = notes,
             ThumbnailUrl = thumbnailUrl,
-            CatalogId = catalogId
+            CatalogId = catalogId,
+            AddedAt = addedAt
         });
     }
 }

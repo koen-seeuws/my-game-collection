@@ -24,7 +24,8 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyL
 
         var games = await _dbContext.Games
             .Where(game => game.GameCollection.Owner.ToUpper() == owner.ToUpper())
-            .OrderBy(game => game.Platform).ThenBy(game => game.Title)
+            // In the order they were added.
+            .OrderBy(game => game.Id)
             .Select(game => new GetMyGamesQueryReply
             {
                 Key = game.Key,
@@ -46,6 +47,7 @@ public record GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, IReadOnlyL
                 PurchaseDate = game.PurchaseDate,
                 PurchasePrice = seesPricesAndNotes ? game.PurchasePrice : null,
                 PurchaseOrigin = game.PurchaseOrigin,
+                AddedAt = game.AddedAt,
                 PlayStatus = game.PlayStatus,
                 CompletedOn = game.CompletedOn,
                 Notes = seesPricesAndNotes ? game.Notes : null,

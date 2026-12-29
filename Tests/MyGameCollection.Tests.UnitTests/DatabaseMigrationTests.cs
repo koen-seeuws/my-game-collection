@@ -1,3 +1,4 @@
+using FluentMigrator.Runner;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -42,11 +43,13 @@ public sealed class DatabaseMigrationTests : IDisposable
         CreateWithEntityFramework(database);
         var expected = DescribeSchema(database);
         UndoTheChangesSinceTheMigrations(database);
+        var migrated = ConnectionString("migrated.db");
+        DatabaseMigrator.MigrateUp(migrated, DatabaseProvider.Sqlite);
 
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(expected);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L);
+        AppliedVersions(database).Should().Equal(AppliedVersions(migrated));
     }
 
     [Fact]
@@ -55,11 +58,12 @@ public sealed class DatabaseMigrationTests : IDisposable
         var database = ConnectionString("twice.db");
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
         var once = DescribeSchema(database);
+        var versions = AppliedVersions(database);
 
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L);
+        AppliedVersions(database).Should().NotBeEmpty().And.Equal(versions);
     }
 
     [Fact]
@@ -82,6 +86,66 @@ public sealed class DatabaseMigrationTests : IDisposable
         save.CommandText = "DELETE FROM \"VersionInfo\"";
 
         save.Invoking(c => c.ExecuteNonQuery()).Should().NotThrow("the write-ahead log is on");
+    }
+
+    [Fact]
+    public void When_the_items_there_are_were_added_is_not_known()
+    {
+        var database = ConnectionString("added-at.db");
+        Migrate(database, runner => runner.MigrateUp(10));
+        var before = DescribeSchema(database);
+        Execute(database, """
+            INSERT INTO "GameCollections" ("Id", "Owner") VALUES (1, 'ALICE');
+            INSERT INTO "Games" ("Key", "Title", "Platform", "Genres", "Developers", "Publishers", "Format",
+                    "SinglePlayer", "Multiplayer", "CouchCoop", "OnlineCoop", "SplitScreen", "Region", "Condition", "Completeness", "Status", "GameCollectionId")
+                VALUES ('11111111-1111-1111-1111-111111111111', 'Celeste', 'PC', '[]', '[]', '[]', 'Digital',
+                    1, 0, 0, 0, 0, 'Pal', 'Good', 'Loose', 'Owned', 1);
+            INSERT INTO "Consoles" ("Key", "Name", "Manufacturer", "Region", "Condition", "Completeness", "Status", "GameCollectionId")
+                VALUES ('22222222-2222-2222-2222-222222222222', 'GameCube', 'Nintendo', 'Pal', 'Good', 'Loose', 'Owned', 1);
+            INSERT INTO "Accessories" ("Key", "Name", "Type", "Quantity", "Region", "Condition", "Completeness", "Status", "GameCollectionId")
+                VALUES ('33333333-3333-3333-3333-333333333333', 'WaveBird', 'Controller', 1, 'Pal', 'Good', 'Loose', 'Owned', 1);
+            """);
+
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+        Texts(database, """SELECT "AddedAt" FROM "Games" UNION ALL SELECT "AddedAt" FROM "Consoles" UNION ALL SELECT "AddedAt" FROM "Accessories" """)
+            .Should().Equal(null, null, null);
+        Migrate(database, runner => runner.MigrateDown(10));
+
+        DescribeSchema(database).Should().Equal(before);
+        Texts(database, """SELECT "Title" FROM "Games" UNION ALL SELECT "Name" FROM "Consoles" UNION ALL SELECT "Name" FROM "Accessories" """)
+            .Should().Equal("Celeste", "GameCube", "WaveBird");
+    }
+
+    private static void Migrate(string connectionString, Action<IMigrationRunner> migrate)
+    {
+        using var services = new ServiceCollection().AddFluentMigratorCore()
+            .ConfigureRunner(runner => runner.AddSQLite().WithGlobalConnectionString(connectionString)
+                .ScanIn(typeof(DatabaseMigrator).Assembly).For.Migrations())
+            .BuildServiceProvider();
+        migrate(services.GetRequiredService<IMigrationRunner>());
+    }
+
+    private static void Execute(string connectionString, string sql)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    private static List<string?> Texts(string connectionString, string sql)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        using var reader = command.ExecuteReader();
+
+        var texts = new List<string?>();
+        while (reader.Read())
+            texts.Add(reader.IsDBNull(0) ? null : reader.GetString(0));
+        return texts;
     }
 
     private string ConnectionString(string fileName) => $"Data Source={Path.Combine(_directory, fileName)}";
@@ -109,6 +173,9 @@ public sealed class DatabaseMigrationTests : IDisposable
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
+            ALTER TABLE "Games" DROP COLUMN "AddedAt";
+            ALTER TABLE "Consoles" DROP COLUMN "AddedAt";
+            ALTER TABLE "Accessories" DROP COLUMN "AddedAt";
             DROP TABLE "Registrations"; DROP TABLE "EmailChanges"; DROP TABLE "PreviousEmails";
             DROP TABLE "GamePictures"; DROP TABLE "ConsolePictures"; DROP TABLE "AccessoryPictures"; DROP TABLE "CollectionMembers";
             ALTER TABLE "Games" ADD COLUMN "Position" INTEGER NOT NULL DEFAULT 0;

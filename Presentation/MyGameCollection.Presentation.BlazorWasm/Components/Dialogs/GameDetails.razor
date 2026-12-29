@@ -71,6 +71,10 @@
                     <DetailField Label="Condition">@Model.Condition.ToDisplayName()</DetailField>
                 }
             }
+            @if (Model.AddedAt is { } added)
+            {
+                <DetailField Label="Added on">@DisplayNames.Date(DateOnly.FromDateTime(added.ToLocalTime()))</DetailField>
+            }
 
             @if (Owned)
             {

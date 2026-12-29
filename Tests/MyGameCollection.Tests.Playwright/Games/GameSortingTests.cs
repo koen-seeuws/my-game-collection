@@ -10,6 +10,7 @@ public sealed class GameSortingTests(TestEnvironment environment) : PlaywrightTe
     // Only known by its year comes before the dates in that year; unknown comes last.
     [InlineData("Release date", "Celeste", "Bayonetta", "animal Crossing", "Doom")]
     [InlineData("Recently purchased", "Doom", "animal Crossing", "Bayonetta", "Celeste")]
+    [InlineData("Recently added", "animal Crossing", "Doom", "Celeste", "Bayonetta")]
     // Free comes before unknown.
     [InlineData("Price paid", "animal Crossing", "Bayonetta", "Doom", "Celeste")]
     // Completed without a date comes after those with one, but before what was not completed.
@@ -50,6 +51,48 @@ public sealed class GameSortingTests(TestEnvironment environment) : PlaywrightTe
         await App.SortByAsync(sort);
 
         await App.ExpectGamesAsync(expected);
+    }
+
+    [Fact]
+    public async Task SortBy_RecentlyAdded_PutsWhatHasNoDateLast()
+    {
+        var user = await SignInAsync();
+        foreach (var title in new[] { "Celeste", "Bayonetta", "Doom", "Hades", "Pikmin", "Tunic" })
+            await user.AddAsync(Items.Game(title));
+        // From before the app kept track of it: only the order is known.
+        await user.SetAddedAtAsync("Celeste", null);
+        await user.SetAddedAtAsync("Bayonetta", null);
+        // The date decides, and at the same moment the order in which they were added.
+        await user.SetAddedAtAsync("Doom", new DateTime(2026, 12, 24, 0, 0, 0, DateTimeKind.Utc));
+        await user.SetAddedAtAsync("Hades", new DateTime(2026, 12, 23, 22, 30, 0, DateTimeKind.Utc));
+        await user.SetAddedAtAsync("Pikmin", new DateTime(2026, 12, 23, 22, 30, 0, DateTimeKind.Utc));
+        await user.SetAddedAtAsync("Tunic", new DateTime(2026, 12, 23, 22, 29, 59, DateTimeKind.Utc));
+        await App.OpenAsync("/games");
+
+        await App.SortByAsync("Recently added");
+
+        await App.ExpectGamesAsync("Doom", "Pikmin", "Hades", "Tunic", "Bayonetta", "Celeste");
+    }
+
+    [Theory]
+    [InlineData("Title")]
+    [InlineData("Release date")]
+    [InlineData("Recently purchased")]
+    [InlineData("Price paid")]
+    [InlineData("Recently completed")]
+    public async Task SortBy_SameGameOnSeveralPlatforms_PutsThePlatformsInOrder(string sort)
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste", "PC"));
+        await user.AddAsync(Items.Game("Celeste", "PlayStation 4"));
+        await user.AddAsync(Items.Game("Celeste", "Nintendo Switch"));
+        await App.OpenAsync("/games");
+        await App.ExpectGamesAsync("Celeste", "Celeste", "Celeste");
+
+        if (sort != "Title")
+            await App.SortByAsync(sort);
+
+        await Expect(App.Item("Celeste").Subtitle).ToHaveTextAsync(["Nintendo Switch", "PC", "PlayStation 4"]);
     }
 
     [Fact]

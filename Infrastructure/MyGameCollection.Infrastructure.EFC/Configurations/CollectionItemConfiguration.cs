@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using MyGameCollection.Infrastructure.EFC.DataModel;
 
 namespace MyGameCollection.Infrastructure.EFC.Configurations;
@@ -11,6 +12,10 @@ internal static class CollectionItemConfiguration
     {
         builder.ConfigureItemRow();
         builder.Property(i => i.Region).HasConversion<string>().HasMaxLength(20);
+
+        // Stored in UTC; SQLite forgets the kind, so restore it when reading.
+        builder.Property(i => i.AddedAt).HasConversion(new ValueConverter<DateTime, DateTime>(
+            v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc)));
 
         builder.HasOne(i => i.GameCollection)
             .WithMany()

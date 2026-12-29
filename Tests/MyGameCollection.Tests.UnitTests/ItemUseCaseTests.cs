@@ -39,6 +39,7 @@ public sealed class ItemUseCaseTests : IDisposable
 
     private readonly string _folder = Directory.CreateTempSubdirectory("mgc-item-use-cases-").FullName;
     private readonly FakeUserContext _user = new();
+    private readonly FakeTime _time = new(new DateTimeOffset(2026, 12, 23, 22, 30, 0, TimeSpan.Zero));
     private readonly ServiceProvider _services;
 
     public ItemUseCaseTests()
@@ -49,6 +50,7 @@ public sealed class ItemUseCaseTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IUserContext>(_user);
+        services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IPictureStorageService, NoPictureStorage>();
         services.AddGameCollectionApplicationServices();
         services.AddSqlLitePersistenceServices(new ConfigurationBuilder()
@@ -152,6 +154,46 @@ public sealed class ItemUseCaseTests : IDisposable
         (await Dispatcher.QueryAsync(new GetMyAccessoriesQuery())).Select(a => a.Name)
             .Should().Equal(["Super Scope", "Link cable", "Rumble Pak"], "they stay in the order they were added");
     }
+
+    [Fact]
+    public async Task Games_and_consoles_are_in_the_order_they_were_added()
+    {
+        await Dispatcher.SendAsync(new AddGameCommand { Title = "Tetris", Platform = "Game Boy" });
+        await Dispatcher.SendAsync(new AddGameCommand { Title = "Pikmin", Platform = "GameCube" });
+        await Dispatcher.SendAsync(new AddGameCommand { Title = "Celeste", Platform = "Game Boy" });
+        await Dispatcher.SendAsync(new AddConsoleCommand { Name = "PlayStation", Manufacturer = "Sony" });
+        await Dispatcher.SendAsync(new AddConsoleCommand { Name = "Wii", Manufacturer = "Nintendo" });
+        await Dispatcher.SendAsync(new AddConsoleCommand { Name = "GameCube", Manufacturer = "Nintendo" });
+
+        (await Dispatcher.QueryAsync(new GetMyGamesQuery())).Select(g => g.Title).Should().Equal("Tetris", "Pikmin", "Celeste");
+        (await Dispatcher.QueryAsync(new GetMyConsolesQuery())).Select(c => c.Name).Should().Equal("PlayStation", "Wii", "GameCube");
+    }
+
+    [Fact]
+    public async Task When_an_item_was_added_never_changes()
+    {
+        var added = _time.GetUtcNow().UtcDateTime;
+        var items = await AddItemsAsync();
+        (await AddedAtAsync()).Should().Equal(added, added, added);
+
+        var commands = Commands(items);
+        foreach (var change in new[] { "AcquireGame", "UpdateGame", "AcquireConsole", "UpdateConsole", "AcquireAccessory", "UpdateAccessory" })
+        {
+            _time.Advance(TimeSpan.FromDays(1));
+            await Dispatcher.SendAsync(commands[$"{change}Command"]);
+        }
+
+        (await AddedAtAsync()).Should().Equal(added, added, added);
+        (await Dispatcher.QueryAsync(new GetMyGamesQuery())).Single().AddedAt!.Value.Kind.Should().Be(DateTimeKind.Utc);
+    }
+
+    /// <summary>When the current user's game, console and accessory were added.</summary>
+    private async Task<IReadOnlyList<DateTime?>> AddedAtAsync() =>
+    [
+        (await Dispatcher.QueryAsync(new GetMyGamesQuery())).Single().AddedAt,
+        (await Dispatcher.QueryAsync(new GetMyConsolesQuery())).Single().AddedAt,
+        (await Dispatcher.QueryAsync(new GetMyAccessoriesQuery())).Single().AddedAt
+    ];
 
     /// <summary>The keys of a user's items; ones that don't exist until they are added.</summary>
     private sealed record Items

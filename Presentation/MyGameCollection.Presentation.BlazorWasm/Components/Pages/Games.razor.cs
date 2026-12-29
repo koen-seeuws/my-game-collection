@@ -17,7 +17,9 @@ public partial class Games : IDisposable
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Games> Logger { get; set; } = default!;
 
+    /// <summary>In the order they were added.</summary>
     private IReadOnlyList<GetMyGamesResponse> _games = [];
+
     private IReadOnlyList<string> _platformsInUse = [];
     private bool _loading;
 
@@ -43,8 +45,8 @@ public partial class Games : IDisposable
             var consoles = await ConsolesApi.GetMyConsolesAsync();
 
             // Platform names already in use, suggested first when entering a game.
-            _platformsInUse = consoles.Select(c => c.Name)
-                .Concat(_games.Select(g => g.Platform))
+            _platformsInUse = consoles.OrderBy(c => c.Manufacturer).ThenBy(c => c.Name).Select(c => c.Name)
+                .Concat(_games.Select(g => g.Platform).Order())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
@@ -148,7 +150,7 @@ public partial class Games : IDisposable
 
     // ---- Filtering and sorting ----
 
-    private enum GameSort { Title, ReleaseDate, RecentlyPurchased, Price, RecentlyCompleted }
+    private enum GameSort { Title, ReleaseDate, RecentlyPurchased, RecentlyAdded, Price, RecentlyCompleted }
 
     private string? _search;
     private CollectionStatus? _statusFilter;
@@ -239,13 +241,15 @@ public partial class Games : IDisposable
 
             return _sort switch
             {
-                GameSort.ReleaseDate => games.OrderBy(g => g.ReleaseDate is null).ThenBy(g => g.ReleaseDate).ThenBy(g => g.Title),
-                GameSort.RecentlyPurchased => games.OrderByDescending(g => g.PurchaseDate ?? DateOnly.MinValue).ThenBy(g => g.Title),
-                GameSort.Price => games.OrderByDescending(g => g.PurchasePrice ?? -1).ThenBy(g => g.Title),
+                GameSort.ReleaseDate => games.OrderBy(g => g.ReleaseDate is null).ThenBy(g => g.ReleaseDate).ThenBy(g => g.Title).ThenBy(g => g.Platform),
+                GameSort.RecentlyPurchased => games.OrderByDescending(g => g.PurchaseDate ?? DateOnly.MinValue).ThenBy(g => g.Title).ThenBy(g => g.Platform),
+                // The ones without a date come last; the list tells in which order those were added.
+                GameSort.RecentlyAdded => games.Reverse().OrderByDescending(g => g.AddedAt),
+                GameSort.Price => games.OrderByDescending(g => g.PurchasePrice ?? -1).ThenBy(g => g.Title).ThenBy(g => g.Platform),
                 // Finished games first, the most recent completion first; finished games without a date after those.
                 GameSort.RecentlyCompleted => games.OrderByDescending(g => g.PlayStatus.IsFinished())
-                    .ThenByDescending(g => g.CompletedOn ?? DateOnly.MinValue).ThenBy(g => g.Title),
-                _ => games.OrderBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase)
+                    .ThenByDescending(g => g.CompletedOn ?? DateOnly.MinValue).ThenBy(g => g.Title).ThenBy(g => g.Platform),
+                _ => games.OrderBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(g => g.Platform)
             };
         }
     }

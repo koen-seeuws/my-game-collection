@@ -82,6 +82,8 @@ public sealed class AccessoriesPageTests(TestEnvironment environment) : Playwrig
     [InlineData("Type", "WaveBird", "DualShock 2", "Zapper", "Memory Card", "HDMI Cable")]
     [InlineData("Name", "DualShock 2", "HDMI Cable", "Memory Card", "WaveBird", "Zapper")]
     [InlineData("Recently bought", "HDMI Cable", "DualShock 2", "WaveBird", "Zapper", "Memory Card")]
+    // Unknown comes last.
+    [InlineData("Recently added", "WaveBird", "DualShock 2", "HDMI Cable", "Zapper", "Memory Card")]
     public async Task SortBy_OrdersTheAccessories(string sort, params string[] expected)
     {
         var user = await SignInAsync();
@@ -90,6 +92,8 @@ public sealed class AccessoriesPageTests(TestEnvironment environment) : Playwrig
         await user.AddAsync(Items.Accessory("HDMI Cable", AccessoryType.CableOrPower) with { PurchaseDate = new DateOnly(2024, 6, 1) });
         await user.AddAsync(Items.Accessory("DualShock 2") with { Platform = "PlayStation 2", PurchaseDate = new DateOnly(2023, 6, 1) });
         await user.AddAsync(Items.Accessory("WaveBird") with { Platform = "GameCube", PurchaseDate = new DateOnly(2022, 6, 1) });
+        await user.SetAddedAtAsync("Memory Card", null);
+        await user.SetAddedAtAsync("Zapper", null);
         await App.OpenAsync("/accessories");
 
         await App.SortByAsync(sort);

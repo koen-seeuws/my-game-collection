@@ -77,6 +77,7 @@ internal static class ConsoleMappings
         PurchaseDate = console.PurchaseDate,
         PurchasePrice = console.PurchasePrice,
         PurchaseOrigin = console.PurchaseOrigin?.Map<PurchaseOrigin>(),
+        AddedAt = console.AddedAt,
         Notes = console.Notes,
         ThumbnailUrl = console.ThumbnailUrl,
         PictureKeys = console.PictureKeys,

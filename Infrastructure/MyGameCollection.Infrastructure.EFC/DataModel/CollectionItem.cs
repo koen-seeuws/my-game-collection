@@ -7,6 +7,9 @@ public abstract class CollectionItem : ItemRow
 {
     public Region Region { get; set; }
 
+    /// <summary>In UTC. Empty for what was added before this column was there; the ids tell in which order that was.</summary>
+    public DateTime? AddedAt { get; set; }
+
     public int GameCollectionId { get; set; }
     public GameCollection GameCollection { get; set; } = null!;
 }

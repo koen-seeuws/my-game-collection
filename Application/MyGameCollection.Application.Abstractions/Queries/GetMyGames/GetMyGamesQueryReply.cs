@@ -59,6 +59,9 @@ public record GetMyGamesQueryReply
     /// <summary>Bought new or secondhand; empty when unknown.</summary>
     public PurchaseOrigin? PurchaseOrigin { get; init; }
 
+    /// <summary>When it was added, in UTC. Empty when that is not known.</summary>
+    public DateTime? AddedAt { get; init; }
+
 
     /// <summary>How far the owner got with playing the game. Empty when not tracked.</summary>
     public PlayStatus? PlayStatus { get; init; }

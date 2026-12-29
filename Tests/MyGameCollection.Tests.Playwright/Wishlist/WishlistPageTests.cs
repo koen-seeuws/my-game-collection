@@ -71,6 +71,30 @@ public sealed class WishlistPageTests(TestEnvironment environment) : PlaywrightT
     }
 
     [Fact]
+    public async Task Wishlist_SameGameOnSeveralPlatforms_PutsThePlatformsInOrder()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste", "PC") with { Status = CollectionStatus.Wishlist });
+        await user.AddAsync(Items.Game("Celeste", "Nintendo Switch") with { Status = CollectionStatus.Wishlist });
+
+        await App.OpenAsync("/wishlist");
+
+        await Expect(App.Item("Celeste").Subtitle).ToHaveTextAsync(["Nintendo Switch", "PC"]);
+    }
+
+    [Fact]
+    public async Task Wishlist_SameSystemOfSeveralManufacturers_PutsTheManufacturersInOrder()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Console("3DO", "Panasonic") with { Status = CollectionStatus.Wishlist });
+        await user.AddAsync(Items.Console("3DO", "GoldStar") with { Status = CollectionStatus.Wishlist });
+
+        await App.OpenAsync("/wishlist");
+
+        await Expect(App.Item("3DO").Subtitle).ToHaveTextAsync(["GoldStar", "Panasonic"]);
+    }
+
+    [Fact]
     public async Task Wishlist_ShowsAccessoriesForAnySystemLast()
     {
         var user = await SignInAsync();

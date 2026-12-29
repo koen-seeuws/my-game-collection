@@ -21,7 +21,8 @@ public partial record GameConsole
         PurchaseOrigin? purchaseOrigin = null,
         string? notes = null,
         string? thumbnailUrl = null,
-        long? catalogId = null)
+        long? catalogId = null,
+        DateTime? addedAt = null)
     {
         return ItemValidation.Validated(new GameConsole
         {
@@ -41,7 +42,8 @@ public partial record GameConsole
             PurchaseOrigin = purchaseOrigin,
             Notes = notes,
             ThumbnailUrl = thumbnailUrl,
-            CatalogId = catalogId
+            CatalogId = catalogId,
+            AddedAt = addedAt
         });
     }
 }
