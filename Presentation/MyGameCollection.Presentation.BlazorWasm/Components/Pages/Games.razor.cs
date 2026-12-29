@@ -97,6 +97,7 @@ public partial class Games : IDisposable
         var parameters = new DialogParameters
         {
             { "Model", model },
+            { "OnDuplicate", EventCallback.Factory.Create<ItemPicturesModel>(this, copies => ShowGameDialogAsync("Duplicate game", model, copies)) },
             { "ReadOnly", existing is not null },
             { "OnDelete", existing is null ? null : () => DeleteGameAsync(existing) },
             { "GameKey", existing?.Key },

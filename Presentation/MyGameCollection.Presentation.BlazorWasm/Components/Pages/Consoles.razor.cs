@@ -97,6 +97,7 @@ public partial class Consoles : IDisposable
         var parameters = new DialogParameters
         {
             { "Model", model },
+            { "OnDuplicate", EventCallback.Factory.Create<ItemPicturesModel>(this, copies => ShowConsoleDialogAsync("Duplicate console", model, copies)) },
             { "ReadOnly", !pictures.IsNew },
             { "OnDelete", onDelete },
             { "Pictures", pictures },

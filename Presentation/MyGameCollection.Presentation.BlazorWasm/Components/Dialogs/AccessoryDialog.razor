@@ -93,6 +93,11 @@
     <DialogActions>
         @if (!_editing)
         {
+            @if (Collection.CanEdit)
+            {
+                <DuplicateButton Pictures="Pictures" OnDuplicate="OnDuplicate" />
+                <MudSpacer />
+            }
             <MudButton OnClick="() => MudDialog.Cancel()">Close</MudButton>
             @if (Collection.CanEdit)
             {
@@ -114,6 +119,10 @@
 @code {
     [Parameter]
     public AccessoryFormModel Model { get; set; } = new();
+
+    /// <summary>Raised to open the form for a copy of an existing accessory, with the pictures for it.</summary>
+    [Parameter]
+    public EventCallback<ItemPicturesModel> OnDuplicate { get; set; }
 
     /// <summary>Platforms already used in the collection, suggested before the well-known ones.</summary>
     [Parameter]
