@@ -5,6 +5,7 @@
 @inject ILogger<GameDialog> Logger
 @implements IDisposable
 @inject OpenCollection Collection
+@inject CurrentUser CurrentUser
 
 <MudDialog>
     <DialogContent>
@@ -121,8 +122,7 @@
                     <MudGrid Spacing="2">
                         <FormSection Title="Game" Icon="@Icons.Material.Outlined.VideogameAsset" />
                         <MudItem xs="12" sm="7">
-                            <MudTextField @bind-Value="Model.Title" For="() => Model.Title" Label="Title"
-                                          Variant="Variant.Outlined" MaxLength="200" Immediate="true" />
+                            <NameField @bind-Value="Model.Title" For="() => Model.Title" Label="Title" Immediate="true" />
                         </MudItem>
                         <MudItem xs="12" sm="5">
                             <MudAutocomplete T="string" @bind-Value="Model.Platform" For="() => Model.Platform" Label="Platform"
@@ -416,7 +416,7 @@
         _catalogEdition = null;
 
         Model.CatalogId = game.Id;
-        Model.Title = game.Name;
+        Model.Title = CurrentUser.WriteItemName(game.Name);
         Model.Edition = null;
         ApplyCatalogDescription(game);
         Model.ThumbnailUrl = game.ThumbnailUrl ?? Model.ThumbnailUrl;

@@ -8,10 +8,12 @@ using MyGameCollection.Application.Abstractions;
 using MyGameCollection.Application.Abstractions.Commands.ChangeEmail;
 using MyGameCollection.Application.Abstractions.Commands.ChangeName;
 using MyGameCollection.Application.Abstractions.Commands.ChangePassword;
+using MyGameCollection.Application.Abstractions.Commands.ChangePreferences;
 using MyGameCollection.Application.Abstractions.Commands.ConfirmEmailChange;
 using MyGameCollection.Application.Abstractions.Commands.ResetPassword;
 using MyGameCollection.Application.Abstractions.Commands.SendPasswordReset;
 using MyGameCollection.Application.Abstractions.Commands.UndoEmailChange;
+using MyGameCollection.Application.Abstractions.Queries.GetCurrentUser;
 using MyGameCollection.Application.Abstractions.Queries.GetMyProfile;
 using MyGameCollection.Application.Abstractions.Queries.GetOpenEmailChange;
 using MyGameCollection.Application.Abstractions.Queries.GetOpenEmailUndo;
@@ -91,6 +93,24 @@ public sealed class ProfileTests : IAsyncLifetime
         (await ErrorsOfAsync(() => ChangeNameAsync(" ", new string('x', 101)))).Should().HaveCount(2);
 
         (await ProfileAsync()).FirstName.Should().Be("Alice");
+    }
+
+    // ---- Preferences ----
+
+    [Fact]
+    public async Task Capital_letters_in_names_are_off_until_somebody_turns_them_on_for_themselves()
+    {
+        (await CapitalisesNamesAsync()).Should().Be((false, false));
+
+        await ChangePreferencesAsync(capitaliseNames: true);
+
+        (await CapitalisesNamesAsync()).Should().Be((true, true));
+        _user.UserId = _bob;
+        (await CapitalisesNamesAsync()).Should().Be((false, false));
+
+        _user.UserId = _alice;
+        await ChangePreferencesAsync(capitaliseNames: false);
+        (await CapitalisesNamesAsync()).Should().Be((false, false));
     }
 
     // ---- Password ----
@@ -527,6 +547,13 @@ public sealed class ProfileTests : IAsyncLifetime
 
     private Task ChangeNameAsync(string firstName, string lastName) =>
         Dispatcher.SendAsync(new ChangeNameCommand { FirstName = firstName, LastName = lastName });
+
+    private Task ChangePreferencesAsync(bool capitaliseNames) =>
+        Dispatcher.SendAsync(new ChangePreferencesCommand { CapitaliseNames = capitaliseNames });
+
+    /// <summary>What the profile page shows, and what the forms go by.</summary>
+    private async Task<(bool InProfile, bool InForms)> CapitalisesNamesAsync() =>
+        ((await ProfileAsync()).CapitaliseNames, (await Dispatcher.QueryAsync(new GetCurrentUserQuery())).CapitaliseNames);
 
     private Task ChangePasswordAsync(string currentPassword, string newPassword) =>
         Dispatcher.SendAsync(new ChangePasswordCommand { CurrentPassword = currentPassword, NewPassword = newPassword });

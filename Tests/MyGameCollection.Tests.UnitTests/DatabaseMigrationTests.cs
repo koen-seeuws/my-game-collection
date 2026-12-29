@@ -184,6 +184,7 @@ public sealed class DatabaseMigrationTests : IDisposable
             ALTER TABLE "Invites" DROP COLUMN "Email";
             ALTER TABLE "Invites" DROP COLUMN "EmailedAt";
             ALTER TABLE "AspNetUsers" DROP COLUMN "PasswordResetSentAt";
+            ALTER TABLE "AspNetUsers" DROP COLUMN "CapitaliseNames";
             """;
         command.ExecuteNonQuery();
     }
