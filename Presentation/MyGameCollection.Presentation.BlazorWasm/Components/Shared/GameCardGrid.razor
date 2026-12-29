@@ -4,7 +4,7 @@
     @foreach (var game in Games)
     {
         var pictures = ItemPicturesModel.From(game);
-        <ItemCard @key="game.Key" Title="@game.Title" Subtitle="@Subtitle(game)" ThumbnailUrl="@pictures.ThumbnailUrl"
+        <ItemCard @key="game.Key" ItemKey="game.Key" Title="@game.Title" Subtitle="@Subtitle(game)" ThumbnailUrl="@pictures.ThumbnailUrl"
                   OwnPicture="pictures.ShownKey is not null"
                   Icon="@Icons.Material.Outlined.VideogameAsset" Status="game.Status" Notes="@game.Notes"
                   PurchasePrice="game.PurchasePrice" PurchaseDate="game.PurchaseDate"

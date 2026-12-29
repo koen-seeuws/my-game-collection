@@ -30,7 +30,7 @@ public partial class Accessories : IDisposable
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    protected override async Task LoadAsync()
     {
         if (!CurrentUser.IsSignedIn)
         {
@@ -109,7 +109,7 @@ public partial class Accessories : IDisposable
             { d => d.ReadOnly, !pictures.IsNew },
             { d => d.OnDelete, onDelete },
             { d => d.Pictures, pictures },
-            { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
+            { d => d.OnSaved, EventCallback.Factory.Create(this, () => ReloadAfterSavingAsync(pictures.ItemKey)) },
             { d => d.Platforms, PlatformsInUse() },
             { d => d.Manufacturers, _accessories.Select(a => a.Manufacturer).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList() }
         };

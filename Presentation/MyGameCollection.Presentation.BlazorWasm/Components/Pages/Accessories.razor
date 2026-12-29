@@ -1,4 +1,5 @@
 @page "/accessories"
+@inherits ItemsPageBase
 
 <PageTitle>Accessories · My Game Collection</PageTitle>
 
@@ -92,7 +93,7 @@ else
             @foreach (var accessory in accessories)
             {
                 var pictures = ItemPicturesModel.From(accessory);
-                <ItemCard @key="accessory.Key" Title="@accessory.Name" Subtitle="@Subtitle(accessory)" ThumbnailUrl="@pictures.ThumbnailUrl"
+                <ItemCard @key="accessory.Key" ItemKey="accessory.Key" Title="@accessory.Name" Subtitle="@Subtitle(accessory)" ThumbnailUrl="@pictures.ThumbnailUrl"
                           OwnPicture="pictures.ShownKey is not null"
                           Icon="@accessory.Type.ToIcon()" Logo="true" Status="accessory.Status" Notes="@accessory.Notes"
                           PurchasePrice="accessory.PurchasePrice" PurchaseDate="accessory.PurchaseDate"

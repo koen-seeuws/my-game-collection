@@ -30,7 +30,7 @@ public partial class Consoles : IDisposable
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    protected override async Task LoadAsync()
     {
         if (!CurrentUser.IsSignedIn)
         {
@@ -101,7 +101,7 @@ public partial class Consoles : IDisposable
             { "ReadOnly", !pictures.IsNew },
             { "OnDelete", onDelete },
             { "Pictures", pictures },
-            { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
+            { "OnSaved", EventCallback.Factory.Create(this, () => ReloadAfterSavingAsync(pictures.ItemKey)) },
             { "Platforms", PlatformsInUse() }
         };
         return DialogService.ShowAsync<ConsoleDialog>(title, parameters,
