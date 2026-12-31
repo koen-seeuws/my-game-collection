@@ -16,10 +16,15 @@
             <MudIconButton Icon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Class="item-toolbar-add-icon"
                            aria-label="@($"Add {ItemName}")" title="@($"Add {ItemName}")" OnClick="OnAdd" />
         }
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="item-toolbar-toggle"
-                   aria-expanded="@(_showFilters ? "true" : "false")" aria-controls="@RestId" OnClick="ToggleFilters">
-            Filters@(FilterCount > 0 ? $" ({FilterCount})" : null)
-        </MudButton>
+        <span class="item-toolbar-filters-icon">
+            <MudIconButton Icon="@Icons.Material.Filled.FilterList" Variant="Variant.Outlined" Color="Color.Primary"
+                           aria-label="@FiltersLabel" title="@FiltersLabel" aria-expanded="@(_showFilters ? "true" : "false")"
+                           aria-controls="@RestId" OnClick="ToggleFilters" />
+            @if (FilterCount > 0)
+            {
+                <span class="item-toolbar-count" aria-hidden="true">@FilterCount</span>
+            }
+        </span>
     }
     <MudIconButton Icon="@(_pinned ? Icons.Material.Filled.PushPin : Icons.Material.Outlined.PushPin)"
                    Color="@(_pinned ? Color.Primary : Color.Default)" Class="item-toolbar-pin" aria-pressed="@(_pinned ? "true" : "false")"
@@ -77,6 +82,9 @@
     private string? _scrollTo;
 
     private int FilterCount => FilterValues.Count(value => value is not null);
+
+    /// <summary>What the button of the filters is called, as it is only an icon.</summary>
+    private string FiltersLabel => FilterCount > 0 ? $"Filters ({FilterCount})" : "Filters";
 
     /// <summary>Doesn't wait for the browser, so the bar is pinned from the first time it is shown.</summary>
     protected override void OnInitialized()

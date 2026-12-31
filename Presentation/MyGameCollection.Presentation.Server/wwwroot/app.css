@@ -526,9 +526,30 @@ body::after {
     margin-left: auto;
 }
 
-.item-toolbar .item-toolbar-toggle,
+.item-toolbar .item-toolbar-filters-icon,
 .item-toolbar .item-toolbar-add-icon {
     display: none;
+}
+
+.item-toolbar-filters-icon {
+    position: relative;
+}
+
+/* How many filters are on, at the corner of the icon. */
+.item-toolbar-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    pointer-events: none;
+    color: #041024;
+    background: var(--neon-magenta);
 }
 
 /* Below the app bar while the page scrolls. Not see-through, unlike the other panels, as the cards pass behind it. */
@@ -570,12 +591,7 @@ body::after {
         max-width: none;
     }
 
-    .item-toolbar.pinned .item-toolbar-toggle {
-        display: inline-flex;
-        padding-inline: 10px;
-    }
-
-    .item-toolbar.pinned .item-toolbar-add-icon {
+    .item-toolbar.pinned :is(.item-toolbar-filters-icon, .item-toolbar-add-icon) {
         display: inline-flex;
     }
 
@@ -602,18 +618,6 @@ body::after {
 
     .item-toolbar.pinned ~ * * {
         scroll-margin-top: calc(var(--app-bar-height) + 96px);
-    }
-}
-
-/* The smallest phones: leaves more of a pinned bar for what is typed. */
-@media (max-width: 359px) {
-    .item-toolbar.pinned .item-toolbar-search .mud-input-adornment-start {
-        display: none;
-    }
-
-    .item-toolbar.pinned .item-toolbar-toggle {
-        padding-inline: 6px;
-        letter-spacing: normal;
     }
 }
 
