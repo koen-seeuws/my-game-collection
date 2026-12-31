@@ -5,6 +5,10 @@
 
 @* The bar above the cards of games, consoles or accessories: searching, the filters, how to sort, and a button to add one.
    It can be pinned to the screen. On a small screen, the filters are behind a button then, so they don't cover the cards. *@
+@if (_pinned)
+{
+    <div class="item-toolbar-gap"></div>
+}
 <div id="@StartId" class="item-toolbar-start"></div>
 <MudPaper id="@BarId" Elevation="1" Class="@($"pa-3 mb-4 item-toolbar {(_pinned ? "pinned" : null)} {(_showFilters ? "open" : null)}")">
     <MudTextField T="string" Value="Search" ValueChanged="SearchChanged" Placeholder="@SearchPlaceholder" Adornment="Adornment.Start"

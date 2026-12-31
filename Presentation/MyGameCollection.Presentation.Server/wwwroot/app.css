@@ -484,6 +484,9 @@ body::after {
 /* As high as MudBlazor makes the app bar: lower on phones, and lower still when they are turned. */
 :root {
     --app-bar-height: calc(var(--mud-appbar-height) * 7 / 8);
+    /* The space above the search and filter bar when it is pinned. */
+    --pinned-bar-gap: 12px;
+    --pinned-bar-top: calc(var(--app-bar-height) + var(--pinned-bar-gap));
 }
 
 @media (orientation: landscape) {
@@ -555,21 +558,31 @@ body::after {
 /* Below the app bar while the page scrolls. Not see-through, unlike the other panels, as the cards pass behind it. */
 .mud-main-content .item-toolbar.pinned {
     position: sticky;
-    top: calc(var(--app-bar-height) + 1px);
+    top: var(--pinned-bar-top);
     z-index: 10;
     background: var(--neon-panel), #050B1A;
     backdrop-filter: none;
 }
 
-/* Where the page scrolls to when other cards are shown or the filters are opened: right below the app bar. */
+/* Hides the cards that pass behind the space above a pinned bar, and behind its round corners. They can't be tapped there. */
+.item-toolbar-gap {
+    position: sticky;
+    top: var(--app-bar-height);
+    z-index: 10;
+    height: calc(var(--pinned-bar-gap) + 16px);
+    margin: calc(-1 * var(--pinned-bar-gap)) -16px -16px;
+    background: #050B1A;
+}
+
+/* Where the page scrolls to when other cards are shown or the filters are opened: where the bar is when it is pinned. */
 .item-toolbar-start,
 .item-toolbar {
-    scroll-margin: calc(var(--app-bar-height) + 1px) 0 12px;
+    scroll-margin: var(--pinned-bar-top) 0 12px;
 }
 
 /* What is scrolled into view, e.g. by going through the page with the keyboard, stops below a pinned bar of four rows. */
 .item-toolbar.pinned ~ * * {
-    scroll-margin-top: calc(var(--app-bar-height) + 248px);
+    scroll-margin-top: calc(var(--pinned-bar-top) + 248px);
 }
 
 /* Phones: only the pin is next to the search field. */
@@ -604,8 +617,8 @@ body::after {
     }
 
     .item-toolbar.pinned.open {
-        max-height: calc(100vh - var(--app-bar-height) - 16px);
-        max-height: calc(100dvh - var(--app-bar-height) - 16px);
+        max-height: calc(100vh - var(--pinned-bar-top) - 16px);
+        max-height: calc(100dvh - var(--pinned-bar-top) - 16px);
         overflow-y: auto;
     }
 
@@ -617,7 +630,7 @@ body::after {
     }
 
     .item-toolbar.pinned ~ * * {
-        scroll-margin-top: calc(var(--app-bar-height) + 96px);
+        scroll-margin-top: calc(var(--pinned-bar-top) + 96px);
     }
 }
 
