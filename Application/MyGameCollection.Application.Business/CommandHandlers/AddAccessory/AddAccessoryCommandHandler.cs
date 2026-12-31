@@ -10,7 +10,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.AddAccessory;
 
-public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
+public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand, AddAccessoryCommandReply>
 {
     private readonly IRepository<Accessory, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
@@ -28,7 +28,7 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
         _logger = logger;
     }
 
-    public async Task HandleAsync(AddAccessoryCommand command, CancellationToken cancellationToken)
+    public async Task<AddAccessoryCommandReply> HandleAsync(AddAccessoryCommand command, CancellationToken cancellationToken)
     {
         var collectionKey = await _editableCollections.GetKeyAsync(command.CollectionKey, cancellationToken);
 
@@ -83,5 +83,7 @@ public class AddAccessoryCommandHandler : ICommandHandler<AddAccessoryCommand>
 
         _logger.LogInformation("Added accessory {AccessoryKey} with {PictureCount} pictures to the collection of {Owner}.",
             accessory.Key, added.Count, accessory.CollectionKey);
+
+        return new AddAccessoryCommandReply { Key = accessory.Key };
     }
 }

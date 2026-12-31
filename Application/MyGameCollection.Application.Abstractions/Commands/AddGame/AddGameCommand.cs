@@ -2,7 +2,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Commands.AddGame;
 
-public record AddGameCommand : ICommand
+public record AddGameCommand : ICommandInterfaces<AddGameCommandReply>
 {
     /// <summary>The collection to add it to: one that is shared with the user as an editor. Empty for their own.</summary>
     public string? CollectionKey { get; init; }
@@ -73,4 +73,10 @@ public record AddGameCommand : ICommand
     /// one at <see cref="ThumbnailUrl"/>.
     /// </summary>
     public int? ThumbnailPictureIndex { get; init; }
+}
+
+/// <summary>The new game.</summary>
+public record AddGameCommandReply
+{
+    public required Guid Key { get; init; }
 }

@@ -34,12 +34,12 @@ public sealed class ConsolesController : ControllerBase
     [HttpPost]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
-    public async Task<IActionResult> AddConsole([FromJsonPart(ItemUpload.ItemPart)] AddConsoleRequest request,
+    public async Task<AddItemResponse> AddConsole([FromJsonPart(ItemUpload.ItemPart)] AddConsoleRequest request,
         [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, [FromQuery(Name = "collection")] string? collectionKey,
         CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(collectionKey, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
-        return NoContent();
+        var added = await _dispatcher.SendAsync(request.ToCommand(collectionKey, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
+        return new AddItemResponse { Key = added.Key };
     }
 
     /// <summary>Changes a console and its pictures.</summary>

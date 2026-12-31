@@ -12,8 +12,8 @@ public sealed class GamesApiService(HttpClient http, NavigationManager navigatio
         GetAsync<IReadOnlyList<GetMyGamesResponse>>(collection.Link("api/games"), cancellationToken);
 
     /// <summary>Adds it to the open collection.</summary>
-    public Task AddGameAsync(AddGameRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
-        PostWithPicturesAsync(collection.Link("api/games"), request, pictures, cancellationToken);
+    public Task<AddItemResponse> AddGameAsync(AddGameRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
+        PostWithPicturesAsync<AddGameRequest, AddItemResponse>(collection.Link("api/games"), request, pictures, cancellationToken);
 
     public Task UpdateGameAsync(Guid key, UpdateGameRequest request, IReadOnlyList<NewPicture> pictures,
         CancellationToken cancellationToken = default) =>

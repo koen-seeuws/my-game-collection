@@ -47,18 +47,24 @@ public sealed class FormSavingService
         ? SaveAsync(addOn.Title, "updated", () => _addOnsApi.UpdateAddOnAsync(gameKey, key, addOn.ToUpdateRequest()))
         : SaveAsync(addOn.Title, "added", () => _addOnsApi.AddAddOnAsync(gameKey, addOn.ToAddRequest()), gone: "its game");
 
-    /// <summary>Saves an item together with its new pictures and what was changed about the others: all of it, or nothing.</summary>
-    private async Task<SaveResult> SaveAsync(string name, ItemPicturesModel pictures, Func<Task> add, Func<Guid, Task> update)
+    /// <summary>
+    /// Saves an item together with its new pictures and what was changed about the others: all of it, or nothing. A new
+    /// item gets its key.
+    /// </summary>
+    private async Task<SaveResult> SaveAsync(string name, ItemPicturesModel pictures, Func<Task<AddItemResponse>> add, Func<Guid, Task> update)
     {
         // Pictures chosen right before pressing Save.
         await pictures.Adding;
 
-        return await SaveAsync(name, pictures.IsNew ? "added" : "updated", () =>
+        return await SaveAsync(name, pictures.IsNew ? "added" : "updated", async () =>
         {
             if (pictures.Added.Sum(p => (long)p.Content.Length) > ItemUpload.MaxPicturesBytes)
                 throw new ArgumentException("The new pictures are too large together. Delete some of them, and add those after saving.");
 
-            return pictures.ItemKey is { } key ? update(key) : add();
+            if (pictures.ItemKey is { } key)
+                await update(key);
+            else
+                pictures.ItemKey = (await add()).Key;
         });
     }
 

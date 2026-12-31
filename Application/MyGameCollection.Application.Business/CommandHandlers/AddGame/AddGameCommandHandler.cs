@@ -10,7 +10,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Business.CommandHandlers.AddGame;
 
-public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
+public class AddGameCommandHandler : ICommandHandler<AddGameCommand, AddGameCommandReply>
 {
     private readonly IRepository<Game, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
@@ -28,7 +28,7 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
         _logger = logger;
     }
 
-    public async Task HandleAsync(AddGameCommand command, CancellationToken cancellationToken)
+    public async Task<AddGameCommandReply> HandleAsync(AddGameCommand command, CancellationToken cancellationToken)
     {
         var collectionKey = await _editableCollections.GetKeyAsync(command.CollectionKey, cancellationToken);
 
@@ -91,5 +91,7 @@ public class AddGameCommandHandler : ICommandHandler<AddGameCommand>
 
         _logger.LogInformation("Added game {GameKey} with {PictureCount} pictures to the collection of {Owner}.",
             game.Key, added.Count, game.CollectionKey);
+
+        return new AddGameCommandReply { Key = game.Key };
     }
 }
