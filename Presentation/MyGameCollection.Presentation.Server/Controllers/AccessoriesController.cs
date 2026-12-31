@@ -33,12 +33,12 @@ public sealed class AccessoriesController : ControllerBase
     [HttpPost]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
-    public async Task<IActionResult> AddAccessory([FromJsonPart(ItemUpload.ItemPart)] AddAccessoryRequest request,
+    public async Task<AddItemResponse> AddAccessory([FromJsonPart(ItemUpload.ItemPart)] AddAccessoryRequest request,
         [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, [FromQuery(Name = "collection")] string? collectionKey,
         CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(collectionKey, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
-        return NoContent();
+        var added = await _dispatcher.SendAsync(request.ToCommand(collectionKey, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
+        return new AddItemResponse { Key = added.Key };
     }
 
     /// <summary>Changes an accessory and its pictures.</summary>

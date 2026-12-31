@@ -2,7 +2,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Commands.AddConsole;
 
-public record AddConsoleCommand : ICommand
+public record AddConsoleCommand : ICommandInterfaces<AddConsoleCommandReply>
 {
     /// <summary>The collection to add it to: one that is shared with the user as an editor. Empty for their own.</summary>
     public string? CollectionKey { get; init; }
@@ -42,4 +42,10 @@ public record AddConsoleCommand : ICommand
     /// one at <see cref="ThumbnailUrl"/>.
     /// </summary>
     public int? ThumbnailPictureIndex { get; init; }
+}
+
+/// <summary>The new console.</summary>
+public record AddConsoleCommandReply
+{
+    public required Guid Key { get; init; }
 }

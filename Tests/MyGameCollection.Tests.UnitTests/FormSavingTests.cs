@@ -71,6 +71,17 @@ public sealed class FormSavingTests : IDisposable
         Messages.Should().Equal("'Tetris' added.");
     }
 
+    /// <summary>The page shows the item by its key.</summary>
+    [Fact]
+    public async Task A_new_item_gets_its_key_once_it_is_saved()
+    {
+        var pictures = ItemPicturesModel.ForNew(CollectionItemType.Game);
+
+        await SaveAsync(pictures);
+
+        pictures.ItemKey.Should().Be(_server.NewKey);
+    }
+
     [Fact]
     public async Task Without_a_choice_the_thumbnail_is_left_alone()
     {
@@ -118,6 +129,7 @@ public sealed class FormSavingTests : IDisposable
 
         result.Should().Be(SaveResult.Saved);
         _server.Requests.Should().Equal(isNew ? $"POST /api/{path}" : $"PUT /api/{path}/{Item}");
+        pictures.ItemKey.Should().Be(isNew ? _server.NewKey : Item);
         _server.Added.Should().Equal("front");
         (isNew ? _server.ThumbnailPictureIndex : _server.Changes!.Thumbnail!.AddedIndex).Should().Be(0);
     }
@@ -322,6 +334,9 @@ public sealed class FormSavingTests : IDisposable
         public int? ThumbnailPictureIndex { get; private set; }
         public PictureChangesRequest? Changes { get; private set; }
 
+        /// <summary>The key that new items get.</summary>
+        public Guid NewKey { get; } = Guid.NewGuid();
+
         /// <summary>Sets the reply for a URL, by its last part.</summary>
         public void Refuse(string what, HttpStatusCode status) => _replies[what] = status;
 
@@ -341,7 +356,12 @@ public sealed class FormSavingTests : IDisposable
                     .Select(part => part.Headers.ContentDisposition!.FileName!.Trim('"')).ToList();
             }
 
-            return new HttpResponseMessage(_replies.GetValueOrDefault(request.RequestUri.Segments[^1], HttpStatusCode.NoContent));
+            if (_replies.TryGetValue(request.RequestUri.Segments[^1], out var refused))
+                return new HttpResponseMessage(refused);
+
+            return request.Method == HttpMethod.Post
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new AddItemResponse { Key = NewKey }) }
+                : new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
         private static string NameOf(HttpContent part) => part.Headers.ContentDisposition!.Name!.Trim('"');

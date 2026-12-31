@@ -12,8 +12,8 @@ public sealed class ConsolesApiService(HttpClient http, NavigationManager naviga
         GetAsync<IReadOnlyList<GetMyConsolesResponse>>(collection.Link("api/consoles"), cancellationToken);
 
     /// <summary>Adds it to the open collection.</summary>
-    public Task AddConsoleAsync(AddConsoleRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
-        PostWithPicturesAsync(collection.Link("api/consoles"), request, pictures, cancellationToken);
+    public Task<AddItemResponse> AddConsoleAsync(AddConsoleRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
+        PostWithPicturesAsync<AddConsoleRequest, AddItemResponse>(collection.Link("api/consoles"), request, pictures, cancellationToken);
 
     public Task UpdateConsoleAsync(Guid key, UpdateConsoleRequest request, IReadOnlyList<NewPicture> pictures,
         CancellationToken cancellationToken = default) =>

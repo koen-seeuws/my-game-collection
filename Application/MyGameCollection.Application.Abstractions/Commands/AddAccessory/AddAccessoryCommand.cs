@@ -2,7 +2,7 @@ using MyGameCollection.Core.Domain.Abstractions;
 
 namespace MyGameCollection.Application.Abstractions.Commands.AddAccessory;
 
-public record AddAccessoryCommand : ICommand
+public record AddAccessoryCommand : ICommandInterfaces<AddAccessoryCommandReply>
 {
     /// <summary>The collection to add it to: one that is shared with the user as an editor. Empty for their own.</summary>
     public string? CollectionKey { get; init; }
@@ -47,4 +47,10 @@ public record AddAccessoryCommand : ICommand
     /// one at <see cref="ThumbnailUrl"/>.
     /// </summary>
     public int? ThumbnailPictureIndex { get; init; }
+}
+
+/// <summary>The new accessory.</summary>
+public record AddAccessoryCommandReply
+{
+    public required Guid Key { get; init; }
 }

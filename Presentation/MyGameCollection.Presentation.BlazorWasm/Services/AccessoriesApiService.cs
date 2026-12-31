@@ -12,8 +12,8 @@ public sealed class AccessoriesApiService(HttpClient http, NavigationManager nav
         GetAsync<IReadOnlyList<GetMyAccessoriesResponse>>(collection.Link("api/accessories"), cancellationToken);
 
     /// <summary>Adds it to the open collection.</summary>
-    public Task AddAccessoryAsync(AddAccessoryRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
-        PostWithPicturesAsync(collection.Link("api/accessories"), request, pictures, cancellationToken);
+    public Task<AddItemResponse> AddAccessoryAsync(AddAccessoryRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
+        PostWithPicturesAsync<AddAccessoryRequest, AddItemResponse>(collection.Link("api/accessories"), request, pictures, cancellationToken);
 
     public Task UpdateAccessoryAsync(Guid key, UpdateAccessoryRequest request, IReadOnlyList<NewPicture> pictures,
         CancellationToken cancellationToken = default) =>
