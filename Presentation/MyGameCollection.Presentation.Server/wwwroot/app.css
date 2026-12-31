@@ -522,7 +522,12 @@ body::after {
     margin: -8px -6px;
 }
 
-.item-toolbar .item-toolbar-toggle {
+.item-toolbar-add {
+    margin-left: auto;
+}
+
+.item-toolbar .item-toolbar-toggle,
+.item-toolbar .item-toolbar-add-icon {
     display: none;
 }
 
@@ -554,16 +559,28 @@ body::after {
     }
 }
 
-/* Phones, also when they are turned: only searching stays in a pinned bar, the rest is behind a button. */
+/* Phones, also when they are turned: searching and adding stay in a pinned bar, the rest is behind a button. */
 @media (max-width: 599px), (max-height: 599px) {
+    .item-toolbar.pinned {
+        column-gap: 8px;
+    }
+
     .item-toolbar.pinned .item-toolbar-search {
-        flex: 1 1 80px;
+        flex: 1 1 56px;
         max-width: none;
     }
 
     .item-toolbar.pinned .item-toolbar-toggle {
         display: inline-flex;
         padding-inline: 10px;
+    }
+
+    .item-toolbar.pinned .item-toolbar-add-icon {
+        display: inline-flex;
+    }
+
+    .item-toolbar.pinned .item-toolbar-add {
+        display: none;
     }
 
     .item-toolbar.pinned:not(.open) .item-toolbar-rest {
@@ -585,6 +602,18 @@ body::after {
 
     .item-toolbar.pinned ~ * * {
         scroll-margin-top: calc(var(--app-bar-height) + 96px);
+    }
+}
+
+/* The smallest phones: leaves more of a pinned bar for what is typed. */
+@media (max-width: 359px) {
+    .item-toolbar.pinned .item-toolbar-search .mud-input-adornment-start {
+        display: none;
+    }
+
+    .item-toolbar.pinned .item-toolbar-toggle {
+        padding-inline: 6px;
+        letter-spacing: normal;
     }
 }
 

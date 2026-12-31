@@ -220,6 +220,29 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
         await App.Toolbar.Button("Filters").ClickAsync();
 
         await Expect(App.Toolbar.Root).ToBeInViewportAsync(new() { Ratio = 1 });
+        await App.GroupByPlatformSwitch().ClickAsync();
+        await Expect(App.GroupByPlatformSwitch()).ToBeCheckedAsync();
+    }
+
+    [Theory]
+    [InlineData(320, 640)]
+    [InlineData(390, 844)]
+    [InlineData(844, 390)]
+    [InlineData(568, 320)]
+    public async Task OnASmallScreen_AnItemCanBeAdded_FromPinnedFilters(int width, int height)
+    {
+        await Page.SetViewportSizeAsync(width, height);
+        await OpenGamesAsync();
+        await App.PinButton.ClickAsync();
+        await App.Toolbar.Button("Filters").ClickAsync();
+        await App.Toolbar.Option("Owned").ClickAsync();
+        await App.Toolbar.Button("Filters (1)").ClickAsync();
+        await ScrollToAsync(900);
+
+        // All on one row, also with the longest text on the button of the filters.
+        await Expect(App.Toolbar.Button("Add game")).ToBeInViewportAsync(new() { Ratio = 1 });
+        (await BoxAsync(App.Toolbar.Root)).Height.Should().BeLessThan(80);
+
         await App.Toolbar.Button("Add game").ClickAsync();
         await Expect(App.Dialog("Add game").Root).ToBeVisibleAsync();
     }

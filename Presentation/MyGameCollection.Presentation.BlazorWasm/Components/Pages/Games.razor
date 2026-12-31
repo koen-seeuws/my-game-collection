@@ -11,8 +11,8 @@
 }
 else
 {
-    <ItemToolbar @bind-Search="_search" SearchPlaceholder="@(Collection.SeesPricesAndNotes ? "Search title, platform, genre, developer, add-on or notes" : "Search title, platform, genre, developer or add-on")"
-                 FilterValues="FilterValues" Sorting="(_sort, _groupByPlatform)">
+    <ItemToolbar ItemName="game" @bind-Search="_search" SearchPlaceholder="@(Collection.SeesPricesAndNotes ? "Search title, platform, genre, developer, add-on or notes" : "Search title, platform, genre, developer or add-on")"
+                 FilterValues="FilterValues" Sorting="(_sort, _groupByPlatform)" OnAdd="AddGameAsync">
         <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
             <MudToggleGroup T="CollectionStatus?" @bind-Value="_statusFilter" Size="Size.Small" Color="Color.Primary"
                             CheckMark="true">
@@ -68,14 +68,6 @@ else
                 <MudSelectItem Value="GameSort.RecentlyCompleted">Recently completed</MudSelectItem>
             </MudSelect>
             <MudSwitch T="bool" @bind-Value="_groupByPlatform" Color="Color.Primary" Label="Group by platform" />
-            @if (Collection.CanEdit)
-            {
-                <MudSpacer />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                           OnClick="() => AddGameAsync()">
-                    Add game
-                </MudButton>
-            }
         </MudStack>
     </ItemToolbar>
 

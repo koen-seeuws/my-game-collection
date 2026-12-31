@@ -11,8 +11,8 @@
 }
 else
 {
-    <ItemToolbar @bind-Search="_search" SearchPlaceholder="Search name, system, maker or model"
-                 FilterValues="FilterValues" Sorting="_sort">
+    <ItemToolbar ItemName="accessory" @bind-Search="_search" SearchPlaceholder="Search name, system, maker or model"
+                 FilterValues="FilterValues" Sorting="_sort" OnAdd="AddAccessoryAsync">
         <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
             <MudToggleGroup T="CollectionStatus?" @bind-Value="_statusFilter" Size="Size.Small" Color="Color.Primary"
                             CheckMark="true">
@@ -50,14 +50,6 @@ else
                 <MudSelectItem Value="AccessorySort.RecentlyBought">Recently bought</MudSelectItem>
                 <MudSelectItem Value="AccessorySort.RecentlyAdded">Recently added</MudSelectItem>
             </MudSelect>
-            @if (Collection.CanEdit)
-            {
-                <MudSpacer />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                           OnClick="() => AddAccessoryAsync()">
-                    Add accessory
-                </MudButton>
-            }
         </MudStack>
     </ItemToolbar>
 

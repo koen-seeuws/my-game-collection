@@ -61,6 +61,18 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
     }
 
     [Fact]
+    public async Task Viewer_CanNotAdd_FromPinnedFiltersOnAPhone()
+    {
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsViewerAsync("/games");
+
+        await App.PinButton.ClickAsync();
+
+        await Expect(App.Toolbar.Button("Filters")).ToBeVisibleAsync();
+        await Expect(App.Button("Add game")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task Viewer_OnTheWishlist_CanOnlyLook()
     {
         await OpenAsViewerAsync("/wishlist");

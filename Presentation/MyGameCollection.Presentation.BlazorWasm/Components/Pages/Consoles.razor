@@ -11,8 +11,8 @@
 }
 else
 {
-    <ItemToolbar @bind-Search="_search" SearchPlaceholder="Search system, manufacturer or model"
-                 FilterValues="FilterValues" Sorting="_sort">
+    <ItemToolbar ItemName="console" @bind-Search="_search" SearchPlaceholder="Search system, manufacturer or model"
+                 FilterValues="FilterValues" Sorting="_sort" OnAdd="AddConsoleAsync">
         <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
             <MudToggleGroup T="CollectionStatus?" @bind-Value="_statusFilter" Size="Size.Small" Color="Color.Primary"
                             CheckMark="true">
@@ -28,14 +28,6 @@ else
                 <MudSelectItem Value="ConsoleSort.GameCount">Most games</MudSelectItem>
                 <MudSelectItem Value="ConsoleSort.RecentlyAdded">Recently added</MudSelectItem>
             </MudSelect>
-            @if (Collection.CanEdit)
-            {
-                <MudSpacer />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                           OnClick="() => AddConsoleAsync()">
-                    Add console
-                </MudButton>
-            }
         </MudStack>
     </ItemToolbar>
 
