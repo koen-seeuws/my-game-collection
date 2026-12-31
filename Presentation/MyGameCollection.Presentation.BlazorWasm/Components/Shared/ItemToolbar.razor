@@ -1,15 +1,21 @@
+@inject OpenCollection Collection
 @inject IDialogService DialogService
 @inject IJSRuntime JS
 @implements IDisposable
 
 @* The bar above the cards of games, consoles or accessories: searching, the filters, how to sort, and a button to add one.
-   It can be pinned to the screen. On a small screen, all but searching is behind a button then, so it doesn't cover the cards. *@
+   It can be pinned to the screen. On a small screen, the filters are behind a button then, so they don't cover the cards. *@
 <div id="@StartId" class="item-toolbar-start"></div>
 <MudPaper id="@BarId" Elevation="1" Class="@($"pa-3 mb-4 item-toolbar {(_pinned ? "pinned" : null)} {(_showFilters ? "open" : null)}")">
     <MudTextField T="string" Value="Search" ValueChanged="SearchChanged" Placeholder="@SearchPlaceholder" Adornment="Adornment.Start"
                   AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" Clearable="true" Class="item-toolbar-search" />
     @if (_pinned)
     {
+        @if (Collection.CanEdit)
+        {
+            <MudIconButton Icon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Class="item-toolbar-add-icon"
+                           aria-label="@($"Add {ItemName}")" title="@($"Add {ItemName}")" OnClick="OnAdd" />
+        }
         <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="item-toolbar-toggle"
                    aria-expanded="@(_showFilters ? "true" : "false")" aria-controls="@RestId" OnClick="ToggleFilters">
             Filters@(FilterCount > 0 ? $" ({FilterCount})" : null)
@@ -21,6 +27,13 @@
     <div id="@RestId" class="item-toolbar-rest">
         @ChildContent
     </div>
+    @if (Collection.CanEdit)
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   Class="item-toolbar-add" OnClick="OnAdd">
+            Add @ItemName
+        </MudButton>
+    }
 </MudPaper>
 
 @code {
@@ -31,6 +44,9 @@
     private const string StartId = "item-toolbar-start";
     private const string BarId = "item-toolbar";
     private const string RestId = "item-toolbar-rest";
+
+    /// <summary>What the page is about: "game", "console" or "accessory".</summary>
+    [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
 
     [Parameter] public string? Search { get; set; }
     [Parameter] public EventCallback<string?> SearchChanged { get; set; }
@@ -44,8 +60,10 @@
     /// <summary>How the cards are sorted and grouped.</summary>
     [Parameter, EditorRequired] public object? Sorting { get; set; }
 
-    /// <summary>The filters, how to sort, and the button to add an item.</summary>
+    /// <summary>The filters, and how to sort.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public EventCallback OnAdd { get; set; }
 
     private bool _pinned;
 
