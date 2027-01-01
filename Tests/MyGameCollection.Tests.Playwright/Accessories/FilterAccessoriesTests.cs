@@ -44,6 +44,25 @@ public sealed class FilterAccessoriesTests(TestEnvironment environment) : Playwr
     }
 
     [Fact]
+    public async Task Filters_ThatLeaveSomething_SayHowMuchAndCanBeCleared()
+    {
+        await OpenWithAsync(
+            Items.Accessory("DualShock 2") with { Platform = "PlayStation 2" },
+            Items.Accessory("DualShock 3") with { Platform = "PlayStation 2" },
+            Items.Accessory("Zapper") with { Platform = "NES" });
+
+        await App.SearchField.FillAsync("DualShock");
+        await App.Toolbar.Option("Owned").ClickAsync();
+        await App.Toolbar.ChooseAsync("Type", "Controller");
+        await App.Toolbar.ChooseAsync("Works with", "PlayStation 2");
+        await Expect(Page.GetByText("2 accessories", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await App.Button("Clear filters").ClickAsync();
+
+        await Expect(App.ItemTitles).ToHaveCountAsync(3);
+        await Expect(App.Button("Clear filters")).ToBeHiddenAsync();
+    }
+
+    [Fact]
     public async Task StatusFilter_ShowsOwnedOrWantedAccessories()
     {
         await OpenWithAsync(

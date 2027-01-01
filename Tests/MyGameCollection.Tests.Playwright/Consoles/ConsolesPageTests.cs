@@ -85,6 +85,24 @@ public sealed class ConsolesPageTests(TestEnvironment environment) : PlaywrightT
     }
 
     [Fact]
+    public async Task Filters_ThatLeaveSomething_SayHowMuchAndCanBeCleared()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Console("GameCube"));
+        await user.AddAsync(Items.Console("Dreamcast") with { Status = CollectionStatus.Wishlist });
+        await App.OpenAsync("/consoles");
+        await Expect(App.ItemTitles).ToHaveCountAsync(2);
+
+        await App.SearchField.FillAsync("cube");
+        await App.Toolbar.Option("Owned").ClickAsync();
+        await Expect(Page.GetByText("1 console", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await App.Button("Clear filters").ClickAsync();
+
+        await Expect(App.ItemTitles).ToHaveCountAsync(2);
+        await Expect(App.Button("Clear filters")).ToBeHiddenAsync();
+    }
+
+    [Fact]
     public async Task StatusFilter_ShowsOwnedOrWantedConsoles()
     {
         var user = await SignInAsync();

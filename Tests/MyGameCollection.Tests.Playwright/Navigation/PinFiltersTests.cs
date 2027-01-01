@@ -119,6 +119,21 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
     }
 
     [Fact]
+    public async Task ClearFilters_ThatGetsTheFocus_IsNotBehindPinnedFilters()
+    {
+        await OpenGamesAsync();
+        await App.PinButton.ClickAsync();
+        await App.SearchField.FillAsync("Game");
+        var button = App.Button("Clear filters");
+
+        await ScrollToAsync((int)(await BoxAsync(button)).Y - 120);
+        await button.FocusAsync();
+
+        var toolbar = await BoxAsync(App.Toolbar.Root);
+        (await BoxAsync(button)).Y.Should().BeGreaterThan(toolbar.Y + toolbar.Height);
+    }
+
+    [Fact]
     public async Task OtherCards_StartRightBelowPinnedFilters_AlsoFromFarDownThePage()
     {
         await Page.SetViewportSizeAsync(390, 844);
@@ -330,11 +345,12 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
         option.X.Should().BeInRange(field.X - 30, field.X + 30);
     }
 
+    /// <summary>How many games are found can still be in between.</summary>
     private async Task ExpectRightBelowFiltersAsync(string item)
     {
         await Expect(App.Item(item).Root).ToBeInViewportAsync(new() { Ratio = 1 });
         var toolbar = await BoxAsync(App.Toolbar.Root);
-        (await BoxAsync(App.Item(item).Root)).Y.Should().BeInRange(toolbar.Y + toolbar.Height, toolbar.Y + toolbar.Height + 30);
+        (await BoxAsync(App.Item(item).Root)).Y.Should().BeInRange(toolbar.Y + toolbar.Height, toolbar.Y + toolbar.Height + 70);
     }
 
     private static async Task<LocatorBoundingBoxResult> BoxAsync(ILocator element) =>

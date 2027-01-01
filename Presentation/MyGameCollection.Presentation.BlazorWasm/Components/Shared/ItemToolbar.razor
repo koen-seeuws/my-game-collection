@@ -60,6 +60,17 @@
     }
 </MudPaper>
 
+@if (IsFiltered && FoundCount > 0)
+{
+    <div class="item-toolbar-result">
+        <span role="status">@DisplayNames.Count(FoundCount, ItemName)</span>
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.FilterAltOff"
+                   OnClick="OnClear">
+            Clear filters
+        </MudButton>
+    </div>
+}
+
 @code {
     /// <summary>What this device remembers the choice as: the same one for all pages.</summary>
     private const string StorageKey = "filters-pinned";
@@ -90,7 +101,12 @@
     /// <summary>The other filters, and how to sort.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>How many items the search and the filters leave.</summary>
+    [Parameter, EditorRequired] public int FoundCount { get; set; }
+
     [Parameter] public EventCallback OnAdd { get; set; }
+
+    [Parameter] public EventCallback OnClear { get; set; }
 
     private bool _pinned;
 
@@ -103,11 +119,15 @@
     /// <summary>The id of what to scroll to, as far as it isn't in view, once the page shows what was changed.</summary>
     private string? _scrollTo;
 
+    private int FilterCount => FilterValues.Count(value => value is not null);
+
     /// <summary>How many of the filters behind the button are on. While pinned, the status is one of those.</summary>
-    private int HiddenFilterCount => FilterValues.Count(value => value is not null) + (_pinned && Status is not null ? 1 : 0);
+    private int HiddenFilterCount => FilterCount + (_pinned && Status is not null ? 1 : 0);
 
     /// <summary>What is on the button of the filters, or what it is called when it is only an icon.</summary>
     private string FiltersLabel => HiddenFilterCount > 0 ? $"Filters ({HiddenFilterCount})" : "Filters";
+
+    private bool IsFiltered => FilterCount > 0 || Status is not null || !string.IsNullOrWhiteSpace(Search);
 
     /// <summary>Doesn't wait for the browser, so the bar is pinned from the first time it is shown.</summary>
     protected override void OnInitialized()

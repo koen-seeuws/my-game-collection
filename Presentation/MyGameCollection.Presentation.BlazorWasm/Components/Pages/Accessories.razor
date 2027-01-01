@@ -11,8 +11,11 @@
 }
 else
 {
+    var accessories = VisibleAccessories.ToList();
+
     <ItemToolbar ItemName="accessory" @bind-Search="_search" SearchPlaceholder="Search name, system, maker or model"
-                 @bind-Status="_statusFilter" FilterValues="FilterValues" Sorting="_sort" OnAdd="AddAccessoryAsync">
+                 @bind-Status="_statusFilter" FilterValues="FilterValues" Sorting="_sort"
+                 FoundCount="accessories.Count" OnAdd="AddAccessoryAsync" OnClear="ClearFilters">
         <MudSelect T="AccessoryType?" @bind-Value="_typeFilter" Label="Type" Dense="true" Margin="Margin.Dense"
                    Variant="Variant.Outlined" Style="max-width: 200px"
                    ToStringFunc="@(t => t is { } type ? type.ToDisplayName() : "All types")">
@@ -50,8 +53,6 @@ else
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
     }
 
-    var accessories = VisibleAccessories.ToList();
-
     @if (accessories.Count == 0 && !_loading)
     {
         <MudPaper Elevation="0" Outlined="true" Class="pa-8 d-flex flex-column align-center">
@@ -70,6 +71,13 @@ else
                     <text>No accessories yet.</text>
                 }
             </MudText>
+            @if (_accessories.Count > 0)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterAltOff" Class="mt-4"
+                           OnClick="ClearFilters">
+                    Clear filters
+                </MudButton>
+            }
         </MudPaper>
     }
     else

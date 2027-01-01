@@ -11,8 +11,11 @@
 }
 else
 {
+    var games = VisibleGames.ToList();
+
     <ItemToolbar ItemName="game" @bind-Search="_search" SearchPlaceholder="@(Collection.SeesPricesAndNotes ? "Search title, platform, genre, developer, add-on or notes" : "Search title, platform, genre, developer or add-on")"
-                 @bind-Status="_statusFilter" FilterValues="FilterValues" Sorting="(_sort, _groupByPlatform)" OnAdd="AddGameAsync">
+                 @bind-Status="_statusFilter" FilterValues="FilterValues" Sorting="(_sort, _groupByPlatform)"
+                 FoundCount="games.Count" OnAdd="AddGameAsync" OnClear="ClearFilters">
         <MudSelect T="GameFormat?" @bind-Value="_formatFilter" Label="Format" Dense="true" Margin="Margin.Dense"
                    Variant="Variant.Outlined" Style="max-width: 170px" ToStringFunc="FormatLabel">
             <MudSelectItem T="GameFormat?" Value="null">All formats</MudSelectItem>
@@ -68,8 +71,6 @@ else
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
     }
 
-    var games = VisibleGames.ToList();
-
     @if (games.Count == 0 && !_loading)
     {
         <MudPaper Elevation="0" Outlined="true" Class="pa-8 d-flex flex-column align-center">
@@ -88,6 +89,13 @@ else
                     <text>No games here yet.</text>
                 }
             </MudText>
+            @if (_games.Count > 0)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterAltOff" Class="mt-4"
+                           OnClick="ClearFilters">
+                    Clear filters
+                </MudButton>
+            }
         </MudPaper>
     }
     else if (_groupByPlatform)

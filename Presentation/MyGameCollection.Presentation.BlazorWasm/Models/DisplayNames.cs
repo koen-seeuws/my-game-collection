@@ -147,7 +147,7 @@ public static class DisplayNames
     public static string AddOns(int count) => count == 1 ? "1 add-on" : $"{count} add-ons";
 
     /// <summary>"1 accessory", "3 accessories".</summary>
-    public static string Accessories(int count) => count == 1 ? "1 accessory" : $"{count} accessories";
+    public static string Accessories(int count) => Count(count, "accessory");
 
     /// <summary>"Couch co-op · 4P": playing together on one console, for a game card.</summary>
     public static string LocalPlayersLabel(PlayerModesDto players) =>
@@ -199,9 +199,12 @@ public static class DisplayNames
         return $"{hours.ToString("0.#", CultureInfo.CurrentCulture)} h";
     }
 
-    /// <summary>"1 rating", "2,102 ratings".</summary>
-    public static string Count(int count, string singular) =>
-        $"{count.ToString("N0", CultureInfo.CurrentCulture)} {(count == 1 ? singular : singular + "s")}";
+    /// <summary>"1 rating", "2,102 ratings", "3 accessories".</summary>
+    public static string Count(int count, string singular)
+    {
+        var plural = singular.EndsWith('y') ? singular[..^1] + "ies" : singular + "s";
+        return $"{count.ToString("N0", CultureInfo.CurrentCulture)} {(count == 1 ? singular : plural)}";
+    }
 
     /// <summary>Formats an amount in the app's culture (see "Culture" in appsettings.json).</summary>
     public static string Money(decimal? amount) =>

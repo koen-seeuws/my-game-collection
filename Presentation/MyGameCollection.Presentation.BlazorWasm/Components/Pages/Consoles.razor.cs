@@ -144,6 +144,12 @@ public partial class Consoles : IDisposable
     private CollectionStatus? _statusFilter;
     private ConsoleSort _sort = ConsoleSort.Manufacturer;
 
+    private void ClearFilters()
+    {
+        _search = null;
+        _statusFilter = null;
+    }
+
     private IEnumerable<GetMyConsolesResponse> VisibleConsoles
     {
         get

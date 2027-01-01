@@ -585,6 +585,16 @@ body::after {
     scroll-margin-top: calc(var(--pinned-bar-top) + 248px);
 }
 
+/* How many items are found, and a button to show all of them again. */
+.item-toolbar-result {
+    display: flex;
+    align-items: center;
+    gap: 4px 12px;
+    margin: -4px 0 12px;
+    font-weight: 700;
+    color: var(--mud-palette-text-secondary);
+}
+
 /* Phones, also when they are turned: the filters are below the rest, of the same width, as many next to each other as fit. */
 @media (max-width: 599px), (max-height: 599px) {
     .item-toolbar-search {

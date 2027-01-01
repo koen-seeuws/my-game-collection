@@ -158,6 +158,14 @@ public partial class Accessories : IDisposable
     private string? _platformFilter;
     private AccessorySort _sort = AccessorySort.Platform;
 
+    private void ClearFilters()
+    {
+        _search = null;
+        _statusFilter = null;
+        _typeFilter = null;
+        _platformFilter = null;
+    }
+
     private IEnumerable<GetMyAccessoriesResponse> VisibleAccessories
     {
         get

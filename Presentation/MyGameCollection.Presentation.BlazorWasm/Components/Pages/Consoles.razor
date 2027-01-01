@@ -11,8 +11,11 @@
 }
 else
 {
+    var consoles = VisibleConsoles.ToList();
+
     <ItemToolbar ItemName="console" @bind-Search="_search" SearchPlaceholder="Search system, manufacturer or model"
-                 @bind-Status="_statusFilter" Sorting="_sort" OnAdd="AddConsoleAsync">
+                 @bind-Status="_statusFilter" Sorting="_sort"
+                 FoundCount="consoles.Count" OnAdd="AddConsoleAsync" OnClear="ClearFilters">
         <MudSelect T="ConsoleSort" @bind-Value="_sort" Label="Sort by" Dense="true" Margin="Margin.Dense"
                    Variant="Variant.Outlined" Style="max-width: 200px">
             <MudSelectItem Value="ConsoleSort.Manufacturer">Manufacturer</MudSelectItem>
@@ -27,8 +30,6 @@ else
     {
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
     }
-
-    var consoles = VisibleConsoles.ToList();
 
     @if (consoles.Count == 0 && !_loading)
     {
@@ -48,6 +49,13 @@ else
                     <text>No consoles yet.</text>
                 }
             </MudText>
+            @if (_consoles.Count > 0)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterAltOff" Class="mt-4"
+                           OnClick="ClearFilters">
+                    Clear filters
+                </MudButton>
+            }
         </MudPaper>
     }
     else
