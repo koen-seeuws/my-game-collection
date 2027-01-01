@@ -189,7 +189,7 @@ public partial class Accessories : IDisposable
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 
     /// <summary>What is chosen in each of the filters, or null in those that are off.</summary>
-    private object?[] FilterValues => [_statusFilter, _typeFilter, _platformFilter];
+    private object?[] FilterValues => [_typeFilter, _platformFilter];
 
     private bool MatchesSearch(GetMyAccessoriesResponse accessory) =>
         string.IsNullOrWhiteSpace(_search)

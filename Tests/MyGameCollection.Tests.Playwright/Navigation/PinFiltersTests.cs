@@ -145,8 +145,7 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
     {
         await Page.SetViewportSizeAsync(390, 844);
         await OpenGamesAsync();
-        await Expect(App.Toolbar.Field("Format")).ToBeVisibleAsync();
-        await Expect(App.Toolbar.Button("Filters")).ToBeHiddenAsync();
+        await Expect(App.Toolbar.Option("Owned")).ToBeVisibleAsync();
 
         await App.PinButton.ClickAsync();
         await Expect(App.SearchField).ToBeVisibleAsync();
@@ -163,11 +162,16 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
 
         await Expect(App.FilterCount).ToHaveTextAsync("2");
         await App.Toolbar.Button("Filters (2)").ClickAsync();
+        await Expect(App.Toolbar.Option("Owned")).ToBeHiddenAsync();
         await Expect(App.Toolbar.Field("Format")).ToBeHiddenAsync();
 
-        // Pinned again, they don't cover the cards at once.
-        await App.Toolbar.Button("Filters (2)").ClickAsync();
+        // The status can be seen again, so it no longer counts.
         await App.PinButton.ClickAsync();
+        await Expect(App.Toolbar.Option("Owned")).ToBeVisibleAsync();
+        await App.Toolbar.Button("Filters (1)").ClickAsync();
+        await Expect(App.Toolbar.Field("Format")).ToBeVisibleAsync();
+
+        // Pinned again, they don't cover the cards at once.
         await App.PinButton.ClickAsync();
         await Expect(App.Toolbar.Field("Format")).ToBeHiddenAsync();
     }

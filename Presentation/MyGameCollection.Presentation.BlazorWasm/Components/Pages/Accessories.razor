@@ -12,45 +12,37 @@
 else
 {
     <ItemToolbar ItemName="accessory" @bind-Search="_search" SearchPlaceholder="Search name, system, maker or model"
-                 FilterValues="FilterValues" Sorting="_sort" OnAdd="AddAccessoryAsync">
-        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="3">
-            <MudToggleGroup T="CollectionStatus?" @bind-Value="_statusFilter" Size="Size.Small" Color="Color.Primary"
-                            CheckMark="true">
-                <MudToggleItem T="CollectionStatus?" Value="null" Text="All" />
-                <MudToggleItem T="CollectionStatus?" Value="CollectionStatus.Owned" Text="Owned" />
-                <MudToggleItem T="CollectionStatus?" Value="CollectionStatus.Wishlist" Text="Wishlist" />
-            </MudToggleGroup>
-            <MudSelect T="AccessoryType?" @bind-Value="_typeFilter" Label="Type" Dense="true" Margin="Margin.Dense"
-                       Variant="Variant.Outlined" Style="max-width: 200px"
-                       ToStringFunc="@(t => t is { } type ? type.ToDisplayName() : "All types")">
-                <MudSelectItem T="AccessoryType?" Value="null">All types</MudSelectItem>
-                @foreach (var type in Enum.GetValues<AccessoryType>())
-                {
-                    <MudSelectItem T="AccessoryType?" Value="type">@type.ToDisplayName()</MudSelectItem>
-                }
-            </MudSelect>
-            <MudSelect T="string" @bind-Value="_platformFilter" Label="Works with" Dense="true" Margin="Margin.Dense"
-                       Variant="Variant.Outlined" Style="max-width: 220px"
-                       ToStringFunc="@(p => p switch { null => "All systems", AnySystem => "Any system", _ => p })">
-                <MudSelectItem T="string" Value="null">All systems</MudSelectItem>
-                @foreach (var platform in Platforms)
-                {
-                    <MudSelectItem T="string" Value="platform">@platform</MudSelectItem>
-                }
-                @if (_accessories.Any(a => a.Platform is null))
-                {
-                    <MudSelectItem T="string" Value="AnySystem">Any system</MudSelectItem>
-                }
-            </MudSelect>
-            <MudSelect T="AccessorySort" @bind-Value="_sort" Label="Sort by" Dense="true" Margin="Margin.Dense"
-                       Variant="Variant.Outlined" Style="max-width: 200px">
-                <MudSelectItem Value="AccessorySort.Platform">System</MudSelectItem>
-                <MudSelectItem Value="AccessorySort.Type">Type</MudSelectItem>
-                <MudSelectItem Value="AccessorySort.Name">Name</MudSelectItem>
-                <MudSelectItem Value="AccessorySort.RecentlyBought">Recently bought</MudSelectItem>
-                <MudSelectItem Value="AccessorySort.RecentlyAdded">Recently added</MudSelectItem>
-            </MudSelect>
-        </MudStack>
+                 @bind-Status="_statusFilter" FilterValues="FilterValues" Sorting="_sort" OnAdd="AddAccessoryAsync">
+        <MudSelect T="AccessoryType?" @bind-Value="_typeFilter" Label="Type" Dense="true" Margin="Margin.Dense"
+                   Variant="Variant.Outlined" Style="max-width: 200px"
+                   ToStringFunc="@(t => t is { } type ? type.ToDisplayName() : "All types")">
+            <MudSelectItem T="AccessoryType?" Value="null">All types</MudSelectItem>
+            @foreach (var type in Enum.GetValues<AccessoryType>())
+            {
+                <MudSelectItem T="AccessoryType?" Value="type">@type.ToDisplayName()</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="string" @bind-Value="_platformFilter" Label="Works with" Dense="true" Margin="Margin.Dense"
+                   Variant="Variant.Outlined" Style="max-width: 220px"
+                   ToStringFunc="@(p => p switch { null => "All systems", AnySystem => "Any system", _ => p })">
+            <MudSelectItem T="string" Value="null">All systems</MudSelectItem>
+            @foreach (var platform in Platforms)
+            {
+                <MudSelectItem T="string" Value="platform">@platform</MudSelectItem>
+            }
+            @if (_accessories.Any(a => a.Platform is null))
+            {
+                <MudSelectItem T="string" Value="AnySystem">Any system</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="AccessorySort" @bind-Value="_sort" Label="Sort by" Dense="true" Margin="Margin.Dense"
+                   Variant="Variant.Outlined" Style="max-width: 200px">
+            <MudSelectItem Value="AccessorySort.Platform">System</MudSelectItem>
+            <MudSelectItem Value="AccessorySort.Type">Type</MudSelectItem>
+            <MudSelectItem Value="AccessorySort.Name">Name</MudSelectItem>
+            <MudSelectItem Value="AccessorySort.RecentlyBought">Recently bought</MudSelectItem>
+            <MudSelectItem Value="AccessorySort.RecentlyAdded">Recently added</MudSelectItem>
+        </MudSelect>
     </ItemToolbar>
 
     @if (_loading)
