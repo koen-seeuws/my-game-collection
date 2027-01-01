@@ -3,8 +3,13 @@
 @inject IJSRuntime JS
 @implements IDisposable
 
-@* The bar above the cards of games, consoles or accessories: searching, the filters, how to sort, and a button to add one.
-   It can be pinned to the screen. On a small screen, the filters are behind a button then, so they don't cover the cards. *@
+@* The bar above the cards of games, consoles or accessories: searching, whether they are owned or wished for, the other
+   filters, how to sort, and a button to add one. On a phone the other filters are behind a button, so the cards aren't pushed
+   off the screen. It can be pinned to the screen. On a small screen, all but searching and adding is behind that button then. *@
+@if (_pinned)
+{
+    <div class="item-toolbar-gap"></div>
+}
 <div id="@StartId" class="item-toolbar-start"></div>
 <MudPaper id="@BarId" Elevation="1" Class="@($"pa-3 mb-4 item-toolbar {(_pinned ? "pinned" : null)} {(_showFilters ? "open" : null)}")">
     <MudTextField T="string" Value="Search" ValueChanged="SearchChanged" Placeholder="@SearchPlaceholder" Adornment="Adornment.Start"
@@ -16,15 +21,34 @@
             <MudIconButton Icon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Class="item-toolbar-add-icon"
                            aria-label="@($"Add {ItemName}")" title="@($"Add {ItemName}")" OnClick="OnAdd" />
         }
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="item-toolbar-toggle"
-                   aria-expanded="@(_showFilters ? "true" : "false")" aria-controls="@RestId" OnClick="ToggleFilters">
-            Filters@(FilterCount > 0 ? $" ({FilterCount})" : null)
-        </MudButton>
+        <span class="item-toolbar-filters-icon">
+            <MudIconButton Icon="@Icons.Material.Filled.FilterList" Variant="Variant.Outlined" Color="Color.Primary"
+                           aria-label="@FiltersLabel" title="@FiltersLabel" aria-expanded="@(_showFilters ? "true" : "false")"
+                           aria-controls="@BarId" OnClick="ToggleFilters" />
+            @if (HiddenFilterCount > 0)
+            {
+                <span class="item-toolbar-count" aria-hidden="true">@HiddenFilterCount</span>
+            }
+        </span>
     }
     <MudIconButton Icon="@(_pinned ? Icons.Material.Filled.PushPin : Icons.Material.Outlined.PushPin)"
                    Color="@(_pinned ? Color.Primary : Color.Default)" Class="item-toolbar-pin" aria-pressed="@(_pinned ? "true" : "false")"
                    aria-label="Keep the filters on the screen" title="Keep the filters on the screen" OnClick="TogglePin" />
-    <div id="@RestId" class="item-toolbar-rest">
+    <MudToggleGroup T="CollectionStatus?" Value="Status" ValueChanged="StatusChanged" Size="Size.Small" Color="Color.Primary"
+                    CheckMark="true" Class="item-toolbar-status">
+        <MudToggleItem T="CollectionStatus?" Value="null" Text="All" />
+        <MudToggleItem T="CollectionStatus?" Value="CollectionStatus.Owned" Text="Owned" />
+        <MudToggleItem T="CollectionStatus?" Value="CollectionStatus.Wishlist" Text="Wishlist" />
+    </MudToggleGroup>
+    @if (!_pinned)
+    {
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterList"
+                   Class="item-toolbar-toggle" aria-expanded="@(_showFilters ? "true" : "false")"
+                   aria-controls="@FiltersId" OnClick="ToggleFilters">
+            @FiltersLabel
+        </MudButton>
+    }
+    <div id="@FiltersId" class="item-toolbar-filters">
         @ChildContent
     </div>
     @if (Collection.CanEdit)
@@ -36,6 +60,17 @@
     }
 </MudPaper>
 
+@if (IsFiltered && FoundCount > 0)
+{
+    <div class="item-toolbar-result">
+        <span role="status">@DisplayNames.Count(FoundCount, ItemName)</span>
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.FilterAltOff"
+                   OnClick="OnClear">
+            Clear filters
+        </MudButton>
+    </div>
+}
+
 @code {
     /// <summary>What this device remembers the choice as: the same one for all pages.</summary>
     private const string StorageKey = "filters-pinned";
@@ -43,7 +78,7 @@
     /// <summary>Marks where the bar is when it isn't kept on the screen. The first card is in view when this is.</summary>
     private const string StartId = "item-toolbar-start";
     private const string BarId = "item-toolbar";
-    private const string RestId = "item-toolbar-rest";
+    private const string FiltersId = "item-toolbar-filters";
 
     /// <summary>What the page is about: "game", "console" or "accessory".</summary>
     [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
@@ -54,20 +89,28 @@
     /// <summary>What can be searched for, shown while nothing is typed.</summary>
     [Parameter, EditorRequired] public string SearchPlaceholder { get; set; } = string.Empty;
 
-    /// <summary>What is chosen in each of the filters, or null in those that are off.</summary>
-    [Parameter, EditorRequired] public object?[] FilterValues { get; set; } = [];
+    [Parameter] public CollectionStatus? Status { get; set; }
+    [Parameter] public EventCallback<CollectionStatus?> StatusChanged { get; set; }
+
+    /// <summary>What is chosen in each of the other filters, if there are any, or null in those that are off.</summary>
+    [Parameter] public object?[] FilterValues { get; set; } = [];
 
     /// <summary>How the cards are sorted and grouped.</summary>
     [Parameter, EditorRequired] public object? Sorting { get; set; }
 
-    /// <summary>The filters, and how to sort.</summary>
+    /// <summary>The other filters, and how to sort.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>How many items the search and the filters leave.</summary>
+    [Parameter, EditorRequired] public int FoundCount { get; set; }
 
     [Parameter] public EventCallback OnAdd { get; set; }
 
+    [Parameter] public EventCallback OnClear { get; set; }
+
     private bool _pinned;
 
-    /// <summary>Whether the filters are open; only matters while pinned on a small screen.</summary>
+    /// <summary>Whether the filters are open; only matters on a small screen.</summary>
     private bool _showFilters;
 
     /// <summary>What was searched for and chosen the last time.</summary>
@@ -77,6 +120,14 @@
     private string? _scrollTo;
 
     private int FilterCount => FilterValues.Count(value => value is not null);
+
+    /// <summary>How many of the filters behind the button are on. While pinned, the status is one of those.</summary>
+    private int HiddenFilterCount => FilterCount + (_pinned && Status is not null ? 1 : 0);
+
+    /// <summary>What is on the button of the filters, or what it is called when it is only an icon.</summary>
+    private string FiltersLabel => HiddenFilterCount > 0 ? $"Filters ({HiddenFilterCount})" : "Filters";
+
+    private bool IsFiltered => FilterCount > 0 || Status is not null || !string.IsNullOrWhiteSpace(Search);
 
     /// <summary>Doesn't wait for the browser, so the bar is pinned from the first time it is shown.</summary>
     protected override void OnInitialized()
@@ -96,7 +147,7 @@
     /// <summary>Goes back to the first card when others are shown, or in another order, from however far down the page.</summary>
     protected override void OnParametersSet()
     {
-        object?[] choices = [Search, Sorting, .. FilterValues];
+        object?[] choices = [Search, Status, Sorting, .. FilterValues];
         if (_pinned && _choices is not null && !choices.SequenceEqual(_choices))
             _scrollTo = StartId;
 
@@ -113,11 +164,13 @@
         _scrollTo = null;
     }
 
-    /// <summary>Opens or closes the filters. At the top of the page, the open bar would otherwise go on below the screen.</summary>
+    /// <summary>
+    /// Opens or closes the filters. At the top of the page, a pinned bar that is open would otherwise go on below the screen.
+    /// </summary>
     private void ToggleFilters()
     {
         _showFilters = !_showFilters;
-        _scrollTo = _showFilters ? BarId : null;
+        _scrollTo = _pinned && _showFilters ? BarId : null;
     }
 
     private void TogglePin()

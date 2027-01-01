@@ -223,6 +223,16 @@ public partial class Games : IDisposable
     private GameSort _sort = GameSort.Title;
     private bool _groupByPlatform;
 
+    private void ClearFilters()
+    {
+        _search = null;
+        _statusFilter = null;
+        _formatFilter = null;
+        _genreFilter = null;
+        _playerFilter = null;
+        _playFilter = null;
+    }
+
     private IEnumerable<GetMyGamesResponse> VisibleGames
     {
         get
@@ -255,7 +265,7 @@ public partial class Games : IDisposable
     }
 
     /// <summary>What is chosen in each of the filters, or null in those that are off.</summary>
-    private object?[] FilterValues => [_statusFilter, _formatFilter, _genreFilter, _playerFilter, _playFilter];
+    private object?[] FilterValues => [_formatFilter, _genreFilter, _playerFilter, _playFilter];
 
     private bool MatchesSearch(GetMyGamesResponse game) =>
         string.IsNullOrWhiteSpace(_search)

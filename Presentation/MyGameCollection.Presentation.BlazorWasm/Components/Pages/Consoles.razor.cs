@@ -144,6 +144,12 @@ public partial class Consoles : IDisposable
     private CollectionStatus? _statusFilter;
     private ConsoleSort _sort = ConsoleSort.Manufacturer;
 
+    private void ClearFilters()
+    {
+        _search = null;
+        _statusFilter = null;
+    }
+
     private IEnumerable<GetMyConsolesResponse> VisibleConsoles
     {
         get
@@ -172,9 +178,6 @@ public partial class Consoles : IDisposable
     private int GameCount(GetMyConsolesResponse console) =>
         _games.Count(g => g.Status == CollectionStatus.Owned
                          && string.Equals(g.Platform, console.Name, StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>What is chosen in each of the filters, or null in those that are off.</summary>
-    private object?[] FilterValues => [_statusFilter];
 
     private bool MatchesSearch(GetMyConsolesResponse console) =>
         string.IsNullOrWhiteSpace(_search)

@@ -25,6 +25,49 @@ public sealed class GameFiltersTests(TestEnvironment environment) : PlaywrightTe
         await App.ExpectGamesAsync("Celeste", "Hades");
     }
 
+    [Fact]
+    public async Task Filters_ThatLeaveSomething_SayHowMuchAndCanBeCleared()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste") with { Genres = ["Platform"] });
+        await user.AddAsync(Items.Game("Celeste Classic") with { Genres = ["Platform"] });
+        await user.AddAsync(Items.Game("Hades"));
+        await App.OpenAsync("/games");
+        await App.ExpectGamesAsync("Celeste", "Celeste Classic", "Hades");
+        await Expect(App.Button("Clear filters")).ToBeHiddenAsync();
+
+        await App.SearchField.FillAsync("Celeste");
+        await App.Toolbar.ChooseAsync("Genre", "Platform");
+        await Expect(Page.GetByText("2 games", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await App.Button("Clear filters").ClickAsync();
+
+        await App.ExpectGamesAsync("Celeste", "Celeste Classic", "Hades");
+        await Expect(App.SearchField).ToHaveValueAsync("");
+        await Expect(App.Button("Clear filters")).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task ClearFilters_WhenNothingMatches_TurnsAllOfThemOff()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Game("Celeste") with { Genres = ["Platform"] });
+        await App.OpenAsync("/games");
+        await App.ExpectGamesAsync("Celeste");
+        await App.SearchField.FillAsync("Hades");
+        await App.Toolbar.Option("Wishlist").ClickAsync();
+        await App.Toolbar.ChooseAsync("Format", "Digital");
+        await App.Toolbar.ChooseAsync("Genre", "Platform");
+        await App.Toolbar.ChooseAsync("Players", "Couch co-op");
+        await App.Toolbar.ChooseAsync("Play status", "Playing");
+        await Expect(Page.GetByText("No games match your filters.")).ToBeVisibleAsync();
+
+        await App.Button("Clear filters").ClickAsync();
+
+        await App.ExpectGamesAsync("Celeste");
+        await Expect(App.SearchField).ToHaveValueAsync("");
+        await Expect(App.Button("Clear filters")).ToBeHiddenAsync();
+    }
+
     [Theory]
     [InlineData("Physical", "Celeste")]
     [InlineData("Digital", "Hades")]

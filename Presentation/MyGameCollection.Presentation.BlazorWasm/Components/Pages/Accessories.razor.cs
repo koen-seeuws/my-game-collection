@@ -158,6 +158,14 @@ public partial class Accessories : IDisposable
     private string? _platformFilter;
     private AccessorySort _sort = AccessorySort.Platform;
 
+    private void ClearFilters()
+    {
+        _search = null;
+        _statusFilter = null;
+        _typeFilter = null;
+        _platformFilter = null;
+    }
+
     private IEnumerable<GetMyAccessoriesResponse> VisibleAccessories
     {
         get
@@ -189,7 +197,7 @@ public partial class Accessories : IDisposable
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 
     /// <summary>What is chosen in each of the filters, or null in those that are off.</summary>
-    private object?[] FilterValues => [_statusFilter, _typeFilter, _platformFilter];
+    private object?[] FilterValues => [_typeFilter, _platformFilter];
 
     private bool MatchesSearch(GetMyAccessoriesResponse accessory) =>
         string.IsNullOrWhiteSpace(_search)

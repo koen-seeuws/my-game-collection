@@ -22,7 +22,7 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
     [InlineData(390, 844)]
     [InlineData(844, 390)]
     [InlineData(568, 320)]
-    public async Task PinnedFilters_StayRightBelowTheAppBar(int width, int height)
+    public async Task PinnedFilters_StayBelowTheAppBar_WithSomeSpace(int width, int height)
     {
         await Page.SetViewportSizeAsync(width, height);
         await OpenGamesAsync();
@@ -34,7 +34,13 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
         await Expect(App.Toolbar.Root).ToBeInViewportAsync(new() { Ratio = 1 });
         var appBar = await BoxAsync(Page.Locator(".mud-appbar"));
         var toolbar = await BoxAsync(App.Toolbar.Root);
-        toolbar.Y.Should().BeApproximately(appBar.Y + appBar.Height, 1);
+        var space = toolbar.Y - appBar.Y - appBar.Height;
+        space.Should().BeInRange(8, 16);
+
+        // The cards don't show in between.
+        var inBetween = await Page.EvaluateAsync<string>("([x, y]) => document.elementFromPoint(x, y).className",
+            new[] { toolbar.X + 40, toolbar.Y - space / 2 });
+        inBetween.Should().Be("item-toolbar-gap");
 
         // Can only be clicked when the cards pass behind it.
         await App.PinButton.ClickAsync();
@@ -113,6 +119,21 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
     }
 
     [Fact]
+    public async Task ClearFilters_ThatGetsTheFocus_IsNotBehindPinnedFilters()
+    {
+        await OpenGamesAsync();
+        await App.PinButton.ClickAsync();
+        await App.SearchField.FillAsync("Game");
+        var button = App.Button("Clear filters");
+
+        await ScrollToAsync((int)(await BoxAsync(button)).Y - 120);
+        await button.FocusAsync();
+
+        var toolbar = await BoxAsync(App.Toolbar.Root);
+        (await BoxAsync(button)).Y.Should().BeGreaterThan(toolbar.Y + toolbar.Height);
+    }
+
+    [Fact]
     public async Task OtherCards_StartRightBelowPinnedFilters_AlsoFromFarDownThePage()
     {
         await Page.SetViewportSizeAsync(390, 844);
@@ -139,25 +160,33 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
     {
         await Page.SetViewportSizeAsync(390, 844);
         await OpenGamesAsync();
-        await Expect(App.Toolbar.Field("Format")).ToBeVisibleAsync();
-        await Expect(App.Toolbar.Button("Filters")).ToBeHiddenAsync();
+        await Expect(App.Toolbar.Option("Owned")).ToBeVisibleAsync();
 
         await App.PinButton.ClickAsync();
         await Expect(App.SearchField).ToBeVisibleAsync();
         await Expect(App.Toolbar.Field("Format")).ToBeHiddenAsync();
         await Expect(App.Toolbar.Option("Owned")).ToBeHiddenAsync();
+        await Expect(App.Toolbar.Button("Filters")).ToHaveTextAsync("");
+        await Expect(App.FilterCount).ToHaveCountAsync(0);
+        (await BoxAsync(App.Toolbar.Button("Filters"))).Width.Should().BeLessThan(48);
         (await BoxAsync(App.Toolbar.Root)).Height.Should().BeLessThan(80);
 
         await App.Toolbar.Button("Filters").ClickAsync();
         await App.Toolbar.Option("Owned").ClickAsync();
         await App.Toolbar.ChooseAsync("Format", "Physical");
 
+        await Expect(App.FilterCount).ToHaveTextAsync("2");
         await App.Toolbar.Button("Filters (2)").ClickAsync();
+        await Expect(App.Toolbar.Option("Owned")).ToBeHiddenAsync();
         await Expect(App.Toolbar.Field("Format")).ToBeHiddenAsync();
 
-        // Pinned again, they don't cover the cards at once.
-        await App.Toolbar.Button("Filters (2)").ClickAsync();
+        // The status can be seen again, so it no longer counts.
         await App.PinButton.ClickAsync();
+        await Expect(App.Toolbar.Option("Owned")).ToBeVisibleAsync();
+        await App.Toolbar.Button("Filters (1)").ClickAsync();
+        await Expect(App.Toolbar.Field("Format")).ToBeVisibleAsync();
+
+        // Pinned again, they don't cover the cards at once.
         await App.PinButton.ClickAsync();
         await Expect(App.Toolbar.Field("Format")).ToBeHiddenAsync();
     }
@@ -239,7 +268,7 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
         await App.Toolbar.Button("Filters (1)").ClickAsync();
         await ScrollToAsync(900);
 
-        // All on one row, also with the longest text on the button of the filters.
+        // All on one row, also with a filter on.
         await Expect(App.Toolbar.Button("Add game")).ToBeInViewportAsync(new() { Ratio = 1 });
         (await BoxAsync(App.Toolbar.Root)).Height.Should().BeLessThan(80);
 
@@ -316,11 +345,12 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
         option.X.Should().BeInRange(field.X - 30, field.X + 30);
     }
 
+    /// <summary>How many games are found can still be in between.</summary>
     private async Task ExpectRightBelowFiltersAsync(string item)
     {
         await Expect(App.Item(item).Root).ToBeInViewportAsync(new() { Ratio = 1 });
         var toolbar = await BoxAsync(App.Toolbar.Root);
-        (await BoxAsync(App.Item(item).Root)).Y.Should().BeInRange(toolbar.Y + toolbar.Height, toolbar.Y + toolbar.Height + 30);
+        (await BoxAsync(App.Item(item).Root)).Y.Should().BeInRange(toolbar.Y + toolbar.Height, toolbar.Y + toolbar.Height + 70);
     }
 
     private static async Task<LocatorBoundingBoxResult> BoxAsync(ILocator element) =>
